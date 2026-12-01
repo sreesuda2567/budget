@@ -50,7 +50,7 @@ export class TokenStorageService {
     if (user) {
       const parsedUser = JSON.parse(user);
 
-     /*  const mockCitizen = '2900400007507';
+      /* const mockCitizen = '3801400424779';
         parsedUser.citizen = mockCitizen;*/
 
       if (parsedUser) {

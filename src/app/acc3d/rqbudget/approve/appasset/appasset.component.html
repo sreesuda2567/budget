@@ -199,6 +199,10 @@
                         <li *ngIf="p.PLINCOME_NAME"><a class="dropdown-item" role="button"
                             (click)="previewPdf(p.link)"><i class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a>
                         </li>
+                        <li><hr class="dropdown-divider my-1"></li>
+                        <li><a class="dropdown-item fw-semibold text-primary" role="button"
+                            (click)="mergeAndPreviewPdf(p)"><i class="fa-solid fa-layer-group text-primary me-2"></i>รวมไฟล์</a>
+                        </li>
                       </ul>
                     </div>
                   </td>
@@ -322,6 +326,10 @@
                               class="fa-solid fa-file-invoice-dollar text-secondary me-2"></i>QN</a></li>
                         <li *ngIf="p.PLINCOME_NAME"><a class="dropdown-item" role="button"
                             (click)="previewPdf(p.link)"><i class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a>
+                        </li>
+                        <li><hr class="dropdown-divider my-1"></li>
+                        <li><a class="dropdown-item fw-semibold text-primary" role="button"
+                            (click)="mergeAndPreviewPdf(p)"><i class="fa-solid fa-layer-group text-primary me-2"></i>รวมไฟล์</a>
                         </li>
                       </ul>
                     </div>
@@ -1914,7 +1922,7 @@
       <button type="button" class="btn btn-outline-light btn-sm pdf-maximize-btn" title="ขยายเต็มจอ">
         <i class="fa-solid fa-expand"></i>
       </button>
-      <a [href]="previewPdfUrl" target="_blank" class="btn btn-outline-light btn-sm" title="เปิดแท็บใหม่">
+      <a [href]="safePdfOpenUrl || previewPdfUrl" target="_blank" class="btn btn-outline-light btn-sm" title="เปิดแท็บใหม่">
         <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> เปิดแท็บใหม่
       </a>
       <button type="button" class="btn btn-outline-light btn-sm" (click)="closePdfPreview()" title="ปิด">
@@ -2156,7 +2164,7 @@
       <button type="button" class="btn btn-outline-light btn-sm pdf-maximize-btn" title="ขยายเต็มจอ">
         <i class="fa-solid fa-expand"></i>
       </button>
-      <a [href]="previewPdfUrl" target="_blank" class="btn btn-outline-light btn-sm" title="เปิดแท็บใหม่">
+      <a [href]="safePdfOpenUrl || previewPdfUrl" target="_blank" class="btn btn-outline-light btn-sm" title="เปิดแท็บใหม่">
         <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> เปิดแท็บใหม่
       </a>
       <button type="button" class="btn btn-outline-light btn-sm" (click)="closePdfPreview()" title="ปิด">

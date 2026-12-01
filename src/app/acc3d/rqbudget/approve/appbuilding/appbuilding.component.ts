@@ -1295,26 +1295,30 @@ export class AppbuildingComponent implements OnInit {
       .getById(id, this.url)
       .pipe(first())
       .subscribe((data: any) => {
-        this.dataAdd.RPLINCOME_CODE = data[0].PLINCOME_CODE;
-        this.dataAdd.PRBUILDING_CODE = data[0].PRBUILDING_CODE;
+        const row = Array.isArray(data) ? data[0] : data?.data?.[0];
+        if (!row) {
+          return;
+        }
+        this.dataAdd.RPLINCOME_CODE = row.PLINCOME_CODE;
+        this.dataAdd.PRBUILDING_CODE = row.PRBUILDING_CODE;
+        this.dataAdd.FACULTY_CODE1 = row.FACULTY_CODE || this.dataAdd.FACULTY_CODE;
         this.onChangecrpartrister();
         this.fetchdatalistimportall();
-        this.dataAdd.RCRPART_ID = data[0].CRPART_ID;
-        this.dataAdd.FACULTY_CODE1 = data.data[0].FACULTY_CODE;
-        this.dataAdd.PLGPRODUCT_CODE = data[0].PLGPRODUCT_CODE;
-        this.dataAdd.PRASSET_MONEY =  this.numberWithCommas(parseFloat(data[0].PRBUILDING_MONEY).toFixed(2));
-         this.dataAdd.PRASSET_NUMBER = data[0].PRBUILDING_NUMBER;
-        this.dataAdd.PLSTRATEGY_CODE = data[0].PLSTRATEGY_CODE;
-        this.dataAdd.PLESTIMATEPLAN_CODE = data[0].PLESTIMATEPLAN_CODE;
-        this.dataAdd.PLSTRATEGIES_CODE = data[0].PLSTRATEGIES_CODE;
-        this.dataAdd.PLMEASURES_CODE = data[0].PLMEASURES_CODE;
-        this.dataAdd.PLPLAND_CODE = data[0].PLPLAND_CODE;
-        this.dataAdd.PLBUILDINGTYPE_CODE = data[0].PLBUILDINGTYPE_CODE;
-        this.dataAdd.GCUNIT_CODE = data[0].GCUNIT_CODE;
-        this.dataAdd.PRPLPROJECT_TYPE = data.data[0].PRPLPROJECT_TYPE;
-        this.dataAdd.PRASSET_NAME = data[0].PRREGISBUILDING_NAME + ' ตำบล' + data[0].SUB_DISTRICT_NAME_TH + ' อำเภอ' + data[0].DISTRICT_NAME_TH + ' จังหวัด' + data[0].PROVINCE_TNAME;
+        this.dataAdd.RCRPART_ID = row.CRPART_ID;
+        this.dataAdd.PLGPRODUCT_CODE = row.PLGPRODUCT_CODE;
+        this.dataAdd.PRASSET_MONEY = this.numberWithCommas(parseFloat(row.PRBUILDING_MONEY).toFixed(2));
+        this.dataAdd.PRASSET_NUMBER = row.PRBUILDING_NUMBER;
+        this.dataAdd.PLSTRATEGY_CODE = row.PLSTRATEGY_CODE;
+        this.dataAdd.PLESTIMATEPLAN_CODE = row.PLESTIMATEPLAN_CODE;
+        this.dataAdd.PLSTRATEGIES_CODE = row.PLSTRATEGIES_CODE;
+        this.dataAdd.PLMEASURES_CODE = row.PLMEASURES_CODE;
+        this.dataAdd.PLPLAND_CODE = row.PLPLAND_CODE;
+        this.dataAdd.PLBUILDINGTYPE_CODE = row.PLBUILDINGTYPE_CODE;
+        this.dataAdd.GCUNIT_CODE = row.GCUNIT_CODE;
+        this.dataAdd.PRPLPROJECT_TYPE = row.PRPLPROJECT_TYPE ?? row.PRBUILDING_BTYPE ?? '0';
+        this.dataAdd.PRASSET_NAME = row.PRREGISBUILDING_NAME + ' ตำบล' + row.SUB_DISTRICT_NAME_TH + ' อำเภอ' + row.DISTRICT_NAME_TH + ' จังหวัด' + row.PROVINCE_TNAME;
         this.dataAdd.PLMONEYPAY_CODE = '23';
-        this.dataAdd.sum = data[0].PRBUILDING_NUMBER * data[0].PRBUILDING_MONEY;
+        this.dataAdd.sum = row.PRBUILDING_NUMBER * row.PRBUILDING_MONEY;
         this.onChangeSubplmoney();
       });
   }

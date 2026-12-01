@@ -1,7 +1,8 @@
 import { Component, OnInit, ElementRef, HostListener, ViewChild } from '@angular/core';
 import { ApiPdoService } from '../../../../_services/api-pui.service';
 import { TokenStorageService } from '../../../../_services/token-storage.service';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
+import { PDFDocument } from 'pdf-lib';
 import { first, map, startWith } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 import { Router, ActivatedRoute, ParamMap } from '@angular/router';
@@ -168,6 +169,8 @@ export class AppassetComponent implements OnInit {
   datalistimport: any;
   previewPdfUrl: string = '';
   safePdfUrl: SafeResourceUrl = '';
+  safePdfOpenUrl: SafeUrl = '';
+  private currentBlobUrl: string = '';
   dataPlme: any;
   dataPlmeasures: any;
   dataPlansub: any;
@@ -1756,25 +1759,29 @@ export class AppassetComponent implements OnInit {
       .getById(id, this.url)
       .pipe(first())
       .subscribe((data: any) => {
-        this.dataAdd.RPLINCOME_CODE = data[0].PLINCOME_CODE;
-        this.dataAdd.PRASSET_CODE = data[0].PRASSET_CODE;
+        const row = Array.isArray(data) ? data[0] : data?.data?.[0];
+        if (!row) {
+          return;
+        }
+        this.dataAdd.RPLINCOME_CODE = row.PLINCOME_CODE;
+        this.dataAdd.PRASSET_CODE = row.PRASSET_CODE;
+        this.dataAdd.FACULTY_CODE1 = row.FACULTY_CODE || this.dataAdd.FACULTY_CODE;
         this.fetchdatalistimportall();
         this.onChangecrpartrister();
-        this.dataAdd.RCRPART_ID = data[0].CRPART_ID;
-        this.dataAdd.FACULTY_CODE1 = data.data[0].FACULTY_CODE;
-        this.dataAdd.PLGPRODUCT_CODE = data[0].PLGPRODUCT_CODE;
-        this.dataAdd.PRASSET_NUMBER = data[0].PRASSET_NUMBER;
-        this.dataAdd.PLSTRATEGY_CODE = data[0].PLSTRATEGY_CODE;
-        this.dataAdd.PLESTIMATEPLAN_CODE = data[0].PLESTIMATEPLAN_CODE;
-        this.dataAdd.PLSTRATEGIES_CODE = data[0].PLSTRATEGIES_CODE;
-        this.dataAdd.PLMEASURES_CODE = data[0].PLMEASURES_CODE;
-        this.dataAdd.PLPLAND_CODE = data[0].PLPLAND_CODE;
-        this.dataAdd.PLASSETTYPE_CODE = data[0].PLASSETTYPE_CODE;
-        this.dataAdd.GCUNIT_CODE = data[0].GCUNIT_CODE;
-         this.dataAdd.PRPLPROJECT_TYPE = data.data[0].PRPLPROJECT_TYPE;
-        this.dataAdd.PRASSET_MONEY = this.numberWithCommas(parseFloat(data[0].PRASSET_MONEY).toFixed(2));
-        this.dataAdd.sum = data[0].PRASSET_NUMBER * data[0].PRASSET_MONEY;
-        this.dataAdd.PRASSET_NAME = data[0].PRREGISASSET_NAME + ' ตำบล' + data[0].SUB_DISTRICT_NAME_TH + ' อำเภอ' + data[0].DISTRICT_NAME_TH + ' จังหวัด' + data[0].PROVINCE_TNAME;
+        this.dataAdd.RCRPART_ID = row.CRPART_ID;
+        this.dataAdd.PLGPRODUCT_CODE = row.PLGPRODUCT_CODE;
+        this.dataAdd.PRASSET_NUMBER = row.PRASSET_NUMBER;
+        this.dataAdd.PLSTRATEGY_CODE = row.PLSTRATEGY_CODE;
+        this.dataAdd.PLESTIMATEPLAN_CODE = row.PLESTIMATEPLAN_CODE;
+        this.dataAdd.PLSTRATEGIES_CODE = row.PLSTRATEGIES_CODE;
+        this.dataAdd.PLMEASURES_CODE = row.PLMEASURES_CODE;
+        this.dataAdd.PLPLAND_CODE = row.PLPLAND_CODE;
+        this.dataAdd.PLASSETTYPE_CODE = row.PLASSETTYPE_CODE;
+        this.dataAdd.GCUNIT_CODE = row.GCUNIT_CODE;
+        this.dataAdd.PRPLPROJECT_TYPE = row.PRPLPROJECT_TYPE ?? row.PRASSET_ATYPE ?? '0';
+        this.dataAdd.PRASSET_MONEY = this.numberWithCommas(parseFloat(row.PRASSET_MONEY).toFixed(2));
+        this.dataAdd.sum = row.PRASSET_NUMBER * row.PRASSET_MONEY;
+        this.dataAdd.PRASSET_NAME = row.PRREGISASSET_NAME + ' ตำบล' + row.SUB_DISTRICT_NAME_TH + ' อำเภอ' + row.DISTRICT_NAME_TH + ' จังหวัด' + row.PROVINCE_TNAME;
         this.dataAdd.PLMONEYPAY_CODE = '23';
         this.onChangeSubplmoney();
       });
@@ -1836,14 +1843,106 @@ export class AppassetComponent implements OnInit {
     });
   }
 
-  previewPdf(url: string) {
+  previewPdf(url: string, isBlob: boolean = false) {
+    if (this.currentBlobUrl && this.currentBlobUrl !== url) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
+    if (isBlob) {
+      this.currentBlobUrl = url;
+    }
     this.previewPdfUrl = url;
     this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url + '#navpanes=0');
+    this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(url);
   }
 
   closePdfPreview() {
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
     this.previewPdfUrl = '';
     this.safePdfUrl = '';
+    this.safePdfOpenUrl = '';
+  }
+
+  async mergeAndPreviewPdf(p: any) {
+    // ลำดับการรวมไฟล์: 1. รายงาน -> 2. Spec -> 3. ICT -> 4. QN (-> 5. แบบเสนอ หากมี)
+    const files: { label: string; url: string }[] = [];
+    if (p.PLINCOME_NAME && p.link) {
+      files.push({ label: 'รายงาน', url: p.link });
+    }
+    if (p.PRASSET_SLINK4) {
+      files.push({ label: 'Spec', url: p.PRASSET_SLINK4 });
+    }
+    if (p.PRASSET_SLINK2) {
+      files.push({ label: 'ICT', url: p.PRASSET_SLINK2 });
+    }
+    if (p.PRASSET_SLINK1) {
+      files.push({ label: 'QN', url: p.PRASSET_SLINK1 });
+    }
+    if (p.PRASSET_SLINK3) {
+      files.push({ label: 'แบบเสนอ', url: p.PRASSET_SLINK3 });
+    }
+
+    if (files.length === 0) {
+      this.toastr.warning('ไม่มีไฟล์เอกสารสำหรับรวมไฟล์');
+      return;
+    }
+
+    Swal.fire({
+      title: 'กำลังรวมไฟล์เอกสาร...',
+      text: 'กรุณารอสักครู่',
+      allowOutsideClick: false,
+      didOpen: () => {
+        Swal.showLoading();
+      }
+    });
+
+    try {
+      const mergedPdf = await PDFDocument.create();
+      let mergedCount = 0;
+      const failedFiles: string[] = [];
+
+      for (const file of files) {
+        try {
+          const url = String(file.url).trim();
+          const res = await fetch(url);
+          if (!res.ok) {
+            failedFiles.push(file.label);
+            continue;
+          }
+          const pdfBytes = await res.arrayBuffer();
+          const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+          const copiedPages = await mergedPdf.copyPages(pdfDoc, pdfDoc.getPageIndices());
+          copiedPages.forEach((page) => mergedPdf.addPage(page));
+          mergedCount++;
+        } catch (err) {
+          console.error(`Error loading PDF (${file.label}):`, file.url, err);
+          failedFiles.push(file.label);
+        }
+      }
+
+      Swal.close();
+
+      if (mergedCount === 0) {
+        Swal.fire('ข้อผิดพลาด', 'ไม่สามารถโหลดไฟล์เอกสารเพื่อรวมไฟล์ได้', 'error');
+        return;
+      }
+
+      if (failedFiles.length > 0) {
+        this.toastr.warning('ไม่สามารถรวมไฟล์บางรายการได้: ' + failedFiles.join(', '));
+      }
+
+      const mergedPdfBytes = await mergedPdf.save();
+      const blob = new Blob([mergedPdfBytes as any], { type: 'application/pdf' });
+      const blobUrl = URL.createObjectURL(blob);
+      this.previewPdf(blobUrl, true);
+    } catch (error) {
+      Swal.close();
+      console.error('Error merging PDFs:', error);
+      Swal.fire('ข้อผิดพลาด', 'เกิดข้อผิดพลาดในการรวมไฟล์เอกสาร', 'error');
+    }
   }
 
 }
