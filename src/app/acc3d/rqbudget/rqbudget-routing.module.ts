@@ -19,9 +19,12 @@ import { AppbuildingComponent } from './approve/appbuilding/appbuilding.componen
 import { AppprojectComponent } from './approve/appproject/appproject.component';
 import { RqtassetpComponent } from './budget/rqtassetp/rqtassetp.component';
 import { SignprojectComponent } from './budget/signproject/signproject.component';
+import { RqdashboardComponent } from './rqdashboard/rqdashboard.component';
 
 const routes: Routes = [
     { path: '', component: MenuComponent , children : [
+    { path: '', component: RqdashboardComponent , canActivate: [AuthGuard]},
+    { path: 'rqdashboard', component: RqdashboardComponent , canActivate: [AuthGuard]},
     { path: 'rqasset', component : RqtassetComponent , canActivate: [AuthGuard]},
     { path: 'rqbuilding', component : RqtbuildingComponent , canActivate: [AuthGuard]},
     { path: 'rqproject', component : RqtprojectComponent , canActivate: [AuthGuard]},

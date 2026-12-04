@@ -24,11 +24,12 @@ import { AppbuildingComponent } from './approve/appbuilding/appbuilding.componen
 import { AppprojectComponent } from './approve/appproject/appproject.component';
 import { RqtassetpComponent } from './budget/rqtassetp/rqtassetp.component';
 import { SignprojectComponent } from './budget/signproject/signproject.component';
+import { RqdashboardComponent } from './rqdashboard/rqdashboard.component';
 
 
 
 @NgModule({
-  declarations: [MenuComponent, RqtassetComponent, RqtbuildingComponent, RqtprojectComponent, SmassetComponent, SmbuildingComponent, SmprojectComponent, ReportrqassetComponent, ReportrqbuildingComponent, ReportrqprojectComponent, AppassetComponent, AppbuildingComponent, AppprojectComponent, RqtassetpComponent, SignprojectComponent],
+  declarations: [MenuComponent, RqtassetComponent, RqtbuildingComponent, RqtprojectComponent, SmassetComponent, SmbuildingComponent, SmprojectComponent, ReportrqassetComponent, ReportrqbuildingComponent, ReportrqprojectComponent, AppassetComponent, AppbuildingComponent, AppprojectComponent, RqtassetpComponent, SignprojectComponent, RqdashboardComponent],
   imports: [
     CommonModule,
     FormsModule,

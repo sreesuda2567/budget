@@ -1,8 +1,9 @@
-import { Component, OnInit, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, ElementRef, HostListener, ViewChild } from '@angular/core';
 import { ApiPdoService } from '../../../../_services/api-pui.service';
 import { TokenStorageService } from '../../../../_services/token-storage.service';
 import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
 import { PDFDocument } from 'pdf-lib';
+import * as qrEnc from 'pdfmake/src/qrEnc';
 import { first, map, startWith } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 import { Router, ActivatedRoute, ParamMap } from '@angular/router';
@@ -28,7 +29,7 @@ const editorConfig = {
   templateUrl: './appasset.component.html',
   styleUrls: ['./appasset.component.scss']
 })
-export class AppassetComponent implements OnInit {
+export class AppassetComponent implements OnInit, OnDestroy {
   name = 'Angular';
   editor = ClassicEditor;
   editorConfig = editorConfig;
@@ -171,6 +172,8 @@ export class AppassetComponent implements OnInit {
   safePdfUrl: SafeResourceUrl = '';
   safePdfOpenUrl: SafeUrl = '';
   private currentBlobUrl: string = '';
+  loadingPdf: boolean = false;
+  private pdfRequestSeq: number = 0;
   dataPlme: any;
   dataPlmeasures: any;
   dataPlansub: any;
@@ -496,64 +499,56 @@ export class AppassetComponent implements OnInit {
   }
   //เป้าประสงค์
   fetchdataPLESTIMATEPLAN() {
-    this.dataAdd.opt = "viewPLESTIMATEPLAN";
+    const payload = { ...this.dataAdd, opt: "viewPLESTIMATEPLAN" };
     this.dataPlan = null;
     this.apiService
-      .getdata(this.dataAdd, this.url1)
+      .getdata(payload, this.url1)
       .pipe(first())
       .subscribe((data: any) => {
         this.dataPlan = data;
-        // this.dataAdd.PLESTIMATEPLAN_CODE = data[0].PLESTIMATEPLAN_CODE;
       });
-    //this.fetchdataPLSTRATEGIES();
   }
   //กลยุทธ์
   fetchdataPLSTRATEGIES() {
-    this.dataAdd.opt = "viewPLSTRATEGIES";
+    const payload = { ...this.dataAdd, opt: "viewPLSTRATEGIES" };
     this.dataPlme = null;
     this.apiService
-      .getdata(this.dataAdd, this.url1)
+      .getdata(payload, this.url1)
       .pipe(first())
       .subscribe((data: any) => {
         this.dataPlme = data;
-        // this.dataAdd.PLSTRATEGIES_CODE = data[0].PLSTRATEGIES_CODE;
       });
-    //this.fetchdataPLMEASURES();
   }
   //มาตรการ
   fetchdataPLMEASURES() {
-    this.dataAdd.opt = "viewPLMEASURES";
+    const payload = { ...this.dataAdd, opt: "viewPLMEASURES" };
     this.dataPlmeasures = null;
     this.apiService
-      .getdata(this.dataAdd, this.url1)
+      .getdata(payload, this.url1)
       .pipe(first())
       .subscribe((data: any) => {
         this.dataPlmeasures = data;
-        //  this.dataAdd.PLMEASURES_CODE = data[0].PLMEASURES_CODE;
       });
-    //this.fetchdataPLPLAND();
   }
   //แผนงาน
   fetchdataPLPLAND() {
-    this.dataAdd.opt = "viewPLPLAND";
+    const payload = { ...this.dataAdd, opt: "viewPLPLAND" };
     this.dataPlansub = null;
     this.apiService
-      .getdata(this.dataAdd, this.url1)
+      .getdata(payload, this.url1)
       .pipe(first())
       .subscribe((data: any) => {
         this.dataPlansub = data;
-        // this.dataAdd.PLPLAND_CODE = data[0].PLPLAND_CODE;
       });
-    // this.fetchdataPLMISSION();
   }
   fetchdataPLMISSION() {
     this.dataPlm = null;
     this.dataPls = null;
     this.dataPli = null;
     this.dataPlp = null;
-    this.dataAdd.opt = "viewPLMISSION";
+    const payload = { ...this.dataAdd, opt: "viewPLMISSION" };
     this.apiService
-      .getdata(this.dataAdd, this.url1)
+      .getdata(payload, this.url1)
       .pipe(first())
       .subscribe((data: any) => {
         if (data) {
@@ -999,11 +994,15 @@ export class AppassetComponent implements OnInit {
         if (data[0].PRASSET_REASON != null) {
           this.dataAdd.PRASSET_REASON = data[0].PRASSET_REASON;
         }
-        this.dataAdd.PLSTRATEGY_CODE = data[0].PLSTRATEGY_CODE;
-        this.dataAdd.PLESTIMATEPLAN_CODE = data[0].PLESTIMATEPLAN_CODE;
-        this.dataAdd.PLSTRATEGIES_CODE = data[0].PLSTRATEGIES_CODE;
-        this.dataAdd.PLMEASURES_CODE = data[0].PLMEASURES_CODE;
-        this.dataAdd.PLPLAND_CODE = data[0].PLPLAND_CODE;
+        this.dataAdd.PLSTRATEGY_CODE = data[0].PLSTRATEGY_CODE || '';
+        this.dataAdd.PLESTIMATEPLAN_CODE = data[0].PLESTIMATEPLAN_CODE || '';
+        this.dataAdd.PLSTRATEGIES_CODE = data[0].PLSTRATEGIES_CODE || '';
+        this.dataAdd.PLMEASURES_CODE = data[0].PLMEASURES_CODE || '';
+        this.dataAdd.PLPLAND_CODE = data[0].PLPLAND_CODE || '';
+        this.fetchdataPLESTIMATEPLAN();
+        this.fetchdataPLSTRATEGIES();
+        this.fetchdataPLMEASURES();
+        this.fetchdataPLPLAND();
         this.fetchdataPLMISSION();
         this.dataAdd.PRASSET_MINIMUM = data[0].PRASSET_MINIMUM;
         this.dataAdd.PRASSET_AE = data[0].PRASSET_AE;
@@ -1111,16 +1110,13 @@ export class AppassetComponent implements OnInit {
           .getdata(Tablesub, this.url1)
           .pipe(first())
           .subscribe((datassub: any) => {
-
-            if (datassub.length > 0) {
+            if (Array.isArray(datassub) && datassub.length > 0) {
               this.dataPsub = datassub;
               for (let i = 0; i < this.dataPsub.length; i++) {
                 this.dataAdd.List.push(this.dataPsub[i].CRSUBJECT_CODE);
                 this.dataAdd.List1.push(this.dataPsub[i].CRSUBJECT_CODE);
-                // console.log(this.dataPsub[i].CRSUBJECT_CODE);
               }
             }
-
           });
 
         var Table = {
@@ -1131,18 +1127,18 @@ export class AppassetComponent implements OnInit {
           .getdata(Table, this.url1)
           .pipe(first())
           .subscribe((data: any) => {
-            this.datatype = data;
-            for (let i = 0; i < this.dataSection.length; i++) {
+            const rows = Array.isArray(data) ? data : [];
+            const sections = Array.isArray(this.dataSection) ? this.dataSection : [];
+            this.datatype = rows;
+            for (let i = 0; i < sections.length; i++) {
               this.dataAdd.PRASSETSEC_CODE[i] = 0;
-              for (var j = 0; j < data.length; j++) {
-                if (this.dataSection[i].SECTION_CODE == data[j].SECTION_CODE) {
-                  this.dataAdd.check[i] = data[j].SECTION_CODE;
-                  this.dataAdd.PRASSETSEC_CODE[i] = data[j].PRASSETSEC_CODE;
+              for (let j = 0; j < rows.length; j++) {
+                if (sections[i].SECTION_CODE == rows[j].SECTION_CODE) {
+                  this.dataAdd.check[i] = rows[j].SECTION_CODE;
+                  this.dataAdd.PRASSETSEC_CODE[i] = rows[j].PRASSETSEC_CODE;
                 }
-                //this.dataAdd.check[i] = data[i].SECTION_CODE;
               }
             }
-
           });
       });
 
@@ -1843,20 +1839,157 @@ export class AppassetComponent implements OnInit {
     });
   }
 
-  previewPdf(url: string, isBlob: boolean = false) {
-    if (this.currentBlobUrl && this.currentBlobUrl !== url) {
+  ngOnDestroy(): void {
+    if (this.currentBlobUrl) {
       URL.revokeObjectURL(this.currentBlobUrl);
       this.currentBlobUrl = '';
     }
-    if (isBlob) {
-      this.currentBlobUrl = url;
+  }
+
+  private generateQrPngBytes(qrText: string): Uint8Array {
+    const measureFn = (qrEnc as any).measure || (qrEnc as any).default?.measure;
+    if (typeof measureFn !== 'function') {
+      throw new Error('QR encoder measure function not available');
     }
-    this.previewPdfUrl = url;
-    this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url + '#navpanes=0');
-    this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(url);
+    const node = measureFn({
+      qr: qrText,
+      eccLevel: 'M',
+      fit: 360
+    });
+    const qrSize = node._width || 360;
+    const rects = node._canvas || [];
+
+    const pad = 20;
+    const captionHeight = 38;
+    const canvasWidth = qrSize + pad * 2;
+    const canvasHeight = qrSize + pad * 2 + captionHeight;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Cannot initialize 2D canvas context');
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, canvasWidth - 2, canvasHeight - 2);
+
+    ctx.fillStyle = '#000000';
+    for (const r of rects) {
+      if (r.type === 'rect' && r.color !== '#fff' && r.color !== '#ffffff') {
+        ctx.fillRect(pad + r.x, pad + r.y, r.w, r.h);
+      }
+    }
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 24px "Sarabun", "TH Sarabun New", Tahoma, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('สแกนดูรายงาน', canvasWidth / 2, pad + qrSize + captionHeight / 2 + 2);
+
+    const dataUrl = canvas.toDataURL('image/png');
+    const base64 = dataUrl.split(',')[1];
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  private async stampQrOnPages(pdfDoc: PDFDocument, pages: any[], qrUrl: string): Promise<void> {
+    if (!pages || pages.length === 0 || !qrUrl) {
+      return;
+    }
+    const qrPngBytes = this.generateQrPngBytes(qrUrl);
+    const qrImage = await pdfDoc.embedPng(qrPngBytes);
+    const targetWidth = 52;
+    const targetHeight = targetWidth * (qrImage.height / qrImage.width);
+    const marginRight = 18;
+    const marginBottom = 14;
+
+    for (const page of pages) {
+      const { width } = page.getSize();
+      page.drawImage(qrImage, {
+        x: width - targetWidth - marginRight,
+        y: marginBottom,
+        width: targetWidth,
+        height: targetHeight
+      });
+    }
+  }
+
+  async previewPdf(url: string, isBlob: boolean = false, embedQr: boolean = false) {
+    if (!url) {
+      return;
+    }
+    const cleanUrl = String(url).trim();
+    const reqId = ++this.pdfRequestSeq;
+
+    if (this.currentBlobUrl && this.currentBlobUrl !== cleanUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
+
+    if (isBlob || !embedQr) {
+      if (isBlob) {
+        this.currentBlobUrl = cleanUrl;
+      }
+      this.loadingPdf = false;
+      this.previewPdfUrl = cleanUrl;
+      this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(cleanUrl + '#navpanes=0');
+      this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(cleanUrl);
+      return;
+    }
+
+    this.previewPdfUrl = cleanUrl;
+    this.safePdfUrl = '';
+    this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(cleanUrl);
+    this.loadingPdf = true;
+
+    try {
+      const res = await fetch(cleanUrl);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const pdfBytes = await res.arrayBuffer();
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+
+      const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+      await this.stampQrOnPages(pdfDoc, pdfDoc.getPages(), cleanUrl);
+
+      const stampedBytes = await pdfDoc.save();
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+
+      const blob = new Blob([stampedBytes as any], { type: 'application/pdf' });
+      const blobUrl = URL.createObjectURL(blob);
+      this.currentBlobUrl = blobUrl;
+      this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl + '#navpanes=0');
+      this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(blobUrl);
+    } catch (err) {
+      console.warn('ไม่สามารถฝัง QR Code ใน PDF ได้ กำลังแสดงไฟล์ต้นฉบับ:', err);
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+      this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(cleanUrl + '#navpanes=0');
+      this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(cleanUrl);
+    } finally {
+      if (reqId === this.pdfRequestSeq) {
+        this.loadingPdf = false;
+      }
+    }
   }
 
   closePdfPreview() {
+    this.pdfRequestSeq++;
     if (this.currentBlobUrl) {
       URL.revokeObjectURL(this.currentBlobUrl);
       this.currentBlobUrl = '';
@@ -1864,6 +1997,7 @@ export class AppassetComponent implements OnInit {
     this.previewPdfUrl = '';
     this.safePdfUrl = '';
     this.safePdfOpenUrl = '';
+    this.loadingPdf = false;
   }
 
   async mergeAndPreviewPdf(p: any) {
@@ -1916,6 +2050,13 @@ export class AppassetComponent implements OnInit {
           const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
           const copiedPages = await mergedPdf.copyPages(pdfDoc, pdfDoc.getPageIndices());
           copiedPages.forEach((page) => mergedPdf.addPage(page));
+          if (file.label === 'รายงาน') {
+            try {
+              await this.stampQrOnPages(mergedPdf, copiedPages, url);
+            } catch (qrErr) {
+              console.warn('ไม่สามารถฝัง QR Code ในหน้ารายงานระหว่างรวมไฟล์ได้:', qrErr);
+            }
+          }
           mergedCount++;
         } catch (err) {
           console.error(`Error loading PDF (${file.label}):`, file.url, err);

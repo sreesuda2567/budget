@@ -26,7 +26,8 @@
               "xlsx-js-style",
               "pdfjs-dist",
               "pdfjs-dist/build/pdf",
-              "pdfjs-dist/web/pdf_viewer"
+              "pdfjs-dist/web/pdf_viewer",
+              "pdfmake/src/qrEnc"
             ],
             "outputPath": "dist/ruts",
             "index": "src/index.html",

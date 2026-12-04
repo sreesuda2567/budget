@@ -1,6 +1,8 @@
-import { Component, OnInit, ElementRef, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, ElementRef, HostListener } from '@angular/core';
 import { ApiPdoService } from '../../../../_services/api-pui.service';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
+import { PDFDocument } from 'pdf-lib';
+import * as qrEnc from 'pdfmake/src/qrEnc';
 import { TokenStorageService } from '../../../../_services/token-storage.service';
 import { first, map, startWith } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
@@ -30,7 +32,7 @@ const editorConfig = {
   templateUrl: './rqtbuilding.component.html',
   styleUrls: ['./rqtbuilding.component.scss']
 })
-export class RqtbuildingComponent implements OnInit {
+export class RqtbuildingComponent implements OnInit, OnDestroy {
   name = 'Angular';
   editor = ClassicEditor;
   editorConfig = editorConfig;
@@ -159,6 +161,10 @@ export class RqtbuildingComponent implements OnInit {
   rownum: any;
   previewPdfUrl: string = '';
   safePdfUrl: SafeResourceUrl = '';
+  safePdfOpenUrl: SafeUrl = '';
+  private currentBlobUrl: string = '';
+  loadingPdf: boolean = false;
+  private pdfRequestSeq: number = 0;
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
@@ -1190,12 +1196,157 @@ export class RqtbuildingComponent implements OnInit {
       return '%' + c.charCodeAt(0).toString(16).toUpperCase();
     });
   }
-  previewPdf(url: string) {
-    this.previewPdfUrl = url;
-    this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url + '#navpanes=0');
+  ngOnDestroy(): void {
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
   }
+
+  private generateQrPngBytes(qrText: string): Uint8Array {
+    const measureFn = (qrEnc as any).measure || (qrEnc as any).default?.measure;
+    if (typeof measureFn !== 'function') {
+      throw new Error('QR encoder measure function not available');
+    }
+    const node = measureFn({
+      qr: qrText,
+      eccLevel: 'M',
+      fit: 360
+    });
+    const qrSize = node._width || 360;
+    const rects = node._canvas || [];
+
+    const pad = 20;
+    const captionHeight = 38;
+    const canvasWidth = qrSize + pad * 2;
+    const canvasHeight = qrSize + pad * 2 + captionHeight;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Cannot initialize 2D canvas context');
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, canvasWidth - 2, canvasHeight - 2);
+
+    ctx.fillStyle = '#000000';
+    for (const r of rects) {
+      if (r.type === 'rect' && r.color !== '#fff' && r.color !== '#ffffff') {
+        ctx.fillRect(pad + r.x, pad + r.y, r.w, r.h);
+      }
+    }
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 24px "Sarabun", "TH Sarabun New", Tahoma, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('สแกนดูรายงาน', canvasWidth / 2, pad + qrSize + captionHeight / 2 + 2);
+
+    const dataUrl = canvas.toDataURL('image/png');
+    const base64 = dataUrl.split(',')[1];
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  async previewPdf(url: string, embedQr: boolean = false) {
+    if (!url) {
+      return;
+    }
+    const cleanUrl = String(url).trim();
+    const reqId = ++this.pdfRequestSeq;
+
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
+
+    if (!embedQr) {
+      this.loadingPdf = false;
+      this.previewPdfUrl = cleanUrl;
+      this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(cleanUrl + '#navpanes=0');
+      this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(cleanUrl);
+      return;
+    }
+
+    this.previewPdfUrl = cleanUrl;
+    this.safePdfUrl = '';
+    this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(cleanUrl);
+    this.loadingPdf = true;
+
+    try {
+      const res = await fetch(cleanUrl);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const pdfBytes = await res.arrayBuffer();
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+
+      const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+      const pages = pdfDoc.getPages();
+      if (pages.length > 0) {
+        const qrPngBytes = this.generateQrPngBytes(cleanUrl);
+        const qrImage = await pdfDoc.embedPng(qrPngBytes);
+        const targetWidth = 52;
+        const targetHeight = targetWidth * (qrImage.height / qrImage.width);
+        const marginRight = 18;
+        const marginBottom = 14;
+
+        for (const page of pages) {
+          const { width } = page.getSize();
+          page.drawImage(qrImage, {
+            x: width - targetWidth - marginRight,
+            y: marginBottom,
+            width: targetWidth,
+            height: targetHeight
+          });
+        }
+      }
+
+      const stampedBytes = await pdfDoc.save();
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+
+      const blob = new Blob([stampedBytes as any], { type: 'application/pdf' });
+      const blobUrl = URL.createObjectURL(blob);
+      this.currentBlobUrl = blobUrl;
+      this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl + '#navpanes=0');
+      this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(blobUrl);
+    } catch (err) {
+      console.warn('ไม่สามารถฝัง QR Code ใน PDF ได้ กำลังแสดงไฟล์ต้นฉบับ:', err);
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+      this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(cleanUrl + '#navpanes=0');
+      this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(cleanUrl);
+    } finally {
+      if (reqId === this.pdfRequestSeq) {
+        this.loadingPdf = false;
+      }
+    }
+  }
+
   closePdfPreview() {
+    this.pdfRequestSeq++;
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
     this.previewPdfUrl = '';
     this.safePdfUrl = '';
+    this.safePdfOpenUrl = '';
+    this.loadingPdf = false;
   }
 }

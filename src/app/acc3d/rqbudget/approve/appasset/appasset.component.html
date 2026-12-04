@@ -197,7 +197,7 @@
                             (click)="previewPdf(p.PRASSET_SLINK1)"><i
                               class="fa-solid fa-file-invoice-dollar text-secondary me-2"></i>QN</a></li>
                         <li *ngIf="p.PLINCOME_NAME"><a class="dropdown-item" role="button"
-                            (click)="previewPdf(p.link)"><i class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a>
+                            (click)="previewPdf(p.link, false, true)"><i class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a>
                         </li>
                         <li><hr class="dropdown-divider my-1"></li>
                         <li><a class="dropdown-item fw-semibold text-primary" role="button"
@@ -325,7 +325,7 @@
                             (click)="previewPdf(p.PRASSET_SLINK1)"><i
                               class="fa-solid fa-file-invoice-dollar text-secondary me-2"></i>QN</a></li>
                         <li *ngIf="p.PLINCOME_NAME"><a class="dropdown-item" role="button"
-                            (click)="previewPdf(p.link)"><i class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a>
+                            (click)="previewPdf(p.link, false, true)"><i class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a>
                         </li>
                         <li><hr class="dropdown-divider my-1"></li>
                         <li><a class="dropdown-item fw-semibold text-primary" role="button"
@@ -1930,8 +1930,12 @@
       </button>
     </div>
   </div>
-  <div class="pdf-preview-body">
-    <iframe *ngIf="safePdfUrl" [src]="safePdfUrl" width="100%" height="100%"></iframe>
+  <div class="pdf-preview-body position-relative">
+    <div *ngIf="loadingPdf" class="d-flex flex-column align-items-center justify-content-center h-100 text-muted">
+      <div class="spinner-border text-primary mb-2" role="status"></div>
+      <div>กำลังเตรียมรายงานพร้อม QR Code...</div>
+    </div>
+    <iframe *ngIf="!loadingPdf && safePdfUrl" [src]="safePdfUrl" width="100%" height="100%"></iframe>
   </div>
 </div>
 <div class="modal fade" data-bs-focus="false" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel"
@@ -2172,7 +2176,11 @@
       </button>
     </div>
   </div>
-  <div class="pdf-preview-body">
-    <iframe *ngIf="safePdfUrl" [src]="safePdfUrl" width="100%" height="100%"></iframe>
+  <div class="pdf-preview-body position-relative">
+    <div *ngIf="loadingPdf" class="d-flex flex-column align-items-center justify-content-center h-100 text-muted">
+      <div class="spinner-border text-primary mb-2" role="status"></div>
+      <div>กำลังเตรียมรายงานพร้อม QR Code...</div>
+    </div>
+    <iframe *ngIf="!loadingPdf && safePdfUrl" [src]="safePdfUrl" width="100%" height="100%"></iframe>
   </div>
 </div>

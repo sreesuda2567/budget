@@ -33,19 +33,12 @@
               </div>
             </div>
             <div class="row">
-              <div class="col-md-3 text-secondary" style="font-size: 10pt"> ปีงบประมาณ:</div>
+             
               <div class="col-md-3 text-secondary" style="font-size: 10pt"> ผลผลิต:</div>
               <div class="col-md-2 text-secondary" style="font-size: 10pt">จากวันที่:</div>
               <div class="col-md-2 text-secondary" style="font-size: 10pt">ถึงวันที่:</div>
             </div>
             <div class="row">
-              <div class="col-md-3 ">
-                <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PLYEARBUDGET_CODE"
-                  (change)="fetchdataproduct()">
-                  <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">{{year.PLYEARBUDGET_CODE}}
-                  </option>
-                </select>
-              </div>
               <div class="col-md-3 ">
                 <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PLPRODUCT_CODE">
                   <option value="" *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A' || dataAdd.PRIVILEGE_RSTATUS=='1'">ทุกผลผลิต

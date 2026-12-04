@@ -1,285 +1,433 @@
-<!-- Dashboard Header -->
-<div class="container-fluid px-4 py-3">
-    <div class="dashboard-header mb-4">
-        <div class="row align-items-center">
-            <div class="col-md-4">
-                <h4 class="dashboard-title">
-                    <i class="fa-solid fa-sack-dollar me-2 text-primary"></i>
-                </h4>
-                <p class="text-muted mb-0">สรุปข้อมูลวางแผนงบประมาณ (ครุภัณฑ์ / สิ่งก่อสร้าง / โครงการ)</p>
-            </div>
-            <div class="col-md-1" *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A' || dataAdd.PRIVILEGE_RSTATUS=='1'">
-                <label class="me-2 fw-bold text-secondary">พื้นที่:</label>
-                <select name="f_code" id="f_code" class="form-select" [(ngModel)]="dataAdd.CAMPUS_CODE"
-                    (change)="fetchdataCam()">
-                    <option value="" *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A' || dataAdd.PRIVILEGE_RSTATUS=='1'">
-                        ทั้งหมด
-                    </option>
-                    <option [value]="cam.CAMPUS_CODE" *ngFor="let cam of dataCam">
-                        {{cam.CAMPUS_PTNAME}}</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="me-2 fw-bold text-secondary">คณะ/หน่วยงาน:</label>
-                <select class="form-select" [(ngModel)]="dataAdd.FACULTY_CODE">
-                    <option value="">ทุกคณะ/หน่วยงาน</option>
-                    <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}</option>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="me-2 fw-bold text-secondary">แผนปีงบประมาณ:</label>
-                <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PLYEARBUDGET_CODE"
-                    (change)="onChangeyear()">
-                    <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataMyear">
-                        {{year.PLYEARBUDGET_NAME}}
-                    </option>
-                </select>
-            </div>
-            <div class="col-md-1">
-                <label class="me-2 fw-bold text-secondary">สถานะ:</label>
-                <select name="cr_code" id="cr_code" class="form-select" [(ngModel)]="dataAdd.PRASSET_RSTATUS">
-                    <option value="">ทั้งหมด</option>
-                    <option [value]="crp.PRSTATUS_CODE" *ngFor="let crp of dataPstatus">
-                        {{crp.PRSTATUS_NAME}}</option>
-                </select>
-            </div>
-            <div class="col-md-1">
-                <br>
-                <button class="btn btn-primary" (click)="fetchdashboard()">ค้นหา</button>
-            </div>
-        </div>
-        <br>
-        <!-- Loading Spinner -->
-        <div class="row justify-content-center center-screen" *ngIf="loading">
-            <div class="spinner-border" role="status" id="loading"></div>
-        </div>
-
-        <!-- Summary Cards -->
-        <div class="row g-3 mb-4">
-            <!-- Card 1: ครุภัณฑ์ -->
-            <div class="col-xl-4 col-md-6">
-                <div class="summary-card card-asset">
-                    <div class="card-icon">
-                        <i class="fa-solid fa-computer"></i>
-                    </div>
-                    <div class="card-content">
-                        <span class="card-label">ครุภัณฑ์</span>
-                        <span class="card-value"> {{assetTotal | number : '1.2-2'}}</span>
-                        <span class="card-unit"> บาท ({{assetCount | number}} รายการ)</span>
-                    </div>
-                </div>
-            </div>
-
-
-            <!-- Card 3: สิ่งก่อสร้าง -->
-            <div class="col-xl-4 col-md-6">
-                <div class="summary-card card-building">
-                    <div class="card-icon">
-                        <i class="fa-solid fa-building"></i>
-                    </div>
-                    <div class="card-content">
-                        <span class="card-label">สิ่งก่อสร้าง</span>
-                        <span class="card-value"> {{buildingTotal | number : '1.2-2'}}</span>
-                        <span class="card-unit"> บาท ({{buildingCount | number}} รายการ)</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Card 4: โครงการ -->
-            <div class="col-xl-4 col-md-6">
-                <div class="summary-card card-project">
-                    <div class="card-icon">
-                        <i class="fa-solid fa-diagram-project"></i>
-                    </div>
-                    <div class="card-content">
-                        <span class="card-label">โครงการ</span>
-                        <span class="card-value"> {{projectTotal | number : '1.2-2'}}</span>
-                        <span class="card-unit"> บาท ({{projectCount | number}} รายการ)</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Chart Section - 3 Separate Vertical Bar Charts -->
-        <div class="row g-3 mb-4">
-            <!-- ครุภัณฑ์ Chart -->
-            <div class="col-md-4">
-                <div class="card shadow-sm chart-card">
-                    <div class="card-header chart-card-header asset-chart-header">
-                        <i class="fa-solid fa-computer me-2"></i>ครุภัณฑ์ (6 ปี)
-                    </div>
-                    <div class="card-body">
-                        <canvas id="chartAsset"></canvas>
-                    </div>
-                </div>
-            </div>
-            <!-- สิ่งก่อสร้าง Chart -->
-            <div class="col-md-4">
-                <div class="card shadow-sm chart-card">
-                    <div class="card-header chart-card-header building-chart-header">
-                        <i class="fa-solid fa-building me-2"></i>สิ่งก่อสร้าง (6 ปี)
-                    </div>
-                    <div class="card-body">
-                        <canvas id="chartBuilding"></canvas>
-                    </div>
-                </div>
-            </div>
-            <!-- โครงการ Chart -->
-            <div class="col-md-4">
-                <div class="card shadow-sm chart-card">
-                    <div class="card-header chart-card-header project-chart-header">
-                        <i class="fa-solid fa-diagram-project me-2"></i>โครงการ (6 ปี)
-                    </div>
-                    <div class="card-body">
-                        <canvas id="chartProject"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Tables Section -->
-        <div class="row g-3 mb-4">
-            <!-- Asset Table -->
-            <div class="col-md-6">
-                <div class="card shadow-sm table-card">
-                    <div class="card-header table-card-header asset-header">
-                        <i class="fa-solid fa-computer me-2"></i>รายการครุภัณฑ์ล่าสุด
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover table-striped mb-0">
-                                <thead>
-                                    <tr class="table-header-asset">
-                                        <th width="5%" class="text-center">ที่</th>
-                                        <th>คณะ/หน่วยงาน</th>
-                                        <th>รายการ</th>
-                                        <th class="text-center">จำนวน</th>
-                                        <th class="text-end">จำนวนเงิน</th>
-                                        <th class="text-center">สถานะ</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr *ngFor="let p of datalistAsset; let i = index" class="table-row">
-                                        <td class="text-center">{{i+1}}</td>
-                                        <td>{{p.FACULTY_TNAME}}</td>
-                                        <td>{{p.PRASSET_NAME}}</td>
-                                        <td class="text-center">{{p.PRASSET_NUM}}</td>
-                                        <td class="text-end fw-bold">{{p.PRASSET_MONEY | number : '1.2-2'}}</td>
-                                        <td class="text-center">
-                                            <span class="badge"
-                                                [ngClass]="p.PRASSET_RSTATUS == 'อนุมัติ(ระดับมหาวิทยาลัย)' ? 'bg-success' : 'bg-warning text-dark'">
-                                                {{p.PRASSET_RSTATUS}}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                    <tr *ngIf="!datalistAsset || datalistAsset.length === 0">
-                                        <td colspan="6" class="text-center text-muted py-3">ไม่มีข้อมูล</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                    <div class="card-footer text-end">
-                        <a routerLink="listasset" class="btn btn-sm btn-outline-danger">
-                            <i class="fa-solid fa-arrow-right me-1"></i>ดูทั้งหมด
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Building Table -->
-            <div class="col-md-6">
-                <div class="card shadow-sm table-card">
-                    <div class="card-header table-card-header building-header">
-                        <i class="fa-solid fa-building me-2"></i>รายการสิ่งก่อสร้างล่าสุด
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover table-striped mb-0">
-                                <thead>
-                                    <tr class="table-header-building">
-                                        <th width="5%" class="text-center">ที่</th>
-                                        <th>คณะ/หน่วยงาน</th>
-                                        <th>รายการ</th>
-                                        <th class="text-end">จำนวนเงิน</th>
-                                        <th class="text-center">สถานะ</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr *ngFor="let p of datalistBuilding; let i = index" class="table-row">
-                                        <td class="text-center">{{i+1}}</td>
-                                        <td>{{p.FACULTY_TNAME}}</td>
-                                        <td>{{p.PRBUILDING_NAME}}</td>
-                                        <td class="text-end fw-bold">{{p.PRBUILDING_MONEY | number : '1.2-2'}}</td>
-                                        <td class="text-center">
-                                            <span class="badge"
-                                                [ngClass]="p.PRBUILDING_RSTATUS == 'อนุมัติ(ระดับมหาวิทยาลัย)' ? 'bg-success' : 'bg-warning text-dark'">
-                                                {{p.PRBUILDING_RSTATUS}}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                    <tr *ngIf="!datalistBuilding || datalistBuilding.length === 0">
-                                        <td colspan="5" class="text-center text-muted py-3">ไม่มีข้อมูล</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                    <div class="card-footer text-end">
-                        <a routerLink="listbuilding" class="btn btn-sm btn-outline-success">
-                            <i class="fa-solid fa-arrow-right me-1"></i>ดูทั้งหมด
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Project Table - full width -->
-        <div class="row g-3 mb-4">
-            <div class="col-md-12">
-                <div class="card shadow-sm table-card">
-                    <div class="card-header table-card-header project-header">
-                        <i class="fa-solid fa-diagram-project me-2"></i>รายการโครงการล่าสุด
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover table-striped mb-0">
-                                <thead>
-                                    <tr class="table-header-project">
-                                        <th width="3%" class="text-center">ที่</th>
-                                        <th width="20%">คณะ/หน่วยงาน</th>
-                                        <th>ชื่อโครงการ</th>
-                                        <th class="text-end" width="15%">จำนวนเงิน</th>
-                                        <th class="text-center" width="10%">สถานะ</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr *ngFor="let p of datalistProject; let i = index" class="table-row">
-                                        <td class="text-center">{{i+1}}</td>
-                                        <td>{{p.FACULTY_TNAME}}</td>
-                                        <td>{{p.PRPROJECT_NAME}}</td>
-                                        <td class="text-end fw-bold">{{p.PRPROJECT_MONEY | number : '1.2-2'}}</td>
-                                        <td class="text-center">
-                                            <span class="badge"
-                                                [ngClass]="p.PRPROJECT_RSTATUS == 'อนุมัติ' ? 'bg-success' : 'bg-warning text-dark'">
-                                                {{p.PRPROJECT_RSTATUS}}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                    <tr *ngIf="!datalistProject || datalistProject.length === 0">
-                                        <td colspan="5" class="text-center text-muted py-3">ไม่มีข้อมูล</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                    <div class="card-footer text-end">
-                        <a routerLink="listproject" class="btn btn-sm btn-outline-primary">
-                            <i class="fa-solid fa-arrow-right me-1"></i>ดูทั้งหมด
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
+<div class="it-dashboard container-fluid px-4 py-3">
+  <!-- Header & Filter Bar -->
+  <div class="dashboard-header-card shadow-sm mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h4 class="fw-bold mb-1 text-dark d-flex align-items-center">
+          <span class="header-icon-badge me-2"><i class="fa-solid fa-sack-dollar"></i></span>
+          ภาพรวมวางแผนงบประมาณ (แผน 6 ปี)
+        </h4>
+        <p class="text-muted small mb-0">สรุปข้อมูลวางแผนงบประมาณลงทุนและโครงการ (ครุภัณฑ์ / สิ่งก่อสร้าง / โครงการ)</p>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill" *ngIf="chartLabels.length > 0">
+          <i class="fa-regular fa-calendar me-1"></i> แผนปี {{chartLabels[0]}} – {{chartLabels[chartLabels.length - 1]}}
+        </span>
+        <button class="btn btn-outline-primary btn-sm rounded-pill px-3" (click)="fetchdashboard()" [disabled]="loading">
+          <i class="fa-solid fa-rotate me-1" [class.fa-spin]="loading"></i> รีเฟรช
+        </button>
+      </div>
     </div>
+
+    <div class="row g-2 align-items-end filter-bar">
+      <div class="col-xl-2 col-md-4 col-sm-6" *ngIf="isAdmin">
+        <label class="form-label small fw-semibold text-secondary mb-1">พื้นที่/วิทยาเขต</label>
+        <select class="form-select form-select-sm" [(ngModel)]="dataAdd.CAMPUS_CODE" (change)="onCampusChange()">
+          <option value="">ทุกพื้นที่</option>
+          <option [value]="cam.CAMPUS_CODE" *ngFor="let cam of dataCam">{{cam.CAMPUS_PTNAME || cam.CAMPUS_TNAME}}</option>
+        </select>
+      </div>
+      <div [ngClass]="isAdmin ? 'col-xl-3 col-md-4 col-sm-6' : 'col-xl-4 col-md-5 col-sm-6'">
+        <label class="form-label small fw-semibold text-secondary mb-1">คณะ/หน่วยงาน</label>
+        <select class="form-select form-select-sm" [(ngModel)]="dataAdd.FACULTY_CODE" (change)="fetchdashboard()">
+          <option value="" *ngIf="isAdmin">ทุกคณะ/หน่วยงาน</option>
+          <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}</option>
+        </select>
+      </div>
+      <div class="col-xl-2 col-md-4 col-sm-6">
+        <label class="form-label small fw-semibold text-secondary mb-1">แผนปีงบประมาณ</label>
+        <select class="form-select form-select-sm" [(ngModel)]="dataAdd.PLYEARBUDGET_CODE" (change)="fetchdashboard()">
+          <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataMyear">{{year.PLYEARBUDGET_NAME || year.PLYEARBUDGET_CODE}}</option>
+        </select>
+      </div>
+      <div class="col-xl-2 col-md-4 col-sm-6">
+        <label class="form-label small fw-semibold text-secondary mb-1">แหล่งเงิน</label>
+        <select class="form-select form-select-sm" [(ngModel)]="dataAdd.PLINCOME_CODE" (change)="fetchdashboard()">
+          <option value="">ทุกแหล่งเงิน</option>
+          <option [value]="inc.PLINCOME_CODE" *ngFor="let inc of dataIncome">{{inc.PLINCOME_NAME}}</option>
+        </select>
+      </div>
+      <div class="col-xl-2 col-md-4 col-sm-6">
+        <label class="form-label small fw-semibold text-secondary mb-1">สถานะ</label>
+        <select class="form-select form-select-sm" [(ngModel)]="dataAdd.PRASSET_RSTATUS" (change)="fetchdashboard()">
+          <option value="">ทั้งหมด</option>
+          <option [value]="crp.PRSTATUS_CODE" *ngFor="let crp of dataPstatus">{{crp.PRSTATUS_NAME}}</option>
+        </select>
+      </div>
+      <div class="col-xl-1 col-md-4 col-sm-6">
+        <button class="btn btn-primary btn-sm w-100 fw-semibold" (click)="fetchdashboard()" [disabled]="loading">
+          <i class="fa-solid fa-magnifying-glass me-1"></i> ค้นหา
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="text-muted small mt-2 mb-0">กำลังโหลดข้อมูลแผนงบประมาณ 6 ปี...</p>
+  </div>
+
+  <div [class.opacity-50]="loading">
+    <!-- Zone 1: 4 Summary KPI Cards (Total + 3 Categories) -->
+    <div class="row g-3 mb-4">
+      <div class="col-xl-3 col-md-6">
+        <div class="kpi-card kpi-indigo shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">วงเงินแผนรวมทั้งหมด (6 ปี)</div>
+              <div class="kpi-value">{{grandTotalMoney | number:'1.2-2'}}</div>
+              <div class="kpi-sub">บาท · <strong>{{grandTotalCount | number}}</strong> รายการ</div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-coins"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="kpi-card kpi-red shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">ครุภัณฑ์</div>
+              <div class="kpi-value">{{assetTotal | number:'1.2-2'}}</div>
+              <div class="kpi-sub">
+                บาท · <strong>{{assetCount | number}}</strong> รายการ
+                <span class="kpi-pill pill-red ms-1">{{getSharePercent(assetTotal) | number:'1.1-1'}}%</span>
+              </div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-computer"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="kpi-card kpi-emerald shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">สิ่งก่อสร้าง</div>
+              <div class="kpi-value">{{buildingTotal | number:'1.2-2'}}</div>
+              <div class="kpi-sub">
+                บาท · <strong>{{buildingCount | number}}</strong> รายการ
+                <span class="kpi-pill pill-emerald ms-1">{{getSharePercent(buildingTotal) | number:'1.1-1'}}%</span>
+              </div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-building"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="kpi-card kpi-blue shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">โครงการ</div>
+              <div class="kpi-value">{{projectTotal | number:'1.2-2'}}</div>
+              <div class="kpi-sub">
+                บาท · <strong>{{projectCount | number}}</strong> รายการ
+                <span class="kpi-pill pill-blue ms-1">{{getSharePercent(projectTotal) | number:'1.1-1'}}%</span>
+              </div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-diagram-project"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone 2: Overview 6-Year Stacked Chart + Income Doughnut -->
+    <div class="row g-3 mb-4">
+      <div class="col-lg-7">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-chart-column text-primary me-2"></i>ภาพรวมแผนงบประมาณ 6 ปี (แยกตามหมวด)</span>
+            <span class="small text-muted">หน่วย: ล้านบาท</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box"><canvas id="chartOverview6Y"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-sack-dollar text-success me-2"></i>สัดส่วนวงเงินตามแหล่งเงิน</span>
+            <span class="small text-muted">PLINCOME</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box"><canvas id="chartIncome"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone 3: 3 Category 6-Year Bar Charts -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header chart-card-header asset-chart-header">
+            <i class="fa-solid fa-computer me-2"></i>ครุภัณฑ์ (6 ปี)
+          </div>
+          <div class="card-body">
+            <div class="chart-box-sm"><canvas id="chartAsset"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header chart-card-header building-chart-header">
+            <i class="fa-solid fa-building me-2"></i>สิ่งก่อสร้าง (6 ปี)
+          </div>
+          <div class="card-body">
+            <div class="chart-box-sm"><canvas id="chartBuilding"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header chart-card-header project-chart-header">
+            <i class="fa-solid fa-diagram-project me-2"></i>โครงการ (6 ปี)
+          </div>
+          <div class="card-body">
+            <div class="chart-box-sm"><canvas id="chartProject"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone 4: Status Funnel & Top 10 Faculties -->
+    <div class="row g-3 mb-4">
+      <div class="col-lg-6">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-bars-staggered text-warning me-2"></i>จำนวนรายการแยกตามสถานะการพิจารณา (ทุกสถานะ)</span>
+            <span class="small text-muted">PRSTATUS</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box-tall"><canvas id="chartStatus"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-ranking-star text-indigo me-2"></i>10 อันดับหน่วยงานที่มีวงเงินแผน 6 ปีสูงสุด</span>
+            <span class="small text-muted">หน่วย: ล้านบาท</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box-tall"><canvas id="chartTopFaculty"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone 5: Tabbed Tables (Faculty Summary + Latest Items) -->
+    <div class="card shadow-sm border-0 table-panel mb-4">
+      <div class="card-header bg-white border-bottom py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <ul class="nav nav-pills nav-sm gap-1">
+          <li class="nav-item">
+            <button class="nav-link" [class.active]="activeTableTab === 'faculty'" (click)="activeTableTab = 'faculty'">
+              <i class="fa-solid fa-building-columns me-1"></i> สรุปรายคณะ/หน่วยงาน
+              <span class="badge bg-light text-dark ms-1">{{byFaculty.length}}</span>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" [class.active]="activeTableTab === 'asset'" (click)="activeTableTab = 'asset'">
+              <i class="fa-solid fa-computer me-1"></i> ครุภัณฑ์ล่าสุด
+              <span class="badge bg-danger ms-1">{{datalistAsset.length}}</span>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" [class.active]="activeTableTab === 'building'" (click)="activeTableTab = 'building'">
+              <i class="fa-solid fa-building me-1"></i> สิ่งก่อสร้างล่าสุด
+              <span class="badge bg-success ms-1">{{datalistBuilding.length}}</span>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" [class.active]="activeTableTab === 'project'" (click)="activeTableTab = 'project'">
+              <i class="fa-solid fa-diagram-project me-1"></i> โครงการล่าสุด
+              <span class="badge bg-primary ms-1">{{datalistProject.length}}</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-2" *ngIf="activeTableTab === 'faculty'">
+          <div class="input-group input-group-sm" style="width: 220px;">
+            <span class="input-group-text bg-white"><i class="fa-solid fa-search text-muted"></i></span>
+            <input type="search" class="form-control" placeholder="ค้นหาคณะ/หน่วยงาน..." [(ngModel)]="searchTerm">
+          </div>
+          <button class="btn btn-success btn-sm" (click)="exportFacultyExcel()" [disabled]="filteredFaculty.length === 0">
+            <i class="fa-solid fa-file-excel me-1"></i> Export Excel
+          </button>
+        </div>
+
+        <div *ngIf="activeTableTab !== 'faculty'">
+          <a *ngIf="activeTableTab === 'asset'" routerLink="listasset" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+            ดูครุภัณฑ์ทั้งหมด <i class="fa-solid fa-arrow-right ms-1"></i>
+          </a>
+          <a *ngIf="activeTableTab === 'building'" routerLink="listbuilding" class="btn btn-sm btn-outline-success rounded-pill px-3">
+            ดูสิ่งก่อสร้างทั้งหมด <i class="fa-solid fa-arrow-right ms-1"></i>
+          </a>
+          <a *ngIf="activeTableTab === 'project'" routerLink="listproject" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+            ดูโครงการทั้งหมด <i class="fa-solid fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="card-body p-0">
+        <!-- Tab 1: Faculty Summary -->
+        <div *ngIf="activeTableTab === 'faculty'" class="table-responsive" style="max-height: 480px;">
+          <table class="table table-hover table-bordered align-middle mb-0 dashboard-table">
+            <thead class="table-light sticky-top">
+              <tr class="text-center">
+                <th style="width: 45px;">ที่</th>
+                <th>คณะ/หน่วยงาน</th>
+                <th style="width: 135px;">ครุภัณฑ์ (บาท)</th>
+                <th style="width: 135px;">สิ่งก่อสร้าง (บาท)</th>
+                <th style="width: 135px;">โครงการ (บาท)</th>
+                <th style="width: 90px;">รวม (รายการ)</th>
+                <th style="width: 150px;">รวมทั้งหมด (บาท)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let f of filteredFaculty; let i = index">
+                <td class="text-center text-muted">{{i + 1}}</td>
+                <td class="fw-semibold text-dark">{{f.FACULTY_TNAME}} <span class="text-muted small">({{f.FACULTY_CODE}})</span></td>
+                <td class="text-end">
+                  <div>{{f.asset_money | number:'1.2-2'}}</div>
+                  <small class="text-muted">{{f.asset_count | number}} รายการ</small>
+                </td>
+                <td class="text-end">
+                  <div>{{f.building_money | number:'1.2-2'}}</div>
+                  <small class="text-muted">{{f.building_count | number}} รายการ</small>
+                </td>
+                <td class="text-end">
+                  <div>{{f.project_money | number:'1.2-2'}}</div>
+                  <small class="text-muted">{{f.project_count | number}} รายการ</small>
+                </td>
+                <td class="text-end fw-semibold">{{f.total_count | number}}</td>
+                <td class="text-end fw-bold text-indigo">{{f.total_money | number:'1.2-2'}}</td>
+              </tr>
+              <tr *ngIf="filteredFaculty.length === 0">
+                <td colspan="7" class="text-center py-4 text-muted">ไม่พบข้อมูล</td>
+              </tr>
+            </tbody>
+            <tfoot *ngIf="filteredFaculty.length > 0" class="table-secondary fw-bold">
+              <tr>
+                <td colspan="2" class="text-end">รวมทั้งหมด</td>
+                <td class="text-end">{{facultyTotals.asset_money | number:'1.2-2'}}</td>
+                <td class="text-end">{{facultyTotals.building_money | number:'1.2-2'}}</td>
+                <td class="text-end">{{facultyTotals.project_money | number:'1.2-2'}}</td>
+                <td class="text-end">{{facultyTotals.total_count | number}}</td>
+                <td class="text-end text-indigo">{{facultyTotals.total_money | number:'1.2-2'}}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Tab 2: Latest Assets -->
+        <div *ngIf="activeTableTab === 'asset'" class="table-responsive">
+          <table class="table table-hover table-bordered align-middle mb-0 dashboard-table">
+            <thead class="table-light">
+              <tr class="text-center">
+                <th style="width: 45px;">ที่</th>
+                <th style="width: 75px;">ปีตามแผน</th>
+                <th style="width: 190px;">คณะ/หน่วยงาน</th>
+                <th>รายการครุภัณฑ์</th>
+                <th style="width: 120px;">แหล่งเงิน</th>
+                <th style="width: 75px;">จำนวน</th>
+                <th style="width: 135px;">จำนวนเงิน (บาท)</th>
+                <th style="width: 165px;">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of datalistAsset; let i = index">
+                <td class="text-center text-muted">{{i + 1}}</td>
+                <td class="text-center fw-semibold">{{p.PRYEARASSET_CODE}}</td>
+                <td>{{p.FACULTY_TNAME}}</td>
+                <td class="fw-semibold text-dark">{{p.PRASSET_NAME}}</td>
+                <td class="text-center small">{{p.PLINCOME_NAME}}</td>
+                <td class="text-center">{{p.PRASSET_NUM | number}}</td>
+                <td class="text-end fw-bold">{{p.PRASSET_MONEY | number:'1.2-2'}}</td>
+                <td class="text-center">
+                  <span class="badge" [ngClass]="getStatusBadgeClass(p.PRASSET_RSTATUS)">{{p.PRASSET_RSTATUS}}</span>
+                </td>
+              </tr>
+              <tr *ngIf="datalistAsset.length === 0">
+                <td colspan="8" class="text-center py-4 text-muted">ไม่มีข้อมูล</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tab 3: Latest Buildings -->
+        <div *ngIf="activeTableTab === 'building'" class="table-responsive">
+          <table class="table table-hover table-bordered align-middle mb-0 dashboard-table">
+            <thead class="table-light">
+              <tr class="text-center">
+                <th style="width: 45px;">ที่</th>
+                <th style="width: 75px;">ปีตามแผน</th>
+                <th style="width: 190px;">คณะ/หน่วยงาน</th>
+                <th>รายการสิ่งก่อสร้าง</th>
+                <th style="width: 120px;">แหล่งเงิน</th>
+                <th style="width: 135px;">จำนวนเงิน (บาท)</th>
+                <th style="width: 165px;">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of datalistBuilding; let i = index">
+                <td class="text-center text-muted">{{i + 1}}</td>
+                <td class="text-center fw-semibold">{{p.PRYEARASSET_CODE}}</td>
+                <td>{{p.FACULTY_TNAME}}</td>
+                <td class="fw-semibold text-dark">{{p.PRBUILDING_NAME}}</td>
+                <td class="text-center small">{{p.PLINCOME_NAME}}</td>
+                <td class="text-end fw-bold">{{p.PRBUILDING_MONEY | number:'1.2-2'}}</td>
+                <td class="text-center">
+                  <span class="badge" [ngClass]="getStatusBadgeClass(p.PRBUILDING_RSTATUS)">{{p.PRBUILDING_RSTATUS}}</span>
+                </td>
+              </tr>
+              <tr *ngIf="datalistBuilding.length === 0">
+                <td colspan="7" class="text-center py-4 text-muted">ไม่มีข้อมูล</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tab 4: Latest Projects -->
+        <div *ngIf="activeTableTab === 'project'" class="table-responsive">
+          <table class="table table-hover table-bordered align-middle mb-0 dashboard-table">
+            <thead class="table-light">
+              <tr class="text-center">
+                <th style="width: 45px;">ที่</th>
+                <th style="width: 75px;">ปีตามแผน</th>
+                <th style="width: 190px;">คณะ/หน่วยงาน</th>
+                <th>ชื่อโครงการ</th>
+                <th style="width: 120px;">แหล่งเงิน</th>
+                <th style="width: 135px;">จำนวนเงิน (บาท)</th>
+                <th style="width: 165px;">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of datalistProject; let i = index">
+                <td class="text-center text-muted">{{i + 1}}</td>
+                <td class="text-center fw-semibold">{{p.PRYEARASSET_CODE}}</td>
+                <td>{{p.FACULTY_TNAME}}</td>
+                <td class="fw-semibold text-dark">{{p.PRPROJECT_NAME}}</td>
+                <td class="text-center small">{{p.PLINCOME_NAME}}</td>
+                <td class="text-end fw-bold">{{p.PRPROJECT_MONEY | number:'1.2-2'}}</td>
+                <td class="text-center">
+                  <span class="badge" [ngClass]="getStatusBadgeClass(p.PRPROJECT_RSTATUS)">{{p.PRPROJECT_RSTATUS}}</span>
+                </td>
+              </tr>
+              <tr *ngIf="datalistProject.length === 0">
+                <td colspan="7" class="text-center py-4 text-muted">ไม่มีข้อมูล</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>

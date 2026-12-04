@@ -1,32 +1,44 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ApiPdoService } from '../../../_services/api-pui.service';
 import { TokenStorageService } from '../../../_services/token-storage.service';
 import { first } from 'rxjs/operators';
+import { forkJoin } from 'rxjs';
 import { Chart, registerables } from 'chart.js';
-Chart.register(...registerables);
 import DataLabelsPlugin from 'chartjs-plugin-datalabels';
+import * as XLSX from 'xlsx';
+
+Chart.register(...registerables, DataLabelsPlugin);
 
 @Component({
   selector: 'app-itdashboard',
   templateUrl: './itdashboard.component.html',
   styleUrls: ['./itdashboard.component.scss']
 })
-export class ItdashboardComponent implements OnInit {
-  public barChartPlugins = [DataLabelsPlugin];
-  chart: any;
-  url1 = "/acc3d/investment/userpermission.php";
-  url = "/acc3d/investment/dashboard/itdashboard.php";
-  dataAdd: any = {};
-  dataYear: any;
-  dataCam: any;
-  dataFac: any;
-  loading: any;
+export class ItdashboardComponent implements OnInit, OnDestroy {
+  url1 = '/acc3d/investment/userpermission.php';
+  url = '/acc3d/investment/dashboard/itdashboard.php';
 
-  // Summary card data
+  dataAdd: any = {
+    citizen: '',
+    PRIVILEGE_RSTATUS: '',
+    PRIVILEGERSTATUS: '',
+    CAMPUS_CODE: '',
+    FACULTY_CODE: '',
+    PLYEARBUDGET_CODE: '',
+    PLINCOME_CODE: '',
+    PRASSET_RSTATUS: ''
+  };
+
+  dataMyear: any[] = [];
+  dataCam: any[] = [];
+  dataFac: any[] = [];
+  dataIncome: any[] = [];
+  dataPstatus: any[] = [];
+  loading: boolean = false;
+
+  // Summary KPI data
   assetCount: number = 0;
   assetTotal: number = 0;
-  assetpCount: number = 0;
-  assetpTotal: number = 0;
   buildingCount: number = 0;
   buildingTotal: number = 0;
   projectCount: number = 0;
@@ -37,269 +49,293 @@ export class ItdashboardComponent implements OnInit {
   chartAssetData: number[] = [];
   chartBuildingData: number[] = [];
   chartProjectData: number[] = [];
-  chartAssetInstance: any;
-  chartBuildingInstance: any;
-  chartProjectInstance: any;
-  dataPstatus: any;
-  // Table data
-  datalistAsset: any;
-  datalistBuilding: any;
-  datalistProject: any;
-  dataMyear: any;
+
+  byIncome: any[] = [];
+  byStatus: any[] = [];
+  byFaculty: any[] = [];
+
+  // Latest table data
+  datalistAsset: any[] = [];
+  datalistBuilding: any[] = [];
+  datalistProject: any[] = [];
+
+  // UI state
+  activeTableTab: 'faculty' | 'asset' | 'building' | 'project' = 'faculty';
+  searchTerm: string = '';
+
+  private chartIds = ['chartOverview6Y', 'chartIncome', 'chartAsset', 'chartBuilding', 'chartProject', 'chartStatus', 'chartTopFaculty'];
+
   constructor(
     private tokenStorage: TokenStorageService,
-    private apiService: ApiPdoService,
+    private apiService: ApiPdoService
   ) { }
 
   ngOnInit(): void {
-    this.dataAdd.citizen = this.tokenStorage.getUser().citizen;
-    this.fetchdata();
+    const user = this.tokenStorage.getUser();
+    this.dataAdd.citizen = user?.citizen || '';
+    this.initFilters();
   }
 
-  fetchdata() {
-    var varP = {
-      "opt": "viewp",
-      "citizen": this.tokenStorage.getUser().citizen
+  ngOnDestroy(): void {
+    this.destroyCharts();
+  }
+
+  get isAdmin(): boolean {
+    return this.dataAdd.PRIVILEGE_RSTATUS === 'A' || this.dataAdd.PRIVILEGE_RSTATUS === '1';
+  }
+
+  get grandTotalMoney(): number {
+    return this.assetTotal + this.buildingTotal + this.projectTotal;
+  }
+
+  get grandTotalCount(): number {
+    return this.assetCount + this.buildingCount + this.projectCount;
+  }
+
+  getSharePercent(part: number): number {
+    if (!this.grandTotalMoney) return 0;
+    return (part / this.grandTotalMoney) * 100;
+  }
+
+  get filteredFaculty(): any[] {
+    if (!this.searchTerm || !this.searchTerm.trim()) {
+      return this.byFaculty;
     }
-    this.apiService.getdata(varP, this.url1)
-      .pipe(first())
-      .subscribe((data: any) => {
-        this.dataAdd.PRIVILEGE_RSTATUS = data[0].PRIVILEGE_RSTATUS;
-        this.dataAdd.PRIVILEGERSTATUS = data[0].PRIVILEGE_RSTATUS;
-        //สถานะ
-        var Tabletar = {
-          "opt": "viewPRSTATUS",
-          "PRIVILEGERSTATUS": data[0].PRIVILEGE_RSTATUS
-        }
-        this.apiService
-          .getdata(Tabletar, this.url1)
-          .pipe(first())
-          .subscribe((data: any) => {
-            this.dataPstatus = data;
-            this.dataAdd.PRASSET_RSTATUS = data[3].PRSTATUS_CODE;
-          });
-        var varN = {
-          "opt": "viewcam",
-          "citizen": this.tokenStorage.getUser().citizen,
-          "PRIVILEGERSTATUS": data[0].PRIVILEGE_RSTATUS
-        }
-        this.apiService
-          .getdata(varN, this.url1)
-          .pipe(first())
-          .subscribe((datacam: any) => {
-            this.dataCam = datacam;
-            this.dataAdd.CAMPUS_CODE = datacam[0].CAMPUS_CODE;
-            this.fetchdataCam();
-            //ปีงบประมาณ
-            var Tabletar = {
-              "opt": "viewmyear"
-            }
-            this.apiService
-              .getdata(Tabletar, this.url1)
-              .pipe(first())
-              .subscribe((data: any) => {
-                this.dataMyear = data;
-                this.dataAdd.PLYEARBUDGET_CODE = data[0].PLYEARBUDGET_CODE;
-                this.onChangeyear();
-                
-              });
-
-
-          });
-      });
-
+    const q = this.searchTerm.trim().toLowerCase();
+    return this.byFaculty.filter(f =>
+      (f.FACULTY_TNAME || '').toLowerCase().includes(q) ||
+      (f.FACULTY_CODE || '').toLowerCase().includes(q)
+    );
   }
 
-  fetchdataCam() {
-    this.dataAdd.opt = "viewrfac";
-    this.apiService
-      .getdata(this.dataAdd, this.url1)
-      .pipe(first())
-      .subscribe((data: any) => {
-        this.dataFac = data;
-        this.dataAdd.FACULTY_CODE = data[0].FACULTY_CODE;
-        this.fetchdashboard();
-      });
-  }
-  // ฟังก์ขันสำหรับการดึงปีตามแผน
-  onChangeyear() {
-    //รายการปี
-    this.dataAdd.opt = "viewyearduring";
-    this.dataYear = null;
-    this.apiService
-      .getdata(this.dataAdd, this.url1)
-      .pipe(first())
-      .subscribe((data: any) => {
-        this.dataYear = data;
-        // this.fetchdatalist();
-        this.dataAdd.PRYEARASSET_CODE = data[0].PLYEARBUDGET_CODE;
-      });
-  }
-  fetchdashboard() {
-    this.loading = true;
-    // Destroy existing charts
-    ['chartAsset', 'chartBuilding', 'chartProject'].forEach(id => {
-      let chartStatus = Chart.getChart(id);
-      if (chartStatus != undefined) {
-        chartStatus.destroy();
-      }
+  get facultyTotals() {
+    return this.filteredFaculty.reduce((acc, f) => {
+      acc.asset_count += f.asset_count || 0;
+      acc.asset_money += f.asset_money || 0;
+      acc.building_count += f.building_count || 0;
+      acc.building_money += f.building_money || 0;
+      acc.project_count += f.project_count || 0;
+      acc.project_money += f.project_money || 0;
+      acc.total_count += f.total_count || 0;
+      acc.total_money += f.total_money || 0;
+      return acc;
+    }, {
+      asset_count: 0, asset_money: 0,
+      building_count: 0, building_money: 0,
+      project_count: 0, project_money: 0,
+      total_count: 0, total_money: 0
     });
+  }
 
-    this.dataAdd.opt = "readAll";
-    this.apiService
-      .getdata(this.dataAdd, this.url)
+  getStatusBadgeClass(statusName: string): string {
+    if (!statusName) return 'bg-secondary';
+    if (statusName.includes('ไม่อนุมัติ')) return 'bg-danger';
+    if (statusName.includes('อนุมัติ')) return 'bg-success';
+    if (statusName.includes('ปรับแก้')) return 'bg-warning text-dark';
+    if (statusName.includes('นำส่ง') || statusName.includes('รอพิจารณา')) return 'bg-info text-dark';
+    return 'bg-secondary';
+  }
+
+  initFilters(): void {
+    this.apiService.getdata({ opt: 'viewp', citizen: this.dataAdd.citizen }, this.url1)
       .pipe(first())
       .subscribe((data: any) => {
-        if (data.status == '1') {
-          // Reset
-          this.assetCount = 0;
-          this.assetTotal = 0;
-          this.assetpCount = 0;
-          this.assetpTotal = 0;
-          this.buildingCount = 0;
-          this.buildingTotal = 0;
-          this.projectCount = 0;
-          this.projectTotal = 0;
+        const priv = (Array.isArray(data) && data.length > 0) ? data[0].PRIVILEGE_RSTATUS : '3';
+        this.dataAdd.PRIVILEGE_RSTATUS = priv;
+        this.dataAdd.PRIVILEGERSTATUS = priv;
 
-          // Build year labels from dataYear (6 years)
-          this.chartLabels = [];
-          if (this.dataYear && this.dataYear.length > 0) {
-            for (let i = 0; i < this.dataYear.length; i++) {
-              this.chartLabels.push(this.dataYear[i].PLYEARBUDGET_CODE);
-            }
-          }
+        // Load all filter dropdowns cleanly in parallel before fetching dashboard (eliminates race condition)
+        forkJoin({
+          statuses: this.apiService.getdata({ opt: 'viewPRSTATUS', PRIVILEGERSTATUS: priv }, this.url1).pipe(first()),
+          years: this.apiService.getdata({ opt: 'viewmyear' }, this.url1).pipe(first()),
+          incomes: this.apiService.getdata({ opt: 'viewincome' }, this.url1).pipe(first()),
+          cams: this.apiService.getdata({ opt: 'viewcam', citizen: this.dataAdd.citizen, PRIVILEGERSTATUS: priv }, this.url1).pipe(first())
+        }).subscribe({
+          next: (res: any) => {
+            this.dataPstatus = Array.isArray(res.statuses) ? res.statuses : [];
+            // Default to index 3 (อนุมัติระดับมหาวิทยาลัย) if available, otherwise '' (ทั้งหมด)
+            this.dataAdd.PRASSET_RSTATUS = this.dataPstatus[3]?.PRSTATUS_CODE || '';
 
-          // Initialize chart data arrays with zeros for each year
-          this.chartAssetData = new Array(this.chartLabels.length).fill(0);
-          this.chartBuildingData = new Array(this.chartLabels.length).fill(0);
-          this.chartProjectData = new Array(this.chartLabels.length).fill(0);
+            this.dataMyear = Array.isArray(res.years) ? res.years : [];
+            if (this.dataMyear.length > 0) {
+              this.dataAdd.PLYEARBUDGET_CODE = this.dataMyear[0].PLYEARBUDGET_CODE;
+            }
 
-          // Summary & chart data from dataAsset
-          if (data.dataAsset) {
-            for (let i = 0; i < data.dataAsset.length; i++) {
-              this.assetCount += Number(data.dataAsset[i].num);
-              this.assetTotal += Number(data.dataAsset[i].money);
-              // Map to year index
-              let yearIdx = this.chartLabels.indexOf(data.dataAsset[i].year);
-              if (yearIdx >= 0) {
-                this.chartAssetData[yearIdx] += Number(data.dataAsset[i].money);
-              }
-            }
-          }
-          if (data.dataAssetp) {
-            for (let i = 0; i < data.dataAssetp.length; i++) {
-              this.assetpCount += Number(data.dataAssetp[i].num);
-              this.assetpTotal += Number(data.dataAssetp[i].money);
-            }
-          }
-          // Summary & chart data from dataBuilding
-          if (data.dataBuilding) {
-            for (let i = 0; i < data.dataBuilding.length; i++) {
-              this.buildingCount += Number(data.dataBuilding[i].num);
-              this.buildingTotal += Number(data.dataBuilding[i].money);
-              let yearIdx = this.chartLabels.indexOf(data.dataBuilding[i].year);
-              if (yearIdx >= 0) {
-                this.chartBuildingData[yearIdx] += Number(data.dataBuilding[i].money);
-              }
-            }
-          }
-          // Summary & chart data from dataProject
-          if (data.dataProject) {
-            for (let i = 0; i < data.dataProject.length; i++) {
-              this.projectCount += Number(data.dataProject[i].num);
-              this.projectTotal += Number(data.dataProject[i].money);
-              let yearIdx = this.chartLabels.indexOf(data.dataProject[i].year);
-              if (yearIdx >= 0) {
-                this.chartProjectData[yearIdx] += Number(data.dataProject[i].money);
-              }
-            }
-          }
+            this.dataIncome = Array.isArray(res.incomes) ? res.incomes : [];
+            this.dataCam = Array.isArray(res.cams) ? res.cams : [];
+            this.dataAdd.CAMPUS_CODE = this.isAdmin ? '' : (this.dataCam[0]?.CAMPUS_CODE || '');
 
-          // Table data
-          this.datalistAsset = data.dataListAsset || [];
-          this.datalistBuilding = data.dataListBuilding || [];
-          this.datalistProject = data.dataListProject || [];
-
-          this.createBarCharts();
-        } else {
-          // ใช้ mock data เมื่อยังไม่มี API
-          // this.loadMockData();
-        }
-        this.loading = null;
-      }, (error) => {
-        // ใช้ mock data เมื่อ API ยังไม่พร้อม
-        //this.loadMockData();
-        this.loading = null;
+            this.loadFaculties(true);
+          },
+          error: () => {
+            this.fetchdashboard();
+          }
+        });
       });
   }
 
-  loadMockData() {
-    this.assetCount = 245;
-    this.assetTotal = 48750000;
-    this.buildingCount = 18;
-    this.buildingTotal = 125600000;
-    this.projectCount = 56;
-    this.projectTotal = 32450000;
-
-    this.chartLabels = ['2568', '2569', '2570', '2571', '2572', '2573'];
-    this.chartAssetData = [8500000, 12000000, 7500000, 9200000, 6300000, 5250000];
-    this.chartBuildingData = [25000000, 18000000, 22000000, 30000000, 15600000, 15000000];
-    this.chartProjectData = [5500000, 6200000, 4800000, 7000000, 5450000, 3500000];
-
-    this.datalistAsset = [
-      { FACULTY_TNAME: 'คณะวิศวกรรมศาสตร์', PRASSET_NAME: 'เครื่องคอมพิวเตอร์', PRASSET_NUM: 20, PRASSET_MONEY: 600000, PRASSET_RSTATUS: 'รอพิจารณา' },
-      { FACULTY_TNAME: 'คณะบริหารธุรกิจ', PRASSET_NAME: 'เครื่องปรับอากาศ', PRASSET_NUM: 10, PRASSET_MONEY: 350000, PRASSET_RSTATUS: 'อนุมัติ' },
-      { FACULTY_TNAME: 'คณะศิลปศาสตร์', PRASSET_NAME: 'โปรเจคเตอร์', PRASSET_NUM: 5, PRASSET_MONEY: 250000, PRASSET_RSTATUS: 'รอพิจารณา' },
-      { FACULTY_TNAME: 'คณะวิทยาศาสตร์', PRASSET_NAME: 'กล้องจุลทรรศน์', PRASSET_NUM: 8, PRASSET_MONEY: 480000, PRASSET_RSTATUS: 'อนุมัติ' },
-      { FACULTY_TNAME: 'คณะครุศาสตร์อุตสาหกรรม', PRASSET_NAME: 'เครื่องกลึง CNC', PRASSET_NUM: 2, PRASSET_MONEY: 1500000, PRASSET_RSTATUS: 'รอพิจารณา' },
-    ];
-
-    this.datalistBuilding = [
-      { FACULTY_TNAME: 'คณะวิศวกรรมศาสตร์', PRBUILDING_NAME: 'อาคารปฏิบัติการใหม่', PRBUILDING_MONEY: 45000000, PRBUILDING_RSTATUS: 'อนุมัติ' },
-      { FACULTY_TNAME: 'คณะบริหารธุรกิจ', PRBUILDING_NAME: 'ปรับปรุงอาคารเรียนรวม', PRBUILDING_MONEY: 12000000, PRBUILDING_RSTATUS: 'รอพิจารณา' },
-      { FACULTY_TNAME: 'สำนักงานอธิการบดี', PRBUILDING_NAME: 'ปรับปรุงระบบไฟฟ้า', PRBUILDING_MONEY: 8500000, PRBUILDING_RSTATUS: 'อนุมัติ' },
-    ];
-
-    this.datalistProject = [
-      { FACULTY_TNAME: 'คณะวิศวกรรมศาสตร์', PRPROJECT_NAME: 'โครงการพัฒนาห้องปฏิบัติการ IoT', PRPROJECT_MONEY: 2500000, PRPROJECT_RSTATUS: 'อนุมัติ' },
-      { FACULTY_TNAME: 'คณะบริหารธุรกิจ', PRPROJECT_NAME: 'โครงการพัฒนาทักษะผู้ประกอบการ', PRPROJECT_MONEY: 1800000, PRPROJECT_RSTATUS: 'รอพิจารณา' },
-      { FACULTY_TNAME: 'คณะวิทยาศาสตร์', PRPROJECT_NAME: 'โครงการวิจัยพลังงานสะอาด', PRPROJECT_MONEY: 3200000, PRPROJECT_RSTATUS: 'อนุมัติ' },
-      { FACULTY_TNAME: 'สถาบันวิจัยฯ', PRPROJECT_NAME: 'โครงการวิจัยเกษตรอัจฉริยะ', PRPROJECT_MONEY: 4500000, PRPROJECT_RSTATUS: 'รอพิจารณา' },
-    ];
-
-    this.createBarCharts();
+  onCampusChange(): void {
+    this.dataAdd.FACULTY_CODE = '';
+    this.loadFaculties(true);
   }
 
-  createBarCharts() {
-    // ครุภัณฑ์ chart - red theme
-    this.createSingleBarChart('chartAsset', this.chartLabels, this.chartAssetData,
-      'ครุภัณฑ์ (บาท)',
-      'rgba(220, 53, 69, 0.75)', 'rgba(220, 53, 69, 1)');
+  loadFaculties(triggerFetch: boolean = false): void {
+    const useCampusFilter = this.isAdmin && this.dataAdd.CAMPUS_CODE !== '';
+    const payload = {
+      opt: useCampusFilter ? 'viewrfac' : 'viewfac',
+      citizen: this.dataAdd.citizen,
+      PRIVILEGERSTATUS: this.dataAdd.PRIVILEGE_RSTATUS,
+      CAMPUS_CODE: this.dataAdd.CAMPUS_CODE
+    };
 
-    // สิ่งก่อสร้าง chart - green theme
-    this.createSingleBarChart('chartBuilding', this.chartLabels, this.chartBuildingData,
-      'สิ่งก่อสร้าง (บาท)',
-      'rgba(40, 167, 69, 0.75)', 'rgba(40, 167, 69, 1)');
-
-    // โครงการ chart - blue theme
-    this.createSingleBarChart('chartProject', this.chartLabels, this.chartProjectData,
-      'โครงการ (บาท)',
-      'rgba(13, 110, 253, 0.75)', 'rgba(13, 110, 253, 1)');
+    this.apiService.getdata(payload, this.url1)
+      .pipe(first())
+      .subscribe((facs: any) => {
+        this.dataFac = Array.isArray(facs) ? facs : [];
+        if (!this.isAdmin && this.dataFac.length > 0) {
+          this.dataAdd.FACULTY_CODE = this.dataFac[0].FACULTY_CODE;
+        } else if (this.isAdmin) {
+          const exists = this.dataFac.some(f => f.FACULTY_CODE === this.dataAdd.FACULTY_CODE);
+          if (!exists) {
+            this.dataAdd.FACULTY_CODE = '';
+          }
+        }
+        if (triggerFetch) {
+          this.fetchdashboard();
+        }
+      });
   }
 
-  createSingleBarChart(canvasId: string, labels: string[], data: number[], label: string, bgColor: string, borderColor: string) {
-    new Chart(canvasId, {
+  fetchdashboard(): void {
+    this.loading = true;
+    const payload = {
+      opt: 'readAll',
+      citizen: this.dataAdd.citizen,
+      PRIVILEGE_RSTATUS: this.dataAdd.PRIVILEGE_RSTATUS,
+      CAMPUS_CODE: this.dataAdd.CAMPUS_CODE,
+      FACULTY_CODE: this.dataAdd.FACULTY_CODE,
+      PLYEARBUDGET_CODE: this.dataAdd.PLYEARBUDGET_CODE,
+      PLINCOME_CODE: this.dataAdd.PLINCOME_CODE,
+      PRASSET_RSTATUS: this.dataAdd.PRASSET_RSTATUS
+    };
+
+    this.apiService.getdata(payload, this.url)
+      .pipe(first())
+      .subscribe({
+        next: (data: any) => {
+          this.loading = false;
+          if (data && data.status == '1') {
+            this.assetCount = 0;
+            this.assetTotal = 0;
+            this.buildingCount = 0;
+            this.buildingTotal = 0;
+            this.projectCount = 0;
+            this.projectTotal = 0;
+
+            this.chartLabels = Array.isArray(data.years) ? data.years.map((y: any) => String(y)) : [];
+            this.chartAssetData = new Array(this.chartLabels.length).fill(0);
+            this.chartBuildingData = new Array(this.chartLabels.length).fill(0);
+            this.chartProjectData = new Array(this.chartLabels.length).fill(0);
+
+            if (Array.isArray(data.dataAsset)) {
+              for (const row of data.dataAsset) {
+                this.assetCount += Number(row.num) || 0;
+                this.assetTotal += Number(row.money) || 0;
+                const idx = this.chartLabels.indexOf(String(row.year));
+                if (idx >= 0) this.chartAssetData[idx] += Number(row.money) || 0;
+              }
+            }
+            if (Array.isArray(data.dataBuilding)) {
+              for (const row of data.dataBuilding) {
+                this.buildingCount += Number(row.num) || 0;
+                this.buildingTotal += Number(row.money) || 0;
+                const idx = this.chartLabels.indexOf(String(row.year));
+                if (idx >= 0) this.chartBuildingData[idx] += Number(row.money) || 0;
+              }
+            }
+            if (Array.isArray(data.dataProject)) {
+              for (const row of data.dataProject) {
+                this.projectCount += Number(row.num) || 0;
+                this.projectTotal += Number(row.money) || 0;
+                const idx = this.chartLabels.indexOf(String(row.year));
+                if (idx >= 0) this.chartProjectData[idx] += Number(row.money) || 0;
+              }
+            }
+
+            this.byIncome = data.byIncome || [];
+            this.byStatus = data.byStatus || [];
+            this.byFaculty = data.byFaculty || [];
+            this.datalistAsset = data.dataListAsset || [];
+            this.datalistBuilding = data.dataListBuilding || [];
+            this.datalistProject = data.dataListProject || [];
+
+            setTimeout(() => {
+              this.renderAllCharts();
+            }, 50);
+          }
+        },
+        error: () => {
+          this.loading = false;
+        }
+      });
+  }
+
+  private destroyCharts(): void {
+    this.chartIds.forEach(id => {
+      const existing = Chart.getChart(id);
+      if (existing) existing.destroy();
+    });
+  }
+
+  private destroyChartById(id: string): void {
+    const existing = Chart.getChart(id);
+    if (existing) existing.destroy();
+  }
+
+  private toMillion(arr: number[]): number[] {
+    return arr.map(v => Number(((v || 0) / 1000000).toFixed(2)));
+  }
+
+  private renderAllCharts(): void {
+    this.renderOverview6YChart();
+    this.renderIncomeChart();
+    this.createSingleBarChart('chartAsset', this.chartLabels, this.toMillion(this.chartAssetData),
+      'ครุภัณฑ์ (ล้านบาท)', 'rgba(239, 68, 68, 0.82)', '#dc2626');
+    this.createSingleBarChart('chartBuilding', this.chartLabels, this.toMillion(this.chartBuildingData),
+      'สิ่งก่อสร้าง (ล้านบาท)', 'rgba(16, 185, 129, 0.82)', '#059669');
+    this.createSingleBarChart('chartProject', this.chartLabels, this.toMillion(this.chartProjectData),
+      'โครงการ (ล้านบาท)', 'rgba(59, 130, 246, 0.82)', '#2563eb');
+    this.renderStatusChart();
+    this.renderTopFacultyChart();
+  }
+
+  private renderOverview6YChart(): void {
+    this.destroyChartById('chartOverview6Y');
+    const canvas = document.getElementById('chartOverview6Y') as HTMLCanvasElement;
+    if (!canvas) return;
+
+    new Chart(canvas, {
       type: 'bar',
       data: {
-        labels: labels,
+        labels: this.chartLabels,
         datasets: [
           {
-            label: label,
-            data: data,
-            backgroundColor: bgColor,
-            borderColor: borderColor,
-            borderWidth: 1,
-            borderRadius: 6,
+            label: 'ครุภัณฑ์ (ลบ.)',
+            data: this.toMillion(this.chartAssetData),
+            backgroundColor: 'rgba(239, 68, 68, 0.85)',
+            borderRadius: 4
+          },
+          {
+            label: 'สิ่งก่อสร้าง (ลบ.)',
+            data: this.toMillion(this.chartBuildingData),
+            backgroundColor: 'rgba(16, 185, 129, 0.85)',
+            borderRadius: 4
+          },
+          {
+            label: 'โครงการ (ลบ.)',
+            data: this.toMillion(this.chartProjectData),
+            backgroundColor: 'rgba(59, 130, 246, 0.85)',
+            borderRadius: 4
           }
         ]
       },
@@ -307,49 +343,68 @@ export class ItdashboardComponent implements OnInit {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
+          legend: { position: 'top' },
           datalabels: {
-            color: '#333',
-            anchor: 'end',
-            align: 'top',
-            font: {
-              size: 10,
-              weight: 'bold'
-            },
-            formatter: function (value) {
-              if (value === 0) return '';
-              return new Intl.NumberFormat('th-TH').format(value);
-            }
-          },
-          legend: {
-            display: false
+            color: '#ffffff',
+            font: { size: 10, weight: 'bold' },
+            formatter: (val: number) => val >= 5 ? val.toFixed(1) : ''
           },
           tooltip: {
             callbacks: {
-              label: function (context) {
-                let lbl = context.dataset.label || '';
-                if (lbl) lbl += ': ';
-                if (context.parsed.y !== null) {
-                  lbl += new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB' }).format(context.parsed.y);
-                }
-                return lbl;
-              }
+              label: (ctx) => `${ctx.dataset.label}: ${Number(ctx.raw).toLocaleString('th-TH', { minimumFractionDigits: 2 })} ลบ.`
             }
           }
         },
         scales: {
-          x: {
-            ticks: {
-              font: {
-                size: 12,
-                weight: 'bold'
-              }
+          x: { stacked: true, ticks: { font: { weight: 'bold' } } },
+          y: { stacked: true, beginAtZero: true, ticks: { callback: (v) => `${v} ลบ.` } }
+        }
+      }
+    });
+  }
+
+  private renderIncomeChart(): void {
+    this.destroyChartById('chartIncome');
+    const canvas = document.getElementById('chartIncome') as HTMLCanvasElement;
+    if (!canvas) return;
+
+    const palette = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#64748b'];
+    const labels = this.byIncome.map(i => i.PLINCOME_NAME);
+    const values = this.byIncome.map(i => Number(((i.money || 0) / 1000000).toFixed(2)));
+    const total = values.reduce((a, b) => a + b, 0);
+
+    new Chart(canvas, {
+      type: 'doughnut',
+      data: {
+        labels,
+        datasets: [{
+          data: values,
+          backgroundColor: palette.slice(0, labels.length),
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '56%',
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 12, padding: 10 } },
+          datalabels: {
+            color: '#ffffff',
+            font: { size: 11, weight: 'bold' },
+            formatter: (val: number) => {
+              if (!total || val <= 0) return '';
+              const pct = (val / total) * 100;
+              return pct >= 5 ? `${pct.toFixed(1)}%` : '';
             }
           },
-          y: {
-            beginAtZero: true,
-            ticks: {
-              callback: function (value) {
-                return new Intl.NumberFormat('th-TH').format(Number(value));
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const v = Number(ctx.raw) || 0;
+                const pct = total > 0 ? ((v / total) * 100).toFixed(1) : '0.0';
+                return `${ctx.label}: ${v.toLocaleString('th-TH', { minimumFractionDigits: 2 })} ลบ. (${pct}%)`;
               }
             }
           }
@@ -358,10 +413,152 @@ export class ItdashboardComponent implements OnInit {
     });
   }
 
-  numberWithCommas(x: any) {
-    if (x == null) return '0';
-    var parts = x.toString().split(".");
-    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-    return parts.join(".");
+  private createSingleBarChart(canvasId: string, labels: string[], data: number[], label: string, bgColor: string, borderColor: string): void {
+    this.destroyChartById(canvasId);
+    const canvas = document.getElementById(canvasId) as HTMLCanvasElement;
+    if (!canvas) return;
+
+    new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label,
+          data,
+          backgroundColor: bgColor,
+          borderColor,
+          borderWidth: 1,
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          datalabels: {
+            color: '#334155',
+            anchor: 'end',
+            align: 'top',
+            font: { size: 10, weight: 'bold' },
+            formatter: (val: number) => val > 0 ? val.toLocaleString('th-TH', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : ''
+          },
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => `${label}: ${Number(ctx.raw).toLocaleString('th-TH', { minimumFractionDigits: 2 })} ลบ.`
+            }
+          }
+        },
+        scales: {
+          x: { ticks: { font: { size: 11, weight: 'bold' } } },
+          y: {
+            beginAtZero: true,
+            grace: '15%',
+            ticks: { callback: (v) => `${v} ลบ.` }
+          }
+        }
+      }
+    });
+  }
+
+  private renderStatusChart(): void {
+    this.destroyChartById('chartStatus');
+    const canvas = document.getElementById('chartStatus') as HTMLCanvasElement;
+    if (!canvas) return;
+
+    const activeStatuses = this.byStatus.filter(s => s.total_count > 0);
+    new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: activeStatuses.map(s => s.PRSTATUS_NAME),
+        datasets: [
+          { label: 'ครุภัณฑ์', data: activeStatuses.map(s => s.asset_count), backgroundColor: '#ef4444' },
+          { label: 'สิ่งก่อสร้าง', data: activeStatuses.map(s => s.building_count), backgroundColor: '#10b981' },
+          { label: 'โครงการ', data: activeStatuses.map(s => s.project_count), backgroundColor: '#3b82f6' }
+        ]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top' },
+          datalabels: {
+            color: '#ffffff',
+            font: { size: 10, weight: 'bold' },
+            formatter: (val: number) => val >= 5 ? val : ''
+          }
+        },
+        scales: {
+          x: { stacked: true, beginAtZero: true },
+          y: { stacked: true, ticks: { font: { size: 11 } } }
+        }
+      }
+    });
+  }
+
+  private renderTopFacultyChart(): void {
+    this.destroyChartById('chartTopFaculty');
+    const canvas = document.getElementById('chartTopFaculty') as HTMLCanvasElement;
+    if (!canvas) return;
+
+    const top10 = [...this.byFaculty]
+      .filter(f => f.total_money > 0)
+      .sort((a, b) => b.total_money - a.total_money)
+      .slice(0, 10);
+
+    const truncate = (t: string) => t && t.length > 26 ? t.substring(0, 26) + '...' : (t || '-');
+
+    new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: top10.map(f => truncate(f.FACULTY_TNAME)),
+        datasets: [{
+          label: 'วงเงินรวม 6 ปี (ล้านบาท)',
+          data: top10.map(f => Number(((f.total_money || 0) / 1000000).toFixed(2))),
+          backgroundColor: 'rgba(99, 102, 241, 0.85)',
+          borderRadius: 6
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          datalabels: {
+            anchor: 'end',
+            align: 'right',
+            font: { size: 10.5, weight: 'bold' },
+            color: '#334155',
+            formatter: (val: number) => val > 0 ? `${val.toLocaleString('th-TH', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ลบ.` : ''
+          }
+        },
+        scales: {
+          x: { beginAtZero: true, grace: '20%', ticks: { callback: (v) => `${v} ลบ.` } },
+          y: { ticks: { font: { size: 11 } } }
+        }
+      }
+    });
+  }
+
+  exportFacultyExcel(): void {
+    const rows = this.filteredFaculty.map((f, idx) => ({
+      'ลำดับ': idx + 1,
+      'รหัสหน่วยงาน': f.FACULTY_CODE,
+      'คณะ/หน่วยงาน': f.FACULTY_TNAME,
+      'ครุภัณฑ์ (รายการ)': f.asset_count,
+      'ครุภัณฑ์ (บาท)': f.asset_money,
+      'สิ่งก่อสร้าง (รายการ)': f.building_count,
+      'สิ่งก่อสร้าง (บาท)': f.building_money,
+      'โครงการ (รายการ)': f.project_count,
+      'โครงการ (บาท)': f.project_money,
+      'รวมทั้งหมด (รายการ)': f.total_count,
+      'รวมทั้งหมด (บาท)': f.total_money
+    }));
+    const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(rows);
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'แผนงบลงทุน6ปี');
+    XLSX.writeFile(wb, `itdashboard_${this.dataAdd.PLYEARBUDGET_CODE || 'all'}.xlsx`);
   }
 }

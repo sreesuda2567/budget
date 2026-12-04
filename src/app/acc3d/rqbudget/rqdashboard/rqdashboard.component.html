@@ -1,0 +1,444 @@
+<div class="rq-dashboard container-fluid px-4 py-3">
+  <!-- Header & Filter Bar -->
+  <div class="dashboard-header-card shadow-sm mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h4 class="fw-bold mb-1 text-dark d-flex align-items-center">
+          <span class="header-icon-badge me-2"><i class="fa-solid fa-chart-pie"></i></span>
+          ภาพรวมสรุปคำของบประมาณ
+        </h4>
+        <p class="text-muted small mb-0">ภาพรวมคำของบประมาณ การพิจารณาอนุมัติ และความคืบหน้าการจัดสรร (ครุภัณฑ์ / สิ่งก่อสร้าง / โครงการ)</p>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill" *ngIf="dataAdd.PLYEARBUDGET_CODE">
+          <i class="fa-regular fa-calendar me-1"></i> ปีงบประมาณ {{dataAdd.PLYEARBUDGET_CODE}}
+        </span>
+        <button class="btn btn-outline-primary btn-sm rounded-pill px-3" (click)="fetchDashboard()" [disabled]="loading">
+          <i class="fa-solid fa-rotate me-1" [class.fa-spin]="loading"></i> รีเฟรช
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-2 align-items-end filter-bar">
+      <div class="col-xl-2 col-md-4 col-sm-6" *ngIf="isAdmin">
+        <label class="form-label small fw-semibold text-secondary mb-1">พื้นที่/วิทยาเขต</label>
+        <select class="form-select form-select-sm" [(ngModel)]="dataAdd.CAMPUS_CODE" (change)="onCampusChange()">
+          <option value="">ทุกพื้นที่</option>
+          <option [value]="cam.CAMPUS_CODE" *ngFor="let cam of dataCam">{{cam.CAMPUS_PTNAME || cam.CAMPUS_TNAME}}</option>
+        </select>
+      </div>
+      <div [ngClass]="isAdmin ? 'col-xl-3 col-md-4 col-sm-6' : 'col-xl-4 col-md-5 col-sm-6'">
+        <label class="form-label small fw-semibold text-secondary mb-1">คณะ/หน่วยงาน</label>
+        <select class="form-select form-select-sm" [(ngModel)]="dataAdd.FACULTY_CODE" (change)="fetchDashboard()">
+          <option value="" *ngIf="isAdmin">ทุกคณะ/หน่วยงาน</option>
+          <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}</option>
+        </select>
+      </div>
+      <div class="col-xl-2 col-md-4 col-sm-6">
+        <label class="form-label small fw-semibold text-secondary mb-1">ปีงบประมาณ</label>
+        <select class="form-select form-select-sm" [(ngModel)]="dataAdd.PLYEARBUDGET_CODE" (change)="fetchDashboard()">
+          <option [value]="y.PLYEARBUDGET_CODE" *ngFor="let y of dataMyear">{{y.PLYEARBUDGET_CODE}}</option>
+        </select>
+      </div>
+      <div class="col-xl-2 col-md-4 col-sm-6">
+        <label class="form-label small fw-semibold text-secondary mb-1">แหล่งเงิน</label>
+        <select class="form-select form-select-sm" [(ngModel)]="dataAdd.PLINCOME_CODE" (change)="fetchDashboard()">
+          <option value="">ทุกแหล่งเงิน</option>
+          <option [value]="inc.PLINCOME_CODE" *ngFor="let inc of dataIncome">{{inc.PLINCOME_NAME}}</option>
+        </select>
+      </div>
+      <div class="col-xl-2 col-md-4 col-sm-6">
+        <label class="form-label small fw-semibold text-secondary mb-1">ประเภทคำขอ</label>
+        <select class="form-select form-select-sm" [(ngModel)]="dataAdd.REQ_TYPE" (change)="fetchDashboard()">
+          <option value="">ทั้งหมด</option>
+          <option value="0">ประจำปี</option>
+          <option value="1">ระหว่างปี</option>
+        </select>
+      </div>
+      <div class="col-xl-1 col-md-4 col-sm-6">
+        <button class="btn btn-primary btn-sm w-100 fw-semibold" (click)="fetchDashboard()" [disabled]="loading">
+          <i class="fa-solid fa-magnifying-glass me-1"></i> ค้นหา
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="text-muted small mt-2 mb-0">กำลังโหลดข้อมูลแดชบอร์ด...</p>
+  </div>
+
+  <div [class.opacity-50]="loading">
+    <!-- Zone 1: Executive KPI Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-xl-3 col-md-6">
+        <div class="kpi-card kpi-blue shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">วงเงินคำขอรวม</div>
+              <div class="kpi-value">{{kpi.request_money | number:'1.2-2'}}</div>
+              <div class="kpi-sub">บาท · <strong>{{kpi.request_count | number}}</strong> รายการ</div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="kpi-card kpi-emerald shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">อนุมัติระดับมหาวิทยาลัย</div>
+              <div class="kpi-value">{{kpi.approve_money | number:'1.2-2'}}</div>
+              <div class="kpi-sub">
+                บาท · <strong>{{kpi.approve_count | number}}</strong> รายการ
+                <span class="kpi-pill pill-emerald ms-1">{{approvalRateMoney | number:'1.1-1'}}%</span>
+              </div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="kpi-card kpi-indigo shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">จัดสรรเข้าแผนแล้ว</div>
+              <div class="kpi-value">{{kpi.allocate_money | number:'1.2-2'}}</div>
+              <div class="kpi-sub">
+                บาท · <strong>{{kpi.allocate_count | number}} / {{kpi.approve_count | number}}</strong> รายการ
+                <span class="kpi-pill pill-indigo ms-1">{{allocateRateCount | number:'1.1-1'}}%</span>
+              </div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-layer-group"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="kpi-card kpi-amber shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">รายการค้างดำเนินการ</div>
+              <div class="kpi-value">{{totalPendingCount | number}} <span class="fs-6 fw-normal text-muted">รายการ</span></div>
+              <div class="kpi-sub d-flex flex-wrap gap-1 mt-1">
+                <a href="javascript:void(0)" class="kpi-pill pill-amber text-decoration-none" (click)="jumpToPending('review')">
+                  รอพิจารณา {{kpi.pending_review_count | number}}
+                </a>
+                <a href="javascript:void(0)" class="kpi-pill pill-rose text-decoration-none" (click)="jumpToPending('allocate')">
+                  รอจัดสรร {{kpi.pending_allocate_count | number}}
+                </a>
+              </div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone 2: Category Progress Breakdown (3 Cards) -->
+    <div class="row g-3 mb-4">
+      <div class="col-lg-4" *ngFor="let cat of byCategory">
+        <div class="cat-card shadow-sm h-100" [ngClass]="'cat-' + cat.category">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0 d-flex align-items-center">
+              <i class="fa-solid me-2" [ngClass]="{
+                'fa-computer text-primary': cat.category === 'asset',
+                'fa-building text-success': cat.category === 'building',
+                'fa-diagram-project text-warning': cat.category === 'project'
+              }"></i>
+              {{cat.label}}
+            </h6>
+            <span class="badge rounded-pill" [ngClass]="cat.pending_allocate_count > 0 ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'">
+              {{cat.pending_allocate_count > 0 ? ('รอจัดสรร ' + cat.pending_allocate_count) : 'จัดสรรครบแล้ว'}}
+            </span>
+          </div>
+
+          <div class="row g-2 text-center cat-metrics my-2">
+            <div class="col-4 border-end">
+              <div class="metric-caption">คำขอ</div>
+              <div class="metric-num text-primary">{{(cat.request_money / 1000000) | number:'1.2-2'}} ลบ.</div>
+              <div class="metric-cnt">{{cat.request_count | number}} รายการ</div>
+            </div>
+            <div class="col-4 border-end">
+              <div class="metric-caption">อนุมัติ</div>
+              <div class="metric-num text-success">{{(cat.approve_money / 1000000) | number:'1.2-2'}} ลบ.</div>
+              <div class="metric-cnt">{{cat.approve_count | number}} รายการ</div>
+            </div>
+            <div class="col-4">
+              <div class="metric-caption">จัดสรรแล้ว</div>
+              <div class="metric-num text-indigo">{{(cat.allocate_money / 1000000) | number:'1.2-2'}} ลบ.</div>
+              <div class="metric-cnt">{{cat.allocate_count | number}} รายการ</div>
+            </div>
+          </div>
+
+          <div class="mt-2">
+            <div class="d-flex justify-content-between small text-muted mb-1">
+              <span>ความคืบหน้าการจัดสรร</span>
+              <strong class="text-dark">{{getCategoryPercent(cat)}}%</strong>
+            </div>
+            <div class="progress" style="height: 7px;">
+              <div class="progress-bar" role="progressbar"
+                [style.width.%]="getCategoryPercent(cat)"
+                [ngClass]="{
+                  'bg-primary': cat.category === 'asset',
+                  'bg-success': cat.category === 'building',
+                  'bg-warning': cat.category === 'project'
+                }"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone 3: Interactive Charts -->
+    <div class="row g-3 mb-4">
+      <div class="col-lg-7">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-chart-column text-primary me-2"></i>เปรียบเทียบวงเงิน คำขอ / อนุมัติ / จัดสรรแล้ว แยกตามหมวด</span>
+            <span class="small text-muted">หน่วย: ล้านบาท</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box"><canvas id="chartCategory"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-sack-dollar text-success me-2"></i>สัดส่วนวงเงินอนุมัติตามแหล่งเงิน</span>
+            <span class="small text-muted">PLINCOME</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box"><canvas id="chartIncome"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2 px-3">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-bars-staggered text-warning me-2"></i>จำนวนรายการคำขอแยกตามสถานะการพิจารณา</span>
+            <span class="small text-muted">PRSTATUS</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box-tall"><canvas id="chartStatus"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-2 px-3 flex-wrap gap-2">
+            <span class="fw-bold text-dark">
+              <i class="fa-solid fa-ranking-star text-indigo me-2"></i>
+              {{rankingMode === 'faculty' ? '10 อันดับหน่วยงานที่ได้รับอนุมัติสูงสุด' : 'วงเงินอนุมัติจำแนกตามแผนยุทธศาสตร์'}}
+            </span>
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn" [ngClass]="rankingMode === 'faculty' ? 'btn-primary' : 'btn-outline-secondary'" (click)="switchRankingMode('faculty')">รายหน่วยงาน</button>
+              <button type="button" class="btn" [ngClass]="rankingMode === 'strategy' ? 'btn-primary' : 'btn-outline-secondary'" (click)="switchRankingMode('strategy')">แผนยุทธศาสตร์</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="chart-box-tall"><canvas id="chartRanking"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone 4: Actionable Tables -->
+    <div id="dashboard-tables-section" class="card shadow-sm border-0 table-panel mb-4">
+      <div class="card-header bg-white border-bottom py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <ul class="nav nav-pills nav-sm gap-1">
+          <li class="nav-item">
+            <button class="nav-link" [class.active]="activeTableTab === 'faculty'" (click)="activeTableTab = 'faculty'">
+              <i class="fa-solid fa-building-columns me-1"></i> สรุปรายคณะ/หน่วยงาน
+              <span class="badge bg-light text-dark ms-1">{{byFaculty.length}}</span>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" [class.active]="activeTableTab === 'review'" (click)="activeTableTab = 'review'">
+              <i class="fa-solid fa-clipboard-check me-1"></i> รายการรอพิจารณา
+              <span class="badge bg-warning text-dark ms-1">{{kpi.pending_review_count | number}}</span>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" [class.active]="activeTableTab === 'allocate'" (click)="activeTableTab = 'allocate'">
+              <i class="fa-solid fa-clock-rotate-left me-1"></i> รายการรอจัดสรร
+              <span class="badge bg-danger ms-1">{{kpi.pending_allocate_count | number}}</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-2" *ngIf="activeTableTab === 'faculty'">
+          <div class="input-group input-group-sm" style="width: 220px;">
+            <span class="input-group-text bg-white"><i class="fa-solid fa-search text-muted"></i></span>
+            <input type="search" class="form-control" placeholder="ค้นหาคณะ/หน่วยงาน..." [(ngModel)]="searchTerm">
+          </div>
+          <button class="btn btn-success btn-sm" (click)="exportFacultyExcel()" [disabled]="filteredFaculty.length === 0">
+            <i class="fa-solid fa-file-excel me-1"></i> Export Excel
+          </button>
+        </div>
+      </div>
+
+      <div class="card-body p-0">
+        <!-- Tab 1: Faculty Summary -->
+        <div *ngIf="activeTableTab === 'faculty'" class="table-responsive" style="max-height: 480px;">
+          <table class="table table-hover table-bordered align-middle mb-0 dashboard-table">
+            <thead class="table-light sticky-top">
+              <tr class="text-center">
+                <th style="width: 50px;">ที่</th>
+                <th>คณะ/หน่วยงาน</th>
+                <th style="width: 90px;">คำขอ (รายการ)</th>
+                <th style="width: 145px;">วงเงินคำขอ (บาท)</th>
+                <th style="width: 95px;">อนุมัติ (รายการ)</th>
+                <th style="width: 145px;">วงเงินอนุมัติ (บาท)</th>
+                <th style="width: 95px;">จัดสรรแล้ว</th>
+                <th style="width: 95px;">รอจัดสรร</th>
+                <th style="width: 120px;">ความคืบหน้า</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let f of filteredFaculty; let i = index">
+                <td class="text-center text-muted">{{i + 1}}</td>
+                <td class="fw-semibold text-dark">{{f.FACULTY_TNAME}} <span class="text-muted small">({{f.FACULTY_CODE}})</span></td>
+                <td class="text-end">{{f.request_count | number}}</td>
+                <td class="text-end">{{f.request_money | number:'1.2-2'}}</td>
+                <td class="text-end fw-semibold text-success">{{f.approve_count | number}}</td>
+                <td class="text-end fw-bold text-success">{{f.approve_money | number:'1.2-2'}}</td>
+                <td class="text-end text-primary fw-semibold">{{f.allocate_count | number}}</td>
+                <td class="text-center">
+                  <span *ngIf="f.pending_allocate_count > 0" class="badge bg-danger rounded-pill">{{f.pending_allocate_count}}</span>
+                  <span *ngIf="f.pending_allocate_count === 0" class="text-muted">-</span>
+                </td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="progress flex-grow-1" style="height: 6px;">
+                      <div class="progress-bar bg-success" [style.width.%]="getFacultyAllocPercent(f)"></div>
+                    </div>
+                    <span class="small fw-semibold" style="min-width: 34px;">{{getFacultyAllocPercent(f)}}%</span>
+                  </div>
+                </td>
+              </tr>
+              <tr *ngIf="filteredFaculty.length === 0">
+                <td colspan="9" class="text-center py-4 text-muted">ไม่พบข้อมูล</td>
+              </tr>
+            </tbody>
+            <tfoot *ngIf="filteredFaculty.length > 0" class="table-secondary fw-bold">
+              <tr>
+                <td colspan="2" class="text-end">รวมทั้งหมด</td>
+                <td class="text-end">{{facultyTotals.request_count | number}}</td>
+                <td class="text-end">{{facultyTotals.request_money | number:'1.2-2'}}</td>
+                <td class="text-end text-success">{{facultyTotals.approve_count | number}}</td>
+                <td class="text-end text-success">{{facultyTotals.approve_money | number:'1.2-2'}}</td>
+                <td class="text-end text-primary">{{facultyTotals.allocate_count | number}}</td>
+                <td class="text-center text-danger">{{facultyTotals.pending_allocate_count | number}}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Tab 2: Pending Review -->
+        <div *ngIf="activeTableTab === 'review'" class="table-responsive" style="max-height: 460px;">
+          <table class="table table-hover table-bordered align-middle mb-0 dashboard-table">
+            <thead class="table-light sticky-top">
+              <tr class="text-center">
+                <th style="width: 50px;">ที่</th>
+                <th style="width: 100px;">หมวด</th>
+                <th>ชื่อรายการ</th>
+                <th style="width: 190px;">คณะ/หน่วยงาน</th>
+                <th style="width: 120px;">แหล่งเงิน</th>
+                <th style="width: 130px;">จำนวนเงิน (บาท)</th>
+                <th style="width: 165px;">สถานะ</th>
+                <th style="width: 100px;">ดำเนินการ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of pendingReview; let i = index">
+                <td class="text-center text-muted">{{i + 1}}</td>
+                <td class="text-center">
+                  <span class="badge" [ngClass]="{
+                    'bg-primary': item.category_label === 'ครุภัณฑ์',
+                    'bg-success': item.category_label === 'สิ่งก่อสร้าง',
+                    'bg-warning text-dark': item.category_label === 'โครงการ'
+                  }">{{item.category_label}}</span>
+                </td>
+                <td>
+                  <div class="fw-semibold text-dark">{{item.item_name}}</div>
+                  <small class="text-muted">วันที่: {{item.item_date}}</small>
+                </td>
+                <td>{{item.faculty_name}}</td>
+                <td class="text-center small">{{item.income_name}}</td>
+                <td class="text-end fw-bold">{{item.money | number:'1.2-2'}}</td>
+                <td class="text-center"><span class="badge bg-warning-subtle text-dark border">{{item.status_name}}</span></td>
+                <td class="text-center">
+                  <a class="btn btn-outline-primary btn-sm rounded-pill px-2" [routerLink]="['/acc3d/rqbudget', item.route_link]">
+                    ตรวจสอบ <i class="fa-solid fa-arrow-right ms-1"></i>
+                  </a>
+                </td>
+              </tr>
+              <tr *ngIf="pendingReview.length === 0">
+                <td colspan="8" class="text-center py-4 text-muted">
+                  <i class="fa-solid fa-circle-check text-success me-1"></i> ไม่มีรายการรอพิจารณา
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tab 3: Pending Allocate -->
+        <div *ngIf="activeTableTab === 'allocate'" class="table-responsive" style="max-height: 460px;">
+          <table class="table table-hover table-bordered align-middle mb-0 dashboard-table">
+            <thead class="table-light sticky-top">
+              <tr class="text-center">
+                <th style="width: 50px;">ที่</th>
+                <th style="width: 100px;">หมวด</th>
+                <th>ชื่อรายการ</th>
+                <th style="width: 190px;">คณะ/หน่วยงาน</th>
+                <th style="width: 120px;">แหล่งเงิน</th>
+                <th style="width: 130px;">วงเงินอนุมัติ (บาท)</th>
+                <th style="width: 110px;">สถานะ</th>
+                <th style="width: 100px;">ดำเนินการ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of pendingAllocate; let i = index">
+                <td class="text-center text-muted">{{i + 1}}</td>
+                <td class="text-center">
+                  <span class="badge" [ngClass]="{
+                    'bg-primary': item.category_label === 'ครุภัณฑ์',
+                    'bg-success': item.category_label === 'สิ่งก่อสร้าง',
+                    'bg-warning text-dark': item.category_label === 'โครงการ'
+                  }">{{item.category_label}}</span>
+                </td>
+                <td>
+                  <div class="fw-semibold text-dark">{{item.item_name}}</div>
+                  <small class="text-muted">วันที่: {{item.item_date}}</small>
+                </td>
+                <td>{{item.faculty_name}}</td>
+                <td class="text-center small">{{item.income_name}}</td>
+                <td class="text-end fw-bold text-success">{{item.money | number:'1.2-2'}}</td>
+                <td class="text-center"><span class="badge bg-danger">{{item.status_name}}</span></td>
+                <td class="text-center">
+                  <a class="btn btn-outline-danger btn-sm rounded-pill px-2" [routerLink]="['/acc3d/rqbudget', item.route_link]">
+                    จัดสรร <i class="fa-solid fa-arrow-right ms-1"></i>
+                  </a>
+                </td>
+              </tr>
+              <tr *ngIf="pendingAllocate.length === 0">
+                <td colspan="8" class="text-center py-4 text-muted">
+                  <i class="fa-solid fa-circle-check text-success me-1"></i> จัดสรรครบทุกรายการแล้ว
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
