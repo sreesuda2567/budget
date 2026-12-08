@@ -48,6 +48,7 @@ import { ReportdekaComponent } from './report/reportdeka/reportdeka.component';
 import { ReportProjectcnComponent } from './manage/report-projectcn/report-projectcn.component';
 import { ReportProjectidComponent } from './manage/report-projectid/report-projectid.component';
 import { ReportprojectmoreComponent } from './manage/reportprojectmore/reportprojectmore.component';
+import { BgdashboardComponent } from './bgdashboard/bgdashboard.component';
 
 
 import { BudgetComponent } from './budget.component';
@@ -106,6 +107,7 @@ import { AutocompleteLibModule} from 'angular-ng-autocomplete';
     ReportProjectcnComponent,
     ReportProjectidComponent,
     ReportprojectmoreComponent,
+    BgdashboardComponent,
   ],
   imports: [
     CommonModule,

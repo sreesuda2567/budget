@@ -305,7 +305,7 @@
             <tbody>
               <tr *ngFor="let f of filteredFaculty; let i = index">
                 <td class="text-center text-muted">{{i + 1}}</td>
-                <td class="fw-semibold text-dark">{{f.FACULTY_TNAME}} <span class="text-muted small">({{f.FACULTY_CODE}})</span></td>
+                <td class="fw-semibold text-dark">{{f.FACULTY_TNAME}}</td>
                 <td class="text-end">{{f.request_count | number}}</td>
                 <td class="text-end">{{f.request_money | number:'1.2-2'}}</td>
                 <td class="text-end fw-semibold text-success">{{f.approve_count | number}}</td>

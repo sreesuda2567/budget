@@ -22,9 +22,12 @@ import { ApprovemiddleComponent } from '../budget/approve/approvemiddle/approvem
 import { AllocateComponent } from './plan/allocate/allocate.component';
 import { ReportprojectComponent } from '../budget/report/reportproject/reportproject.component';
 import { ReportcincomeComponent } from '../budget/report/reportcincome/reportcincome.component';
+import { AcdashboardComponent } from './acdashboard/acdashboard.component';
 
 const routes: Routes = [
   { path: '', component: HomeComponent , children : [
+  { path: '', component : AcdashboardComponent , canActivate: [AuthGuard]},
+  { path: 'acdashboard', component : AcdashboardComponent , canActivate: [AuthGuard]},
   { path: 'income', component : ListincomeComponent , canActivate: [AuthGuard]},
   { path: 'incometf', component : ListincometfComponent , canActivate: [AuthGuard]},
   { path: 'report_asset', component : ReportassetComponent , canActivate: [AuthGuard]},

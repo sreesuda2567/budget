@@ -22,6 +22,7 @@ import { AssetComponent } from './manage/asset/asset.component';
 import { PltrlyComponent } from './plan/pltrly/pltrly.component';
 import { BudgetComponent } from './plan/budget/budget.component';
 import { AllocateComponent } from './plan/allocate/allocate.component';
+import { AcdashboardComponent } from './acdashboard/acdashboard.component';
 
 
 
@@ -40,7 +41,8 @@ import { AllocateComponent } from './plan/allocate/allocate.component';
     AssetComponent,
     PltrlyComponent,
     BudgetComponent,
-    AllocateComponent
+    AllocateComponent,
+    AcdashboardComponent
   ],
   imports: [
     CommonModule,

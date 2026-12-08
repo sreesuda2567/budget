@@ -1,209 +1,292 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
 import { ApiPdoService } from '../../../../_services/api-pui.service';
 import { TokenStorageService } from '../../../../_services/token-storage.service';
-import { first } from 'rxjs/operators';
+import { first, catchError } from 'rxjs/operators';
+import { forkJoin, of } from 'rxjs';
 import { Chart, registerables } from 'chart.js';
-Chart.register(...registerables);
 import DataLabelsPlugin from 'chartjs-plugin-datalabels';
+import * as XLSX from 'xlsx';
+
+Chart.register(...registerables, DataLabelsPlugin);
 
 @Component({
   selector: 'app-wfdashboard',
   templateUrl: './wfdashboard.component.html',
   styleUrls: ['./wfdashboard.component.scss']
 })
-export class WfdashboardComponent implements OnInit {
-  public barChartPlugins = [DataLabelsPlugin];
-  chart: any;
-  url1 = "/acc3d/welfare/userpermission.php";
-  url = "/acc3d/welfare/load/wfdashboard.php";
-  dataAdd: any = {};
-  dataYear: any;
-  loading: any;
-  dataCam: any;
-  dataFac: any;
+export class WfdashboardComponent implements OnInit, OnDestroy {
+  @ViewChild('monthlyChartCanvas') monthlyChartCanvas!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('staffTypeChartCanvas') staffTypeChartCanvas!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('facultyChartCanvas') facultyChartCanvas!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('yearTrendChartCanvas') yearTrendChartCanvas!: ElementRef<HTMLCanvasElement>;
 
-  // Summary card data
-  medicalCount: number = 0;
-  medicalTotal: number = 0;
-  schoolCount: number = 0;
-  schoolTotal: number = 0;
+  url1 = '/acc3d/welfare/userpermission.php';
+  url = '/acc3d/welfare/load/wfdashboard.php';
 
-  // Chart data
-  chartLabels: string[] = [];
-  chartMedical: number[] = [];
-  chartSchool: number[] = [];
+  dataAdd: any = {
+    citizen: '',
+    PRIVILEGE_RSTATUS: '',
+    CAMPUS_CODE: '',
+    FACULTY_CODE: '',
+    STAFFTYPE_ID: '',
+    PLYEARBUDGET_CODE: ''
+  };
 
-  // Table data
-  datalistMedical: any;
-  datalistSchool: any;
+  dataYear: any[] = [];
+  dataCam: any[] = [];
+  dataFac: any[] = [];
+  dataStaffType: any[] = [];
+  loading = false;
+  isAllCampus = false;
+
+  monthlyMode: 'money' | 'count' = 'money';
+  activeTab: 'faculty' | 'medical' | 'school' | 'pending' = 'faculty';
+  facultySearch = '';
+
+  kpi: any = {
+    year: '',
+    prev_year: '',
+    medical_count: 0,
+    medical_total: 0,
+    medical_staff_count: 0,
+    medical_avg: 0,
+    school_count: 0,
+    school_total: 0,
+    school_staff_count: 0,
+    school_avg: 0,
+    grand_count: 0,
+    grand_total: 0,
+    prev_grand_total: 0,
+    yoy_pct: null,
+    medical_share_pct: 0,
+    school_share_pct: 0,
+    pending_med_count: 0,
+    pending_med_money: 0,
+    pending_sch_count: 0,
+    pending_sch_money: 0,
+    pending_total_count: 0,
+    pending_total_money: 0
+  };
+
+  chartLabels: string[] = ['ต.ค.', 'พ.ย.', 'ธ.ค.', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.'];
+  chartMedicalMoney: number[] = [];
+  chartSchoolMoney: number[] = [];
+  chartMedicalCount: number[] = [];
+  chartSchoolCount: number[] = [];
+
+  byStaffType: any[] = [];
+  byFaculty: any[] = [];
+  byYear: any[] = [];
+  datalistMedical: any[] = [];
+  datalistSchool: any[] = [];
+  pendingIncoming: any[] = [];
+
+  private charts: { [key: string]: Chart<any> | null } = {
+    monthly: null,
+    staffType: null,
+    faculty: null,
+    yearTrend: null
+  };
 
   constructor(
     private tokenStorage: TokenStorageService,
-    private apiService: ApiPdoService,
-  ) { }
+    private apiService: ApiPdoService
+  ) {}
 
   ngOnInit(): void {
-    this.dataAdd.citizen = this.tokenStorage.getUser().citizen;
+    const user = this.tokenStorage.getUser();
+    this.dataAdd.citizen = user?.citizen || '';
     this.fetchdata();
   }
 
-  fetchdata() {
-    var varP = {
-      "opt": "viewp",
-      "citizen": this.tokenStorage.getUser().citizen
-    }
-    //ดึงรายการคณะตามสิทธิ์
-    this.apiService.getdata(varP, this.url1)
-      .pipe(first())
-      .subscribe((data: any) => {
-        this.dataAdd.PRIVILEGE_RSTATUS = data[0].PRIVILEGE_RSTATUS;
-        var varN = {
-          "opt": "viewcam",
-          "citizen": this.tokenStorage.getUser().citizen,
-          "PRIVILEGERSTATUS": data[0].PRIVILEGE_RSTATUS
-        }
-        this.apiService
-          .getdata(varN, this.url1)
-          .pipe(first())
-          .subscribe((datacam: any) => {
-            this.dataCam = datacam;
-            this.dataAdd.CAMPUS_CODE = datacam[0].CAMPUS_CODE;
-            this.fetchdataCam();
-            var varY = {
-              "opt": "viewyear"
-            }
-            this.apiService
-              .getdata(varY, this.url1)
-              .pipe(first())
-              .subscribe((data: any) => {
-                if (data && data.length > 0) {
-                  this.dataYear = data;
-                  this.dataAdd.PLYEARBUDGET_CODE = data[0].PLYEARBUDGET_CODE;
-                  this.fetchdashboard();
-                }
-              });
-          });
+  ngOnDestroy(): void {
+    this.destroyAllCharts();
+  }
 
-      });
+  private destroyAllCharts(): void {
+    Object.keys(this.charts).forEach(k => {
+      if (this.charts[k]) {
+        this.charts[k]!.destroy();
+        this.charts[k] = null;
+      }
+    });
   }
-  fetchdataCam() {
-    this.dataFac = null;
-    this.dataAdd.opt = "viewfac";
-    this.apiService
-      .getdata(this.dataAdd, this.url1)
-      .pipe(first())
-      .subscribe((data: any) => {
-        this.dataFac = data;
-        this.dataAdd.FACULTY_CODE = '';
-      });
-  }
-  fetchdashboard() {
+
+  fetchdata(): void {
     this.loading = true;
-    // Destroy existing chart
-    let chartStatus = Chart.getChart("wfBarChart");
-    if (chartStatus != undefined) {
-      chartStatus.destroy();
-    }
+    this.apiService.getdata({ opt: 'viewp', citizen: this.dataAdd.citizen }, this.url1)
+      .pipe(first(), catchError(() => of([])))
+      .subscribe((perm: any) => {
+        const priv = Array.isArray(perm) && perm.length > 0 ? String(perm[0].PRIVILEGE_RSTATUS || '') : '';
+        this.dataAdd.PRIVILEGE_RSTATUS = priv;
+        this.isAllCampus = priv === 'A' || priv === '1' || priv === '3';
 
-    this.dataAdd.opt = "readAll";
-    this.apiService
-      .getdata(this.dataAdd, this.url)
-      .pipe(first())
-      .subscribe((data: any) => {
-        if (data.status == '1') {
-          // Summary cards
-          this.medicalCount = 0;
-          this.medicalTotal = 0;
-          this.schoolCount = 0;
-          this.schoolTotal = 0;
+        forkJoin({
+          campuses: this.apiService.getdata({
+            opt: 'viewcam',
+            citizen: this.dataAdd.citizen,
+            PRIVILEGERSTATUS: priv
+          }, this.url1).pipe(first(), catchError(() => of([]))),
+          years: this.apiService.getdata({ opt: 'viewyear' }, this.url1).pipe(first(), catchError(() => of([]))),
+          staffTypes: this.apiService.getdata({ opt: 'viewSTAFFTYPE' }, this.url1).pipe(first(), catchError(() => of([])))
+        }).subscribe(({ campuses, years, staffTypes }: any) => {
+          this.dataCam = Array.isArray(campuses) ? campuses : [];
+          this.dataYear = Array.isArray(years) ? years : [];
+          this.dataStaffType = Array.isArray(staffTypes) ? staffTypes : [];
 
+          this.dataAdd.CAMPUS_CODE = this.isAllCampus ? '' : (this.dataCam[0]?.CAMPUS_CODE || '');
+          this.dataAdd.FACULTY_CODE = '';
+          this.dataAdd.STAFFTYPE_ID = '';
+          this.dataAdd.PLYEARBUDGET_CODE = this.dataYear[0]?.PLYEARBUDGET_CODE || '';
 
-          // Chart data
-          // this.chartLabels = data.chartLabels || [];
-          //  this.chartMedical = data.datam ;
-          // this.chartSchool = data.datas ;
-          this.datalistMedical = data.datamd;
-          this.datalistSchool = data.datasd;
-          for (let i = 0; i < data.datam.length; i++) {
-            this.medicalCount += Number(data.datam[i].num);
-            this.medicalTotal += Number(data.datam[i].moneym);
-          }
-          for (let i = 0; i < data.datas.length; i++) {
-            this.schoolCount += Number(data.datas[i].num);
-            this.schoolTotal += Number(data.datas[i].moneys);
-          }
-          this.chartLabels = ['ต.ค.', 'พ.ย.', 'ธ.ค.', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.'];
-          this.chartMedical = [data.datam[0].moneym, data.datam[1].moneym, data.datam[2].moneym, data.datam[3].moneym, data.datam[4].moneym, data.datam[5].moneym, data.datam[6].moneym, data.datam[7].moneym, data.datam[8].moneym, data.datam[9].moneym, data.datam[10].moneym, data.datam[11].moneym];
-          this.chartSchool = [data.datas[0].moneys, data.datas[1].moneys, data.datas[2].moneys, data.datas[3].moneys, data.datas[4].moneys, data.datas[5].moneys, data.datas[6].moneys, data.datas[7].moneys, data.datas[8].moneys, data.datas[9].moneys, data.datas[10].moneys, data.datas[11].moneys];
-          //console.log(this.schoolCount);
-          //console.log(this.schoolTotal);
-          // Table data
-          // this.datalistMedical = data.dataMedical || [];
-          // this.datalistSchool = data.dataSchool || [];
-
-          this.createBarChart();
-        } else {
-          // ใช้ mock data เมื่อยังไม่มี API
-         // this.loadMockData();
-        }
-        this.loading = null;
-      }, (error) => {
-        // ใช้ mock data เมื่อ API ยังไม่พร้อม
-       // this.loadMockData();
-        this.loading = null;
+          this.loadFaculties(true);
+        });
       });
   }
 
- /* loadMockData() {
-    this.medicalCount = 156;
-    this.medicalTotal = 2845670.50;
-    this.schoolCount = 89;
-    this.schoolTotal = 1523480.00;
+  loadFaculties(triggerFetch: boolean = false): void {
+    this.apiService.getdata({
+      opt: 'viewfac',
+      CAMPUS_CODE: this.dataAdd.CAMPUS_CODE
+    }, this.url1)
+      .pipe(first(), catchError(() => of([])))
+      .subscribe((facs: any) => {
+        this.dataFac = Array.isArray(facs) ? facs : [];
+        if (this.dataAdd.FACULTY_CODE) {
+          const exists = this.dataFac.some(f => f.FACULTY_CODE === this.dataAdd.FACULTY_CODE);
+          if (!exists) {
+            this.dataAdd.FACULTY_CODE = '';
+          }
+        }
+        if (triggerFetch) {
+          this.fetchdashboard();
+        }
+      });
+  }
 
-    this.chartLabels = ['ต.ค.', 'พ.ย.', 'ธ.ค.', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.'];
-    this.chartMedical = [245000, 312000, 198000, 287000, 356000, 425000, 189000, 267000, 312000, 0, 0, 0];
-    this.chartSchool = [125000, 198000, 145000, 167000, 213000, 189000, 112000, 156000, 178000, 0, 0, 0];
+  onCampusChange(): void {
+    this.dataAdd.FACULTY_CODE = '';
+    this.loadFaculties(true);
+  }
 
-    this.datalistMedical = [
-      { FACULTY_TNAME: 'คณะวิศวกรรมศาสตร์', STF_FNAME: 'นายสมชาย ใจดี', FEREIMDT_WMONEY: 15000, FEDUCATION_RDATE: '10/02/2569' },
-      { FACULTY_TNAME: 'คณะบริหารธุรกิจ', STF_FNAME: 'นางสาวสุดา รักเรียน', FEREIMDT_WMONEY: 8500, FEDUCATION_RDATE: '08/02/2569' },
-      { FACULTY_TNAME: 'คณะศิลปศาสตร์', STF_FNAME: 'นายวิชัย สมบูรณ์', FEREIMDT_WMONEY: 22000, FEDUCATION_RDATE: '05/02/2569' },
-      { FACULTY_TNAME: 'คณะครุศาสตร์อุตสาหกรรม', STF_FNAME: 'นางมาลี ดอกไม้', FEREIMDT_WMONEY: 12000, FEDUCATION_RDATE: '01/02/2569' },
-      { FACULTY_TNAME: 'คณะวิทยาศาสตร์', STF_FNAME: 'นายประเสริฐ แก้วใส', FEREIMDT_WMONEY: 9500, FEDUCATION_RDATE: '28/01/2569' },
-    ];
+  resetFilters(): void {
+    this.dataAdd.CAMPUS_CODE = this.isAllCampus ? '' : (this.dataCam[0]?.CAMPUS_CODE || '');
+    this.dataAdd.FACULTY_CODE = '';
+    this.dataAdd.STAFFTYPE_ID = '';
+    if (this.dataYear.length > 0) {
+      this.dataAdd.PLYEARBUDGET_CODE = this.dataYear[0].PLYEARBUDGET_CODE;
+    }
+    this.facultySearch = '';
+    this.loadFaculties(true);
+  }
 
-    this.datalistSchool = [
-      { FACULTY_TNAME: 'คณะวิศวกรรมศาสตร์', STF_FNAME: 'นายสุรชัย มั่นคง', FEREIMDT_WMONEY: 25000, FEDUCATION_RDATE: '09/02/2569' },
-      { FACULTY_TNAME: 'คณะบริหารธุรกิจ', STF_FNAME: 'นางสาวพิมพ์ใจ สวยงาม', FEREIMDT_WMONEY: 18000, FEDUCATION_RDATE: '07/02/2569' },
-      { FACULTY_TNAME: 'คณะศิลปศาสตร์', STF_FNAME: 'นายอนันต์ กล้าหาญ', FEREIMDT_WMONEY: 30000, FEDUCATION_RDATE: '04/02/2569' },
-      { FACULTY_TNAME: 'คณะเกษตรศาสตร์', STF_FNAME: 'นางจันทร์ สดใส', FEREIMDT_WMONEY: 22000, FEDUCATION_RDATE: '31/01/2569' },
-      { FACULTY_TNAME: 'คณะครุศาสตร์อุตสาหกรรม', STF_FNAME: 'นายธีรชัย เก่งมาก', FEREIMDT_WMONEY: 15000, FEDUCATION_RDATE: '25/01/2569' },
-    ];
+  setMonthlyMode(mode: 'money' | 'count'): void {
+    if (this.monthlyMode === mode) return;
+    this.monthlyMode = mode;
+    if (this.charts['monthly']) {
+      this.charts['monthly']!.destroy();
+      this.charts['monthly'] = null;
+    }
+    setTimeout(() => this.renderMonthlyChart(), 0);
+  }
 
-    this.createBarChart();
-  }*/
+  fetchdashboard(): void {
+    this.loading = true;
+    const payload = {
+      opt: 'readAll',
+      citizen: this.dataAdd.citizen,
+      PRIVILEGE_RSTATUS: this.dataAdd.PRIVILEGE_RSTATUS,
+      CAMPUS_CODE: this.dataAdd.CAMPUS_CODE,
+      FACULTY_CODE: this.dataAdd.FACULTY_CODE,
+      STAFFTYPE_ID: this.dataAdd.STAFFTYPE_ID,
+      PLYEARBUDGET_CODE: this.dataAdd.PLYEARBUDGET_CODE
+    };
 
-  createBarChart() {
-    const myChart = new Chart('wfBarChart', {
+    this.apiService.getdata(payload, this.url)
+      .pipe(first(), catchError(() => of(null)))
+      .subscribe({
+        next: (data: any) => {
+          this.loading = false;
+          if (data && data.status == 1) {
+            this.kpi = data.kpi || this.kpi;
+            const datam = Array.isArray(data.datam) ? data.datam : [];
+            const datas = Array.isArray(data.datas) ? data.datas : [];
+            this.chartMedicalMoney = datam.map((r: any) => Number(r.moneym || 0));
+            this.chartMedicalCount = datam.map((r: any) => Number(r.num || 0));
+            this.chartSchoolMoney = datas.map((r: any) => Number(r.moneys || 0));
+            this.chartSchoolCount = datas.map((r: any) => Number(r.num || 0));
+
+            this.byStaffType = Array.isArray(data.byStaffType) ? data.byStaffType : [];
+            this.byFaculty = Array.isArray(data.byFaculty) ? data.byFaculty : [];
+            this.byYear = Array.isArray(data.byYear) ? data.byYear : [];
+            this.datalistMedical = Array.isArray(data.datamd) ? data.datamd : [];
+            this.datalistSchool = Array.isArray(data.datasd) ? data.datasd : [];
+            this.pendingIncoming = Array.isArray(data.pendingIncoming) ? data.pendingIncoming : [];
+
+            setTimeout(() => this.renderAllCharts(), 60);
+          }
+        },
+        error: () => {
+          this.loading = false;
+        }
+      });
+  }
+
+  get filteredFaculties(): any[] {
+    const q = (this.facultySearch || '').trim().toLowerCase();
+    if (!q) return this.byFaculty;
+    return this.byFaculty.filter(f =>
+      (f.FACULTY_TNAME || '').toLowerCase().includes(q)
+    );
+  }
+
+  get facultyTotals() {
+    const rows = this.filteredFaculties;
+    return {
+      medCount: rows.reduce((s, r) => s + Number(r.med_count || 0), 0),
+      medMoney: rows.reduce((s, r) => s + Number(r.med_money || 0), 0),
+      schCount: rows.reduce((s, r) => s + Number(r.sch_count || 0), 0),
+      schMoney: rows.reduce((s, r) => s + Number(r.sch_money || 0), 0),
+      totalCount: rows.reduce((s, r) => s + Number(r.total_count || 0), 0),
+      totalMoney: rows.reduce((s, r) => s + Number(r.total_money || 0), 0),
+      sharePct: rows.reduce((s, r) => s + Number(r.share_pct || 0), 0)
+    };
+  }
+
+  private renderAllCharts(): void {
+    this.destroyAllCharts();
+    this.renderMonthlyChart();
+    this.renderStaffTypeChart();
+    this.renderFacultyChart();
+    this.renderYearTrendChart();
+  }
+
+  private renderMonthlyChart(): void {
+    if (!this.monthlyChartCanvas) return;
+    const isMoney = this.monthlyMode === 'money';
+    const medData = isMoney ? this.chartMedicalMoney : this.chartMedicalCount;
+    const schData = isMoney ? this.chartSchoolMoney : this.chartSchoolCount;
+
+    this.charts['monthly'] = new Chart(this.monthlyChartCanvas.nativeElement, {
       type: 'bar',
       data: {
         labels: this.chartLabels,
         datasets: [
           {
             label: 'การรักษาพยาบาล',
-            data: this.chartMedical,
-            backgroundColor: 'rgba(220, 53, 69, 0.75)',
-            borderColor: 'rgba(220, 53, 69, 1)',
+            data: medData,
+            backgroundColor: 'rgba(239, 68, 68, 0.85)',
+            borderColor: '#dc2626',
             borderWidth: 1,
-            borderRadius: 4,
+            borderRadius: 5
           },
           {
             label: 'การศึกษาของบุตร',
-            data: this.chartSchool,
-            backgroundColor: 'rgba(13, 110, 253, 0.75)',
-            borderColor: 'rgba(13, 110, 253, 1)',
+            data: schData,
+            backgroundColor: 'rgba(37, 99, 235, 0.85)',
+            borderColor: '#2563eb',
             borderWidth: 1,
-            borderRadius: 4,
+            borderRadius: 5
           }
         ]
       },
@@ -211,48 +294,101 @@ export class WfdashboardComponent implements OnInit {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          datalabels: {
-            color: '#444',
-            anchor: 'end',
-            align: 'end',
-            font: {
-              size: 10,
-            },
-            formatter: function (value) {
-              if (value === 0) return '';
-              return new Intl.NumberFormat().format(value);
-            }
-          },
           legend: {
             position: 'top',
             labels: {
-              font: {
-                size: 13
-              },
+              font: { family: 'Prompt-Regular', size: 12 },
               usePointStyle: true,
               pointStyle: 'rectRounded'
             }
           },
           tooltip: {
             callbacks: {
-              label: function (context) {
-                let label = context.dataset.label || '';
-                if (label) label += ': ';
-                if (context.parsed.y !== null) {
-                  label += new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB' }).format(context.parsed.y);
-                }
-                return label;
+              label: (ctx: any) => {
+                const v = Number(ctx.parsed.y || 0);
+                const unit = isMoney ? ' บาท' : ' รายการ';
+                return ` ${ctx.dataset.label}: ${v.toLocaleString('th-TH', { maximumFractionDigits: isMoney ? 2 : 0 })}${unit}`;
               }
+            }
+          },
+          datalabels: {
+            anchor: 'end',
+            align: 'top',
+            color: '#475569',
+            font: { family: 'Prompt-Regular', size: 9, weight: 'bold' },
+            formatter: (v: number) => {
+              if (!v) return '';
+              if (!isMoney) return v.toLocaleString('th-TH');
+              return v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v.toLocaleString('th-TH', { maximumFractionDigits: 0 });
             }
           }
         },
         scales: {
           y: {
             beginAtZero: true,
+            grace: '14%',
             ticks: {
-              callback: function (value) {
-                return new Intl.NumberFormat().format(Number(value));
+              font: { family: 'Prompt-Regular', size: 11 },
+              callback: (v: any) => Number(v).toLocaleString('th-TH')
+            },
+            grid: { color: '#f1f5f9' }
+          },
+          x: {
+            ticks: { font: { family: 'Prompt-Regular', size: 12 } },
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  }
+
+  private renderStaffTypeChart(): void {
+    if (!this.staffTypeChartCanvas) return;
+    const palette = ['#2563eb', '#10b981', '#f59e0b', '#6366f1', '#ec4899', '#64748b'];
+    const labels = this.byStaffType.map(r => r.STAFFTYPE_NAME);
+    const values = this.byStaffType.map(r => Number(r.total_money || 0));
+    const total = values.reduce((a, b) => a + b, 0);
+
+    this.charts['staffType'] = new Chart<'doughnut'>(this.staffTypeChartCanvas.nativeElement, {
+      type: 'doughnut',
+      data: {
+        labels,
+        datasets: [{
+          data: values,
+          backgroundColor: palette.slice(0, labels.length),
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '58%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              boxWidth: 12,
+              padding: 12,
+              font: { family: 'Prompt-Regular', size: 12 }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: (ctx: any) => {
+                const v = Number(ctx.raw || 0);
+                const pct = total > 0 ? ((v / total) * 100).toFixed(1) : '0.0';
+                return ` ${ctx.label}: ${v.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท (${pct}%)`;
               }
+            }
+          },
+          datalabels: {
+            color: '#ffffff',
+            font: { family: 'Prompt-Regular', size: 11, weight: 'bold' },
+            formatter: (v: number) => {
+              if (total <= 0) return '';
+              const pct = (v / total) * 100;
+              return pct >= 5 ? pct.toFixed(1) + '%' : '';
             }
           }
         }
@@ -260,10 +396,169 @@ export class WfdashboardComponent implements OnInit {
     });
   }
 
-  numberWithCommas(x: any) {
-    if (x == null) return '0';
-    var parts = x.toString().split(".");
-    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-    return parts.join(".");
+  private renderFacultyChart(): void {
+    if (!this.facultyChartCanvas) return;
+    const top10 = this.byFaculty.slice(0, 10);
+    const labels = top10.map(r => {
+      const name = String(r.FACULTY_TNAME || '');
+      return name.length > 26 ? name.slice(0, 26) + '…' : name;
+    });
+    const medData = top10.map(r => Number(r.med_money || 0));
+    const schData = top10.map(r => Number(r.sch_money || 0));
+
+    this.charts['faculty'] = new Chart(this.facultyChartCanvas.nativeElement, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'การรักษาพยาบาล',
+            data: medData,
+            backgroundColor: '#ef4444',
+            borderRadius: 4
+          },
+          {
+            label: 'การศึกษาของบุตร',
+            data: schData,
+            backgroundColor: '#2563eb',
+            borderRadius: 4
+          }
+        ]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: { font: { family: 'Prompt-Regular', size: 12 }, boxWidth: 12 }
+          },
+          datalabels: { display: false },
+          tooltip: {
+            callbacks: {
+              title: (items: any[]) => top10[items[0]?.dataIndex ?? 0]?.FACULTY_TNAME || '',
+              label: (ctx: any) => ` ${ctx.dataset.label}: ${Number(ctx.raw || 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท`
+            }
+          }
+        },
+        scales: {
+          x: {
+            stacked: true,
+            beginAtZero: true,
+            ticks: {
+              font: { family: 'Prompt-Regular', size: 11 },
+              callback: (v: any) => Number(v).toLocaleString('th-TH')
+            },
+            grid: { color: '#f1f5f9' }
+          },
+          y: {
+            stacked: true,
+            ticks: { font: { family: 'Prompt-Regular', size: 11 } },
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  }
+
+  private renderYearTrendChart(): void {
+    if (!this.yearTrendChartCanvas) return;
+    const labels = this.byYear.map(r => 'ปี ' + r.year);
+    const medData = this.byYear.map(r => Number(r.med_money || 0));
+    const schData = this.byYear.map(r => Number(r.sch_money || 0));
+
+    this.charts['yearTrend'] = new Chart(this.yearTrendChartCanvas.nativeElement, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'การรักษาพยาบาล',
+            data: medData,
+            backgroundColor: 'rgba(239, 68, 68, 0.85)',
+            borderRadius: 5
+          },
+          {
+            label: 'การศึกษาของบุตร',
+            data: schData,
+            backgroundColor: 'rgba(37, 99, 235, 0.85)',
+            borderRadius: 5
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: { font: { family: 'Prompt-Regular', size: 12 }, boxWidth: 12 }
+          },
+          datalabels: {
+            anchor: 'end',
+            align: 'top',
+            color: '#475569',
+            font: { family: 'Prompt-Regular', size: 9, weight: 'bold' },
+            formatter: (v: number) => {
+              if (!v) return '';
+              return (v / 1_000_000).toFixed(2) + ' ล.';
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: (ctx: any) => ` ${ctx.dataset.label}: ${Number(ctx.parsed.y || 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท`
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            grace: '15%',
+            ticks: {
+              font: { family: 'Prompt-Regular', size: 11 },
+              callback: (v: any) => Number(v).toLocaleString('th-TH')
+            },
+            grid: { color: '#f1f5f9' }
+          },
+          x: {
+            ticks: { font: { family: 'Prompt-Regular', size: 12 } },
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  }
+
+  exportFacultyExcel(): void {
+    const rows = this.filteredFaculties.map((f, idx) => ({
+      'ลำดับ': idx + 1,
+      'คณะ/หน่วยงาน': f.FACULTY_TNAME,
+      'รักษาพยาบาล (รายการ)': Number(f.med_count || 0),
+      'รักษาพยาบาล (บาท)': Number(f.med_money || 0),
+      'การศึกษาบุตร (รายการ)': Number(f.sch_count || 0),
+      'การศึกษาบุตร (บาท)': Number(f.sch_money || 0),
+      'รวมทั้งหมด (รายการ)': Number(f.total_count || 0),
+      'รวมทั้งหมด (บาท)': Number(f.total_money || 0),
+      'สัดส่วน (%)': Number(f.share_pct || 0)
+    }));
+
+    const t = this.facultyTotals;
+    rows.push({
+      'ลำดับ': '' as any,
+      'คณะ/หน่วยงาน': 'รวมทั้งหมด',
+      'รักษาพยาบาล (รายการ)': t.medCount,
+      'รักษาพยาบาล (บาท)': t.medMoney,
+      'การศึกษาบุตร (รายการ)': t.schCount,
+      'การศึกษาบุตร (บาท)': t.schMoney,
+      'รวมทั้งหมด (รายการ)': t.totalCount,
+      'รวมทั้งหมด (บาท)': t.totalMoney,
+      'สัดส่วน (%)': Math.round(t.sharePct * 100) / 100
+    });
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'สรุปเบิกสวัสดิการรายคณะ');
+    XLSX.writeFile(wb, `welfare_dashboard_${this.dataAdd.PLYEARBUDGET_CODE || 'all'}.xlsx`);
   }
 }

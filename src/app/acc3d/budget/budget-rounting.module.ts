@@ -49,9 +49,12 @@ import { PodayComponent } from './approve/poday/poday.component';
 import { ReportProjectidComponent } from './manage/report-projectid/report-projectid.component';
 import { ReportProjectcnComponent } from './manage/report-projectcn/report-projectcn.component';
 import { ReportprojectmoreComponent } from './manage/reportprojectmore/reportprojectmore.component';
+import { BgdashboardComponent } from './bgdashboard/bgdashboard.component';
 
 const routes: Routes = [
   { path: '', component: BudgetComponent , children : [
+    { path: '', component : BgdashboardComponent , canActivate: [AuthGuard]},
+    { path: 'bgdashboard', component : BgdashboardComponent , canActivate: [AuthGuard]},
     { path: 'income', component : ListincomeComponent , canActivate: [AuthGuard]},
     { path: 'incometf', component : ListincometfComponent , canActivate: [AuthGuard]},
     { path: 'showexpenses', component : ShowexpensesComponent , canActivate: [AuthGuard]},

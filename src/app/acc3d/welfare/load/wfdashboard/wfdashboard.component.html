@@ -1,209 +1,433 @@
-<!-- Dashboard Header -->
-<div class="container-fluid px-4 py-3">
-    <div class="dashboard-header mb-4">
-        <div class="row align-items-center">
-            <div class="col-md-4">
-                <h4 class="dashboard-title">
-                    <i class="fa-solid fa-chart-pie me-2 text-primary"></i>
-                </h4>
-                <p class="text-muted mb-0">สรุปข้อมูลเบิกการรักษาพยาบาลและการศึกษาของบุตร</p>
-            </div>
-            <div class="col-md-2">
-                <label class="me-2 fw-bold text-secondary">หน่วยเบิกจ่าย:</label>
-                <select name="f_code" id="f_code" class="form-select" [(ngModel)]="dataAdd.CAMPUS_CODE"
-                    (change)=" fetchdataCam()">
-                    <option value="" *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A' || dataAdd.PRIVILEGE_RSTATUS =='1'">
-                        ทุกวิทยาเขต
-                    </option>
-                    <option [value]="cam.CAMPUS_CODE" *ngFor="let cam of dataCam">
-                        {{cam.CAMPUS_TNAME}}</option>
-                </select>
-            </div>
-            <div class="col-md-4">
-                <label class="me-2 fw-bold text-secondary">คณะ/หน่วยงาน:</label>
-                <select name="f_code" id="f_code" class="form-select" [(ngModel)]="dataAdd.FACULTY_CODE">
-                    <option value="">
-                        ทุกคณะ/หน่วยงาน</option>
-                    <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}
-                    </option>
-                </select>
-
-            </div>
-            <div class="col-md-1">
-                <label class="me-2 fw-bold text-secondary">ปีงบประมาณ:</label>
-                <select class="form-select year-select" [(ngModel)]="dataAdd.PLYEARBUDGET_CODE"
-                    (change)="fetchdashboard()">
-                    <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">
-                        {{year.PLYEARBUDGET_CODE}}
-                    </option>
-                </select>
-            </div>
-            <div class="col-md-1">
-                <br>
-                <button class="btn btn-primary" (click)="fetchdashboard()">ค้นหา</button>
-            </div>
-        </div>
-        <br>
-        <!-- Loading Spinner -->
-        <div class="row justify-content-center center-screen" *ngIf="loading">
-            <div class="spinner-border" role="status" id="loading"></div>
-        </div>
-
-        <!-- Summary Cards -->
-        <div class="row g-3 mb-4">
-            <!-- Card 1: จำนวนรายการค่ารักษาพยาบาล -->
-            <div class="col-xl-3 col-md-6">
-                <div class="summary-card card-medical-count">
-                    <div class="card-icon">
-                        <i class="fa-solid fa-file-medical"></i>
-                    </div>
-                    <div class="card-content">
-                        <span class="card-label">จำนวนรายการการรักษาพยาบาล</span>
-                        <span class="card-value"> {{medicalCount | number}}</span>
-                        <span class="card-unit"> รายการ</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Card 2: ยอดเบิกค่ารักษาพยาบาล -->
-            <div class="col-xl-3 col-md-6">
-                <div class="summary-card card-medical-total">
-                    <div class="card-icon">
-                        <i class="fa-solid fa-notes-medical"></i>
-                    </div>
-                    <div class="card-content">
-                        <span class="card-label">ยอดเบิกการรักษาพยาบาล</span>
-                        <span class="card-value"> {{medicalTotal | number : '1.2-2'}}</span>
-                        <span class="card-unit"> บาท</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Card 3: จำนวนรายการค่าเล่าเรียนบุตร -->
-            <div class="col-xl-3 col-md-6">
-                <div class="summary-card card-school-count">
-                    <div class="card-icon">
-                        <i class="fa-solid fa-graduation-cap"></i>
-                    </div>
-                    <div class="card-content">
-                        <span class="card-label">จำนวนรายการการศึกษาของบุตร</span>
-                        <span class="card-value"> {{schoolCount | number}}</span>
-                        <span class="card-unit"> รายการ</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Card 4: ยอดเบิกค่าเล่าเรียนบุตร -->
-            <div class="col-xl-3 col-md-6">
-                <div class="summary-card card-school-total">
-                    <div class="card-icon">
-                        <i class="fa-solid fa-school"></i>
-                    </div>
-                    <div class="card-content">
-                        <span class="card-label">ยอดเบิกการศึกษาของบุตร</span>
-                        <span class="card-value"> {{schoolTotal | number : '1.2-2'}}</span>
-                        <span class="card-unit"> บาท</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Chart Section -->
-        <div class="row mb-4">
-            <div class="col-md-12">
-                <div class="card shadow-sm chart-card">
-                    <div class="card-header chart-card-header">
-                        <i class="fa-solid fa-chart-column me-2"></i>สรุปยอดเบิกรายเดือน
-                    </div>
-                    <div class="card-body">
-                        <canvas id="wfBarChart"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Tables Section -->
-        <div class="row g-3 mb-4">
-            <!-- Medical Table -->
-            <div class="col-md-6">
-                <div class="card shadow-sm table-card">
-                    <div class="card-header table-card-header medical-header">
-                        <i class="fa-solid fa-notes-medical me-2"></i>รายการเบิกการรักษาพยาบาลล่าสุด
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover table-striped mb-0">
-                                <thead>
-                                    <tr class="table-header-medical">
-                                        <th width="5%" class="text-center">ที่</th>
-                                        <th>คณะ/หน่วยงาน</th>
-                                        <th>ชื่อ-สกุล</th>
-                                        <th class="text-end">จำนวนเงิน</th>
-                                        <th class="text-center">วันที่</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr *ngFor="let p of datalistMedical; let i = index" class="table-row">
-                                        <td class="text-center">{{i+1}}</td>
-                                        <td>{{p.FACULTY_TNAME}}</td>
-                                        <td>{{p.STF_FNAME}}</td>
-                                        <td class="text-end fw-bold">{{p.FEREIMDT_WMONEY | number : '1.2-2'}}</td>
-                                        <td class="text-center">{{p.FEDUCATION_RDATE}}</td>
-                                    </tr>
-                                    <tr *ngIf="!datalistMedical || datalistMedical.length === 0">
-                                        <td colspan="5" class="text-center text-muted py-3">ไม่มีข้อมูล</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                    <div class="card-footer text-end">
-                        <a routerLink="epmedical_load" class="btn btn-sm btn-outline-danger">
-                            <i class="fa-solid fa-arrow-right me-1"></i>ดูทั้งหมด
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- School Table -->
-            <div class="col-md-6">
-                <div class="card shadow-sm table-card">
-                    <div class="card-header table-card-header school-header">
-                        <i class="fa-solid fa-graduation-cap me-2"></i>รายการเบิกการศึกษาของบุตรล่าสุด
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover table-striped mb-0">
-                                <thead>
-                                    <tr class="table-header-school">
-                                        <th width="5%" class="text-center">ที่</th>
-                                        <th>คณะ/หน่วยงาน</th>
-                                        <th>ชื่อ-สกุล</th>
-                                        <th class="text-end">จำนวนเงิน</th>
-                                        <th class="text-center">วันที่</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr *ngFor="let p of datalistSchool; let i = index" class="table-row">
-                                        <td class="text-center">{{i+1}}</td>
-                                        <td>{{p.FACULTY_TNAME}}</td>
-                                        <td>{{p.STF_FNAME}}</td>
-                                        <td class="text-end fw-bold">{{p.FEREIMDT_WMONEY | number : '1.2-2'}}</td>
-                                        <td class="text-center">{{p.FEDUCATION_RDATE}}</td>
-                                    </tr>
-                                    <tr *ngIf="!datalistSchool || datalistSchool.length === 0">
-                                        <td colspan="5" class="text-center text-muted py-3">ไม่มีข้อมูล</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                    <div class="card-footer text-end">
-                        <a routerLink="epschool_load" class="btn btn-sm btn-outline-primary">
-                            <i class="fa-solid fa-arrow-right me-1"></i>ดูทั้งหมด
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
+<div class="wf-dashboard container-fluid py-3">
+  <!-- Header & Filter Bar -->
+  <div class="dashboard-header-card shadow-sm mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div>
+        <h4 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+          <span class="header-icon-badge">
+            <i class="fa-solid fa-hand-holding-heart"></i>
+          </span>
+          ภาพรวมระบบสวัสดิการรักษาพยาบาลและการศึกษาของบุตร
+        </h4>
+        <small class="text-muted">
+          สรุปข้อมูลการเบิกจ่ายค่ารักษาพยาบาล ค่าเล่าเรียนบุตร และหนังสือเข้ารอดำเนินการ ปีงบประมาณ {{kpi.year || dataAdd.PLYEARBUDGET_CODE}}
+        </small>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetFilters()" [disabled]="loading">
+          <i class="fa-solid fa-rotate-left me-1"></i>ล้างตัวกรอง
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="fetchdashboard()" [disabled]="loading">
+          <i class="fa-solid fa-arrows-rotate me-1" [class.fa-spin]="loading"></i>รีเฟรชข้อมูล
+        </button>
+      </div>
     </div>
+
+    <div class="filter-bar row g-2 align-items-end">
+      <div class="col-6 col-md-2">
+        <label for="wfCampus" class="form-label small fw-semibold text-secondary mb-1">หน่วยเบิกจ่าย/วิทยาเขต</label>
+        <select id="wfCampus" class="form-select form-select-sm" [(ngModel)]="dataAdd.CAMPUS_CODE" (change)="onCampusChange()">
+          <option value="" *ngIf="isAllCampus">ทุกวิทยาเขต</option>
+          <option [value]="cam.CAMPUS_CODE" *ngFor="let cam of dataCam">{{cam.CAMPUS_TNAME}}</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="wfFaculty" class="form-label small fw-semibold text-secondary mb-1">คณะ/หน่วยงาน</label>
+        <select id="wfFaculty" class="form-select form-select-sm" [(ngModel)]="dataAdd.FACULTY_CODE" (change)="fetchdashboard()">
+          <option value="">ทุกคณะ/หน่วยงาน</option>
+          <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label for="wfStaffType" class="form-label small fw-semibold text-secondary mb-1">ประเภทบุคลากร</label>
+        <select id="wfStaffType" class="form-select form-select-sm" [(ngModel)]="dataAdd.STAFFTYPE_ID" (change)="fetchdashboard()">
+          <option value="">ทุกประเภทบุคลากร</option>
+          <option [value]="st.STAFFTYPE_ID" *ngFor="let st of dataStaffType">{{st.STAFFTYPE_NAME}}</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label for="wfYear" class="form-label small fw-semibold text-secondary mb-1">ปีงบประมาณ</label>
+        <select id="wfYear" class="form-select form-select-sm" [(ngModel)]="dataAdd.PLYEARBUDGET_CODE" (change)="fetchdashboard()">
+          <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">{{year.PLYEARBUDGET_CODE}}</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pending Incoming Banner -->
+  <div *ngIf="!loading && kpi.pending_total_count > 0"
+    class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 shadow-sm mb-3 py-2 px-3 border-warning">
+    <div class="d-flex align-items-center gap-2 small fw-semibold text-dark">
+      <i class="fa-solid fa-bell text-warning fs-5"></i>
+      <span>
+        มีหนังสือเข้ารอดำเนินการทั้งหมด <strong>{{kpi.pending_total_count | number}}</strong> รายการ
+        ({{kpi.pending_total_money | number:'1.2-2'}} บาท)
+      </span>
+    </div>
+    <div class="d-flex gap-2">
+      <a *ngIf="kpi.pending_med_count > 0" routerLink="incomepmedical" class="btn btn-sm btn-danger text-white">
+        <i class="fa-solid fa-notes-medical me-1"></i>รับเรื่องรักษาพยาบาล ({{kpi.pending_med_count}})
+      </a>
+      <a *ngIf="kpi.pending_sch_count > 0" routerLink="incomepschool" class="btn btn-sm btn-primary text-white">
+        <i class="fa-solid fa-graduation-cap me-1"></i>รับเรื่องการศึกษาบุตร ({{kpi.pending_sch_count}})
+      </a>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <div class="text-muted small mt-2">กำลังโหลดข้อมูลสวัสดิการ...</div>
+  </div>
+
+  <div [class.opacity-50]="loading">
+    <!-- 4 Summary KPI Cards -->
+    <div class="row g-3 mb-3">
+      <!-- KPI 1: Grand Total -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card kpi-indigo shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">ยอดเบิกสวัสดิการรวมทั้งหมด</div>
+              <div class="kpi-value">{{kpi.grand_total | number:'1.2-2'}} <small class="fs-6 fw-normal text-muted">บ.</small></div>
+              <div class="kpi-sub">
+                <span>{{kpi.grand_count | number}} รายการ</span>
+                <span *ngIf="kpi.yoy_pct !== null" class="kpi-pill ms-1"
+                  [ngClass]="kpi.yoy_pct >= 0 ? 'pill-amber' : 'pill-emerald'">
+                  {{kpi.yoy_pct >= 0 ? '+' : ''}}{{kpi.yoy_pct | number:'1.1-1'}}% เทียบปี {{kpi.prev_year}}
+                </span>
+              </div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-coins"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 2: Medical -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card kpi-rose shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">การรักษาพยาบาล</div>
+              <div class="kpi-value text-danger">{{kpi.medical_total | number:'1.2-2'}} <small class="fs-6 fw-normal text-muted">บ.</small></div>
+              <div class="kpi-sub">
+                <span>{{kpi.medical_count | number}} รายการ ({{kpi.medical_staff_count | number}} คน)</span>
+                <span class="kpi-pill pill-rose ms-1">{{kpi.medical_share_pct | number:'1.1-1'}}%</span>
+              </div>
+              <div class="kpi-sub mt-1">เฉลี่ย {{kpi.medical_avg | number:'1.2-2'}} บ./รายการ</div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-notes-medical"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 3: School -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card kpi-blue shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">การศึกษาของบุตร</div>
+              <div class="kpi-value text-primary">{{kpi.school_total | number:'1.2-2'}} <small class="fs-6 fw-normal text-muted">บ.</small></div>
+              <div class="kpi-sub">
+                <span>{{kpi.school_count | number}} รายการ ({{kpi.school_staff_count | number}} คน)</span>
+                <span class="kpi-pill pill-indigo ms-1">{{kpi.school_share_pct | number:'1.1-1'}}%</span>
+              </div>
+              <div class="kpi-sub mt-1">เฉลี่ย {{kpi.school_avg | number:'1.2-2'}} บ./รายการ</div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 4: Pending Incoming -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card kpi-amber shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">หนังสือเข้ารอดำเนินการ</div>
+              <div class="kpi-value">{{kpi.pending_total_count | number}} <small class="fs-6 fw-normal text-muted">รายการ</small></div>
+              <div class="kpi-sub">
+                <span class="text-danger me-2">รักษา {{kpi.pending_med_count | number}}</span>
+                <span class="text-primary">การศึกษา {{kpi.pending_sch_count | number}}</span>
+              </div>
+              <div class="kpi-sub mt-1">วงเงินรอรับเรื่อง {{kpi.pending_total_money | number:'1.2-2'}} บ.</div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-inbox"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row 1: Monthly (12m) & Staff Type Share -->
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-lg-8">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="fw-bold text-dark">
+              <i class="fa-solid fa-chart-column text-primary me-2"></i>สรุปยอดเบิกรายเดือน (ปีงบประมาณ {{kpi.year || dataAdd.PLYEARBUDGET_CODE}})
+            </span>
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn"
+                [ngClass]="monthlyMode === 'money' ? 'btn-primary' : 'btn-outline-primary'"
+                (click)="setMonthlyMode('money')">ยอดเงิน (บาท)</button>
+              <button type="button" class="btn"
+                [ngClass]="monthlyMode === 'count' ? 'btn-primary' : 'btn-outline-primary'"
+                (click)="setMonthlyMode('count')">จำนวนรายการ</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="chart-box-tall">
+              <canvas #monthlyChartCanvas></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-4">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-chart-pie text-success me-2"></i>สัดส่วนตามประเภทบุคลากร</span>
+            <span class="badge bg-light text-secondary">ยอดเบิกรวม</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box-tall">
+              <canvas #staffTypeChartCanvas></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row 2: Top 10 Faculties & 5-Year Trend -->
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-lg-7">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-building-columns text-primary me-2"></i>Top 10 คณะ/หน่วยงานที่มียอดเบิกสูงสุด</span>
+            <span class="badge bg-light text-secondary">รักษาพยาบาล + การศึกษาบุตร</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box-tall">
+              <canvas #facultyChartCanvas></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-5">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-chart-line text-indigo me-2"></i>แนวโน้มการเบิกสวัสดิการ 5 ปีย้อนหลัง</span>
+            <span class="badge bg-light text-secondary">หน่วย: บาท</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box-tall">
+              <canvas #yearTrendChartCanvas></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabbed Tables Section -->
+    <div class="card table-panel shadow-sm">
+      <div class="card-header bg-white border-bottom py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <ul class="nav nav-pills gap-1">
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'faculty'" role="button" (click)="activeTab = 'faculty'">
+              <i class="fa-solid fa-table-list me-1"></i>สรุปรายคณะ/หน่วยงาน
+              <span class="badge bg-light text-dark ms-1">{{byFaculty.length}}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'medical'" role="button" (click)="activeTab = 'medical'">
+              <i class="fa-solid fa-notes-medical me-1"></i>รักษาพยาบาลล่าสุด
+              <span class="badge bg-light text-dark ms-1">{{datalistMedical.length}}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'school'" role="button" (click)="activeTab = 'school'">
+              <i class="fa-solid fa-graduation-cap me-1"></i>การศึกษาของบุตรล่าสุด
+              <span class="badge bg-light text-dark ms-1">{{datalistSchool.length}}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'pending'" role="button" (click)="activeTab = 'pending'">
+              <i class="fa-solid fa-inbox me-1"></i>หนังสือเข้ารอดำเนินการ
+              <span class="badge bg-warning text-dark ms-1">{{pendingIncoming.length}}</span>
+            </a>
+          </li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-2" *ngIf="activeTab === 'faculty'">
+          <div class="input-group input-group-sm" style="width: 220px;">
+            <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+            <input type="text" class="form-control" placeholder="ค้นหาคณะ/หน่วยงาน..." [(ngModel)]="facultySearch">
+          </div>
+          <button type="button" class="btn btn-success btn-sm text-nowrap" (click)="exportFacultyExcel()" [disabled]="filteredFaculties.length === 0">
+            <i class="fa-solid fa-file-excel me-1"></i>Export Excel
+          </button>
+        </div>
+
+        <div *ngIf="activeTab === 'medical'">
+          <a routerLink="epmedical_load" class="btn btn-sm btn-outline-danger">
+            <i class="fa-solid fa-arrow-right me-1"></i>ดูหน้างบทั้งหมด
+          </a>
+        </div>
+        <div *ngIf="activeTab === 'school'">
+          <a routerLink="epschool_load" class="btn btn-sm btn-outline-primary">
+            <i class="fa-solid fa-arrow-right me-1"></i>ดูหน้างบทั้งหมด
+          </a>
+        </div>
+      </div>
+
+      <div class="card-body p-0">
+        <!-- Tab 1: Faculty Summary (no FACULTY_CODE in parentheses) -->
+        <div class="table-responsive" *ngIf="activeTab === 'faculty'">
+          <table class="table table-hover table-bordered align-middle mb-0 dashboard-table">
+            <thead class="table-light">
+              <tr>
+                <th class="text-center" style="width: 50px;">ที่</th>
+                <th>คณะ/หน่วยงาน</th>
+                <th class="text-end">รักษา (รายการ)</th>
+                <th class="text-end">รักษา (บาท)</th>
+                <th class="text-end">การศึกษา (รายการ)</th>
+                <th class="text-end">การศึกษา (บาท)</th>
+                <th class="text-end">รวม (รายการ)</th>
+                <th class="text-end">รวม (บาท)</th>
+                <th class="text-center" style="width: 90px;">สัดส่วน</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let f of filteredFaculties; let i = index">
+                <td class="text-center text-muted">{{i + 1}}</td>
+                <td class="fw-semibold text-dark">{{f.FACULTY_TNAME}}</td>
+                <td class="text-end">{{f.med_count | number}}</td>
+                <td class="text-end text-danger">{{f.med_money | number:'1.2-2'}}</td>
+                <td class="text-end">{{f.sch_count | number}}</td>
+                <td class="text-end text-primary">{{f.sch_money | number:'1.2-2'}}</td>
+                <td class="text-end fw-semibold">{{f.total_count | number}}</td>
+                <td class="text-end fw-bold text-dark">{{f.total_money | number:'1.2-2'}}</td>
+                <td class="text-center">{{f.share_pct | number:'1.1-1'}}%</td>
+              </tr>
+              <tr *ngIf="filteredFaculties.length === 0">
+                <td colspan="9" class="text-center text-muted py-4">ไม่พบข้อมูลคณะ/หน่วยงาน</td>
+              </tr>
+            </tbody>
+            <tfoot class="table-secondary fw-bold" *ngIf="filteredFaculties.length > 0">
+              <tr>
+                <td colspan="2" class="text-end">รวมทั้งหมด</td>
+                <td class="text-end">{{facultyTotals.medCount | number}}</td>
+                <td class="text-end text-danger">{{facultyTotals.medMoney | number:'1.2-2'}}</td>
+                <td class="text-end">{{facultyTotals.schCount | number}}</td>
+                <td class="text-end text-primary">{{facultyTotals.schMoney | number:'1.2-2'}}</td>
+                <td class="text-end">{{facultyTotals.totalCount | number}}</td>
+                <td class="text-end">{{facultyTotals.totalMoney | number:'1.2-2'}}</td>
+                <td class="text-center">{{facultyTotals.sharePct | number:'1.1-1'}}%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Tab 2: Latest Medical Claims -->
+        <div class="table-responsive" *ngIf="activeTab === 'medical'">
+          <table class="table table-hover table-bordered align-middle mb-0 dashboard-table">
+            <thead class="table-light">
+              <tr>
+                <th class="text-center" style="width: 50px;">ที่</th>
+                <th>คณะ/หน่วยงาน</th>
+                <th>ชื่อ-สกุล</th>
+                <th>ประเภทบุคลากร</th>
+                <th class="text-end">จำนวนเงิน (บาท)</th>
+                <th class="text-center">วันที่</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of datalistMedical; let i = index">
+                <td class="text-center text-muted">{{i + 1}}</td>
+                <td>{{p.FACULTY_TNAME}}</td>
+                <td class="fw-semibold">{{p.STF_FNAME}}</td>
+                <td><span class="badge bg-light text-dark border">{{p.STAFFTYPE_NAME}}</span></td>
+                <td class="text-end fw-bold text-danger">{{p.FEREIMDT_WMONEY | number:'1.2-2'}}</td>
+                <td class="text-center text-nowrap">{{p.FEDUCATION_RDATE}}</td>
+              </tr>
+              <tr *ngIf="datalistMedical.length === 0">
+                <td colspan="6" class="text-center text-muted py-4">ไม่มีข้อมูลรายการเบิกรักษาพยาบาล</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tab 3: Latest School Claims -->
+        <div class="table-responsive" *ngIf="activeTab === 'school'">
+          <table class="table table-hover table-bordered align-middle mb-0 dashboard-table">
+            <thead class="table-light">
+              <tr>
+                <th class="text-center" style="width: 50px;">ที่</th>
+                <th>คณะ/หน่วยงาน</th>
+                <th>ชื่อ-สกุล</th>
+                <th>ประเภทบุคลากร</th>
+                <th class="text-end">จำนวนเงิน (บาท)</th>
+                <th class="text-center">วันที่</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of datalistSchool; let i = index">
+                <td class="text-center text-muted">{{i + 1}}</td>
+                <td>{{p.FACULTY_TNAME}}</td>
+                <td class="fw-semibold">{{p.STF_FNAME}}</td>
+                <td><span class="badge bg-light text-dark border">{{p.STAFFTYPE_NAME}}</span></td>
+                <td class="text-end fw-bold text-primary">{{p.FEREIMDT_WMONEY | number:'1.2-2'}}</td>
+                <td class="text-center text-nowrap">{{p.FEDUCATION_RDATE}}</td>
+              </tr>
+              <tr *ngIf="datalistSchool.length === 0">
+                <td colspan="6" class="text-center text-muted py-4">ไม่มีข้อมูลรายการเบิกการศึกษาของบุตร</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tab 4: Pending Incoming Queue -->
+        <div class="table-responsive" *ngIf="activeTab === 'pending'">
+          <table class="table table-hover table-bordered align-middle mb-0 dashboard-table">
+            <thead class="table-light">
+              <tr>
+                <th class="text-center" style="width: 50px;">ที่</th>
+                <th class="text-center" style="width: 135px;">ประเภท</th>
+                <th>คณะ/หน่วยงาน</th>
+                <th>ชื่อ-สกุล</th>
+                <th>ประเภทบุคลากร</th>
+                <th class="text-end">จำนวนเงิน (บาท)</th>
+                <th class="text-center">วันที่ส่งเรื่อง</th>
+                <th class="text-center" style="width: 110px;">ดำเนินการ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let q of pendingIncoming; let i = index">
+                <td class="text-center text-muted">{{i + 1}}</td>
+                <td class="text-center">
+                  <span class="badge" [ngClass]="q.type === 'medical' ? 'bg-danger' : 'bg-primary'">
+                    {{q.type_label}}
+                  </span>
+                </td>
+                <td>{{q.FACULTY_TNAME}}</td>
+                <td class="fw-semibold">{{q.STF_FNAME}}</td>
+                <td><span class="badge bg-light text-dark border">{{q.STAFFTYPE_NAME}}</span></td>
+                <td class="text-end fw-bold">{{q.MONEY | number:'1.2-2'}}</td>
+                <td class="text-center text-nowrap">{{q.REQ_DATE}}</td>
+                <td class="text-center">
+                  <a [routerLink]="q.ROUTE" class="btn btn-sm btn-outline-warning text-dark fw-semibold">
+                    รับเรื่อง <i class="fa-solid fa-arrow-right ms-1"></i>
+                  </a>
+                </td>
+              </tr>
+              <tr *ngIf="pendingIncoming.length === 0">
+                <td colspan="8" class="text-center text-muted py-4">ไม่มีรายการหนังสือเข้ารอดำเนินการ</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

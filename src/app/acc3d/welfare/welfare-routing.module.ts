@@ -25,6 +25,7 @@ import { PaymentdateComponent } from '../appmoney/other/paymentdate/paymentdate.
 const routes: Routes = [
   { path: '', component: MenuwelfareComponent , children : [
     { path: '', component: WfdashboardComponent, canActivate: [AuthGuard] },  
+    { path: 'wfdashboard', component: WfdashboardComponent, canActivate: [AuthGuard] },
     { path: 'epmedical_control', component : EpmedicalControlComponent , canActivate: [AuthGuard]},
     { path: 'epschool_control', component : EpschoolControlComponent , canActivate: [AuthGuard]},
     { path: 'memberretire', component : MemberretireComponent , canActivate: [AuthGuard]},

@@ -1,221 +1,157 @@
-/* === Dashboard Layout === */
-.dashboard-header {
-    border-bottom: 2px solid #e9ecef;
-    padding-bottom: 12px;
+.wf-dashboard {
+  font-family: 'Prompt-Regular', sans-serif;
+  background-color: #f8fafc;
+  min-height: calc(100vh - 60px);
 }
 
-.dashboard-title {
-    font-family: 'Prompt', sans-serif;
+.dashboard-header-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 18px 20px;
+  border: 1px solid #e2e8f0;
+}
+
+.header-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ec4899, #2563eb);
+  color: #ffffff;
+  font-size: 18px;
+}
+
+.filter-bar {
+  background: #f1f5f9;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+}
+
+/* KPI Cards */
+.kpi-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 18px 20px;
+  border: 1px solid #e2e8f0;
+  border-left: 5px solid #2563eb;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.12) !important;
+  }
+
+  .kpi-label {
+    font-size: 13px;
     font-weight: 600;
-    color: #2c3e50;
+    color: #64748b;
     margin-bottom: 4px;
-}
+  }
 
-.year-select {
-    max-width: 140px;
-}
+  .kpi-value {
+    font-size: 21px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+  }
 
-/* === Summary Cards === */
-.summary-card {
+  .kpi-sub {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 6px;
+  }
+
+  .kpi-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
-    padding: 18px 20px;
-    border-radius: 12px;
-    background: #fff;
-    color: #333;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-    border-left: 5px solid #ccc;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  &.kpi-indigo {
+    border-left-color: #6366f1;
+    .kpi-icon { background: #eef2ff; color: #6366f1; }
+  }
+
+  &.kpi-rose {
+    border-left-color: #ef4444;
+    .kpi-icon { background: #fef2f2; color: #ef4444; }
+  }
+
+  &.kpi-blue {
+    border-left-color: #2563eb;
+    .kpi-icon { background: #eff6ff; color: #2563eb; }
+  }
+
+  &.kpi-amber {
+    border-left-color: #f59e0b;
+    .kpi-icon { background: #fffbeb; color: #d97706; }
+  }
 }
 
-.summary-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+.kpi-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+
+  &.pill-emerald { background: #d1fae5; color: #065f46; }
+  &.pill-indigo { background: #e0e7ff; color: #3730a3; }
+  &.pill-amber { background: #fef3c7; color: #92400e; }
+  &.pill-rose { background: #ffe4e6; color: #9f1239; }
 }
 
-.card-icon {
-    font-size: 36px;
-    margin-right: 16px;
+.text-indigo {
+  color: #4f46e5 !important;
 }
 
-.card-content {
-    display: flex;
-    flex-direction: column;
+/* Charts */
+.chart-panel {
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
 }
 
-.card-label {
-    font-size: 12px;
-    color: #888;
-    margin-bottom: 2px;
+.chart-box-tall {
+  position: relative;
+  height: 330px;
 }
 
-.card-value {
-    font-size: 22px;
-    font-weight: 700;
-    line-height: 1.2;
-    color: #2c3e50;
-}
+/* Tables */
+.table-panel {
+  border-radius: 12px;
+  border: 1px solid #e2e8f0 !important;
+  overflow: hidden;
 
-.card-unit {
-    font-size: 12px;
-    color: #999;
-}
-
-/* Card color themes */
-.card-medical-count {
-    border-left-color: #e74c3c;
-
-    .card-icon {
-        color: #e74c3c;
-    }
-
-    .card-label {
-        color: #e74c3c;
-    }
-}
-
-.card-medical-total {
-    border-left-color: #e67e22;
-
-    .card-icon {
-        color: #e67e22;
-    }
-
-    .card-label {
-        color: #e67e22;
-    }
-}
-
-.card-school-count {
-    border-left-color: #3498db;
-
-    .card-icon {
-        color: #3498db;
-    }
-
-    .card-label {
-        color: #3498db;
-    }
-}
-
-.card-school-total {
-    border-left-color: #27ae60;
-
-    .card-icon {
-        color: #27ae60;
-    }
-
-    .card-label {
-        color: #27ae60;
-    }
-}
-
-/* === Chart Section === */
-.chart-card {
-    border: none;
-    border-radius: 12px;
-    overflow: hidden;
-}
-
-.chart-card-header {
-    background: linear-gradient(135deg, #667eea, #764ba2);
-    color: #fff;
-    font-weight: 600;
-    font-size: 15px;
-    padding: 12px 20px;
-    border: none;
-}
-
-.chart-card .card-body {
-    padding: 16px;
-    position: relative;
-    height: 420px;
-}
-
-/* === Table Section === */
-.table-card {
-    border: none;
-    border-radius: 12px;
-    overflow: hidden;
-}
-
-.table-card-header {
-    font-weight: 600;
-    font-size: 14px;
-    padding: 12px 16px;
-    border: none;
-    color: #fff;
-}
-
-.medical-header {
-    background: linear-gradient(135deg, #e74c3c, #c0392b);
-}
-
-.school-header {
-    background: linear-gradient(135deg, #3498db, #2980b9);
-}
-
-.table-header-medical th {
-    background-color: #fde8e8;
-    color: #c0392b;
+  .nav-pills .nav-link {
     font-size: 13px;
     font-weight: 600;
-    border: none;
+    color: #475569;
+    padding: 6px 14px;
+    border-radius: 8px;
+
+    &.active {
+      background-color: #2563eb;
+      color: #ffffff;
+    }
+  }
 }
 
-.table-header-school th {
-    background-color: #e8f0fe;
-    color: #2980b9;
-    font-size: 13px;
+.dashboard-table {
+  font-size: 13px;
+
+  thead th {
     font-weight: 600;
-    border: none;
-}
-
-.table-row td {
-    font-size: 13px;
-    vertical-align: middle;
-}
-
-.table-card .card-footer {
-    background-color: #f8f9fa;
-    border-top: 1px solid #e9ecef;
-    padding: 8px 16px;
-}
-
-/* === Loading === */
-.center-screen {
-    color: #0176f3;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    margin-top: -50px;
-    margin-left: -50px;
-    width: 100px;
-    height: 100px;
-    z-index: 100;
-}
-
-/* === Responsive === */
-@media (max-width: 768px) {
-    .summary-card {
-        padding: 14px 16px;
-    }
-
-    .card-value {
-        font-size: 18px;
-    }
-
-    .card-icon {
-        font-size: 28px;
-    }
-
-    .chart-card .card-body {
-        height: 300px;
-    }
-}
-
-@media (max-width: 576px) {
-    .chart-card .card-body {
-        height: 250px;
-    }
+    font-size: 12.5px;
+    color: #334155;
+    white-space: nowrap;
+  }
 }

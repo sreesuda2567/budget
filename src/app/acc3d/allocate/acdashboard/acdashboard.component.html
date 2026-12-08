@@ -1,0 +1,506 @@
+<div class="ac-dashboard container-fluid py-3">
+  <!-- Header & Filter Bar -->
+  <div class="dashboard-header-card shadow-sm mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div>
+        <h4 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+          <span class="header-icon-badge">
+            <i class="fa-solid fa-money-bill-trend-up"></i>
+          </span>
+          ภาพรวมการจัดสรรงบประมาณ
+        </h4>
+        <small class="text-muted">
+          สรุปวงเงินจัดสรร การโอนเปลี่ยนแปลง งบกลาง และผลการเบิกจ่าย ปีงบประมาณ {{kpi.year || filters.PLYEARBUDGET_CODE}}
+        </small>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetFilters()" [disabled]="loading">
+          <i class="fa-solid fa-rotate-left me-1"></i>ล้างตัวกรอง
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="fetchDashboard()" [disabled]="loading">
+          <i class="fa-solid fa-arrows-rotate me-1" [class.fa-spin]="loading"></i>รีเฟรชข้อมูล
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-bar row g-2 align-items-end">
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold text-secondary mb-1">ปีงบประมาณ</label>
+        <select class="form-select form-select-sm" [(ngModel)]="filters.PLYEARBUDGET_CODE" (change)="onYearChange()">
+          <option *ngFor="let y of dataYear" [value]="y.PLYEARBUDGET_CODE">{{y.PLYEARBUDGET_CODE}}</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold text-secondary mb-1">พื้นที่/วิทยาเขต</label>
+        <select class="form-select form-select-sm" [(ngModel)]="filters.CAMPUS_CODE" (change)="onCampusChange()">
+          <option value="">ทุกพื้นที่</option>
+          <option *ngFor="let c of dataCampus" [value]="c.CAMPUS_CODE">{{c.CAMPUS_TNAME}}</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label small fw-semibold text-secondary mb-1">คณะ/หน่วยงาน</label>
+        <select class="form-select form-select-sm" [(ngModel)]="filters.FACULTY_CODE" (change)="fetchDashboard()">
+          <option value="">ทุกคณะ/หน่วยงาน</option>
+          <option *ngFor="let f of dataFac" [value]="f.FACULTY_CODE">{{f.FACULTY_TNAME}}</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small fw-semibold text-secondary mb-1">แหล่งเงิน</label>
+        <select class="form-select form-select-sm" [(ngModel)]="filters.PLINCOME_CODE" (change)="fetchDashboard()">
+          <option value="">ทุกแหล่งเงิน</option>
+          <option *ngFor="let inc of dataIncome" [value]="inc.PLINCOME_CODE">{{inc.PLINCOME_NAME}}</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold text-secondary mb-1">หมวดรายจ่าย</label>
+        <select class="form-select form-select-sm" [(ngModel)]="filters.PLMONEYPAY_CODE" (change)="fetchDashboard()">
+          <option value="">ทุกหมวดรายจ่าย</option>
+          <option *ngFor="let mp of dataMoneyPay" [value]="mp.PLMONEYPAY_CODE">{{mp.PLMONEYPAY_NAME}}</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Indicator -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <div class="text-muted small mt-2">กำลังประมวลผลข้อมูลการจัดสรรงบประมาณ...</div>
+  </div>
+
+  <div [class.opacity-50]="loading">
+    <!-- Row 1: 4 Main KPI Cards -->
+    <div class="row g-3 mb-3">
+      <!-- KPI 1: งบประมาณที่ได้รับจัดสรร -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card kpi-blue shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">งบประมาณที่ได้รับจัดสรร</div>
+              <div class="kpi-value">{{formatMillion(kpi.alloc_money)}}</div>
+              <div class="kpi-sub">
+                <span>{{kpi.faculty_count | number}} หน่วยงาน</span>
+                <span *ngIf="kpi.yoy_pct !== null" class="kpi-pill ms-1"
+                  [ngClass]="kpi.yoy_pct >= 0 ? 'pill-emerald' : 'pill-rose'">
+                  {{kpi.yoy_pct >= 0 ? '+' : ''}}{{kpi.yoy_pct | number:'1.1-1'}}% เทียบปี {{kpi.prev_year}}
+                </span>
+              </div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-sack-dollar"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 2: งบสุทธิหลังโอนย้าย -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card kpi-indigo shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">งบประมาณสุทธิหลังโอนย้าย</div>
+              <div class="kpi-value">{{formatMillion(kpi.net_budget)}}</div>
+              <div class="kpi-sub">
+                <span class="text-success me-2"><i class="fa-solid fa-arrow-down-short-wide"></i> รับโอน {{formatMillion(kpi.transfer_in)}}</span>
+                <span class="text-danger"><i class="fa-solid fa-arrow-up-short-wide"></i> โอนออก {{formatMillion(kpi.transfer_out)}}</span>
+              </div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-right-left"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 3: เบิกจ่ายและผูกพันแล้ว -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card kpi-emerald shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start mb-1">
+            <div>
+              <div class="kpi-label">เบิกจ่ายและผูกพันแล้ว</div>
+              <div class="kpi-value text-success">{{formatMillion(kpi.spent_total)}}</div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
+          </div>
+          <div class="progress mb-1" style="height: 6px;">
+            <div class="progress-bar bg-success" role="progressbar"
+              [style.width.%]="kpi.exec_pct > 100 ? 100 : kpi.exec_pct"></div>
+          </div>
+          <div class="kpi-sub d-flex justify-content-between">
+            <span>เบิกจ่าย {{formatMillion(kpi.disbursed)}}</span>
+            <span class="kpi-pill pill-emerald">{{kpi.exec_pct | number:'1.2-2'}}%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI 4: คงเหลือสุทธิ & งบกลาง -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="kpi-card kpi-amber shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="kpi-label">งบประมาณคงเหลือสุทธิ</div>
+              <div class="kpi-value">{{formatMillion(kpi.remaining)}}</div>
+              <div class="kpi-sub">
+                งบกลาง {{formatMillion(kpi.middle_alloc)}}
+                <span class="kpi-pill pill-amber ms-1">อนุมัติ {{kpi.middle_app_count | number}} รายการ</span>
+              </div>
+            </div>
+            <div class="kpi-icon"><i class="fa-solid fa-piggy-bank"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: 5 Sub-plan Category Cards -->
+    <div class="row g-2 mb-3" *ngIf="byCategory.length > 0">
+      <div class="col-6 col-md-4 col-xl" *ngFor="let cat of byCategory">
+        <div class="cat-card shadow-sm h-100" [ngClass]="getCategoryClass(cat.key)">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-bold small text-dark">
+              <i [class]="getCategoryIcon(cat.key) + ' me-1'"></i>{{cat.label}}
+            </span>
+            <span class="badge bg-light text-dark border">{{cat.count | number}} รายการ</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-baseline">
+            <div>
+              <div class="metric-caption">วงเงินจัดสรร</div>
+              <div class="metric-num text-dark">{{formatMillion(cat.budget)}}</div>
+            </div>
+            <div class="text-end">
+              <div class="metric-caption">เบิกจ่ายแล้ว</div>
+              <div class="metric-num text-success">{{formatMillion(cat.disbursed)}}</div>
+            </div>
+          </div>
+          <div class="progress mt-2" style="height: 5px;">
+            <div class="progress-bar bg-success" [style.width.%]="cat.pct > 100 ? 100 : cat.pct"></div>
+          </div>
+          <div class="d-flex justify-content-between mt-1">
+            <span class="metric-cnt">ความคืบหน้าเบิกจ่าย</span>
+            <span class="metric-cnt fw-semibold text-dark">{{cat.pct | number:'1.1-1'}}%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone 1 Charts: Income Source & MoneyPay -->
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-lg-5">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-chart-pie text-primary me-2"></i>สัดส่วนงบจัดสรรตามแหล่งเงิน</span>
+            <span class="badge bg-light text-secondary">หน่วย: ล้านบาท</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box">
+              <canvas #incomeChartCanvas></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-7">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-chart-bar text-success me-2"></i>งบจัดสรร เทียบ เบิกจ่าย+ผูกพัน แยกตามหมวดรายจ่าย</span>
+            <span class="badge bg-light text-secondary">Top 8 หมวด</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box">
+              <canvas #moneyPayChartCanvas></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone 2 Charts: Product & 5-Year Trend -->
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-lg-6">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-boxes-stacked text-indigo me-2"></i>งบจัดสรรแยกตามผลผลิต (Top 8)</span>
+            <span class="badge bg-light text-secondary">หน่วย: ล้านบาท</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box">
+              <canvas #productChartCanvas></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-6">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-chart-column text-primary me-2"></i>แนวโน้มงบจัดสรรและเบิกจ่าย 5 ปีย้อนหลัง</span>
+            <span class="badge bg-light text-secondary">หน่วย: ล้านบาท</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box">
+              <canvas #yearTrendChartCanvas></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone 3 Charts: Top 10 Faculties & Execution Funnel -->
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-lg-7">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-building-columns text-primary me-2"></i>Top 10 คณะ/หน่วยงานที่ได้รับงบจัดสรรสูงสุด</span>
+            <span class="badge bg-light text-secondary">ใช้จ่ายแล้ว vs คงเหลือ</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box-tall">
+              <canvas #facultyChartCanvas></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-5">
+        <div class="card chart-panel shadow-sm h-100">
+          <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-dark"><i class="fa-solid fa-filter-circle-dollar text-warning me-2"></i>สถานะการใช้จ่ายงบประมาณ</span>
+            <span class="badge bg-light text-secondary">{{kpi.expense_count | number}} รายการเบิก</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-box-tall">
+              <canvas #funnelChartCanvas></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detail Tables with Tabs -->
+    <div class="card table-panel shadow-sm">
+      <div class="card-header bg-white border-bottom py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <ul class="nav nav-pills gap-1">
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'faculty'" role="button" (click)="activeTab = 'faculty'">
+              <i class="fa-solid fa-table-list me-1"></i>สรุปรายคณะ/หน่วยงาน
+              <span class="badge bg-light text-dark ms-1">{{byFaculty.length}}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'transfers'" role="button" (click)="activeTab = 'transfers'">
+              <i class="fa-solid fa-right-left me-1"></i>โอนย้ายล่าสุด
+              <span class="badge bg-light text-dark ms-1">{{latestTransfers.length}}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'middle'" role="button" (click)="activeTab = 'middle'">
+              <i class="fa-solid fa-piggy-bank me-1"></i>ขอใช้งบกลางล่าสุด
+              <span class="badge bg-light text-dark ms-1">{{latestMiddle.length}}</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" [class.active]="activeTab === 'breakdown'" role="button" (click)="activeTab = 'breakdown'">
+              <i class="fa-solid fa-layer-group me-1"></i>สรุปตามแหล่งเงิน/หมวดรายจ่าย
+            </a>
+          </li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-2" *ngIf="activeTab === 'faculty'">
+          <div class="input-group input-group-sm" style="width: 230px;">
+            <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+            <input type="text" class="form-control" placeholder="ค้นหาคณะ/หน่วยงาน..." [(ngModel)]="facultySearch">
+          </div>
+          <button type="button" class="btn btn-success btn-sm text-nowrap" (click)="exportFacultyExcel()" [disabled]="filteredFaculties.length === 0">
+            <i class="fa-solid fa-file-excel me-1"></i>Export Excel
+          </button>
+        </div>
+      </div>
+
+      <div class="card-body p-0">
+        <!-- Tab 1: Faculty Summary -->
+        <div class="table-responsive" *ngIf="activeTab === 'faculty'">
+          <table class="table table-hover table-bordered align-middle mb-0 dashboard-table">
+            <thead class="table-light">
+              <tr>
+                <th class="text-center" style="width: 50px;">ที่</th>
+                <th>คณะ/หน่วยงาน</th>
+                <th class="text-end">งบจัดสรรตั้งต้น</th>
+                <th class="text-end">โอนออก</th>
+                <th class="text-end">รับโอนเข้า</th>
+                <th class="text-end">งบหลังโอนย้าย</th>
+                <th class="text-end">เบิกจ่ายแล้ว</th>
+                <th class="text-end">ผูกพัน/PO</th>
+                <th class="text-center" style="width: 115px;">อัตราเบิกจ่าย</th>
+                <th class="text-end">คงเหลือสุทธิ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let f of filteredFaculties; let i = index">
+                <td class="text-center text-muted">{{i + 1}}</td>
+                <td class="fw-semibold text-dark">{{f.FACULTY_TNAME}}</td>
+                <td class="text-end">{{f.alloc_money | number:'1.2-2'}}</td>
+                <td class="text-end text-danger">{{f.transfer_out > 0 ? ('-' + (f.transfer_out | number:'1.2-2')) : '-'}}</td>
+                <td class="text-end text-success">{{f.transfer_in > 0 ? ('+' + (f.transfer_in | number:'1.2-2')) : '-'}}</td>
+                <td class="text-end fw-semibold">{{f.net_budget | number:'1.2-2'}}</td>
+                <td class="text-end text-success">{{f.disbursed | number:'1.2-2'}}</td>
+                <td class="text-end text-primary">{{f.committed | number:'1.2-2'}}</td>
+                <td class="text-center">
+                  <span class="badge rounded-pill" [ngClass]="getExecBadgeClass(f.exec_pct)">
+                    {{f.exec_pct | number:'1.2-2'}}%
+                  </span>
+                </td>
+                <td class="text-end fw-bold" [class.text-danger]="f.remaining < 0">
+                  {{f.remaining | number:'1.2-2'}}
+                </td>
+              </tr>
+              <tr *ngIf="filteredFaculties.length === 0">
+                <td colspan="10" class="text-center text-muted py-4">ไม่พบข้อมูลคณะ/หน่วยงาน</td>
+              </tr>
+            </tbody>
+            <tfoot class="table-secondary fw-bold" *ngIf="filteredFaculties.length > 0">
+              <tr>
+                <td colspan="2" class="text-end">รวมทั้งหมด</td>
+                <td class="text-end">{{facultyTotals.alloc | number:'1.2-2'}}</td>
+                <td class="text-end text-danger">{{facultyTotals.tfOut | number:'1.2-2'}}</td>
+                <td class="text-end text-success">{{facultyTotals.tfIn | number:'1.2-2'}}</td>
+                <td class="text-end">{{facultyTotals.net | number:'1.2-2'}}</td>
+                <td class="text-end text-success">{{facultyTotals.disb | number:'1.2-2'}}</td>
+                <td class="text-end text-primary">{{facultyTotals.comm | number:'1.2-2'}}</td>
+                <td class="text-center">{{facultyTotals.pct | number:'1.2-2'}}%</td>
+                <td class="text-end">{{facultyTotals.rem | number:'1.2-2'}}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Tab 2: Latest Transfers -->
+        <div class="table-responsive" *ngIf="activeTab === 'transfers'">
+          <table class="table table-hover table-bordered align-middle mb-0 dashboard-table">
+            <thead class="table-light">
+              <tr>
+                <th class="text-center" style="width: 50px;">ที่</th>
+                <th style="width: 105px;">วันที่</th>
+                <th>หน่วยงานต้นทาง</th>
+                <th>หน่วยงานปลายทาง</th>
+                <th>หมวดรายจ่ายย่อย</th>
+                <th>รายละเอียด</th>
+                <th class="text-end" style="width: 140px;">จำนวนเงิน (บาท)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let t of latestTransfers; let i = index">
+                <td class="text-center text-muted">{{i + 1}}</td>
+                <td class="text-nowrap">{{t.TRANSFER_DATE}}</td>
+                <td>{{t.FROM_FACULTY || '-'}}</td>
+                <td>{{t.TO_FACULTY || '-'}}</td>
+                <td>{{t.SUBMONEYPAY_NAME}}</td>
+                <td>{{t.DETAIL || '-'}}</td>
+                <td class="text-end fw-bold text-primary">{{t.MONEY | number:'1.2-2'}}</td>
+              </tr>
+              <tr *ngIf="latestTransfers.length === 0">
+                <td colspan="7" class="text-center text-muted py-4">ไม่มีรายการโอนเปลี่ยนแปลงในปีงบประมาณที่เลือก</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tab 3: Latest Middle Budget -->
+        <div class="table-responsive" *ngIf="activeTab === 'middle'">
+          <table class="table table-hover table-bordered align-middle mb-0 dashboard-table">
+            <thead class="table-light">
+              <tr>
+                <th class="text-center" style="width: 50px;">ที่</th>
+                <th style="width: 105px;">วันที่</th>
+                <th>เลขที่หนังสือ</th>
+                <th>คณะ/หน่วยงาน</th>
+                <th>รายการขอใช้งบกลาง</th>
+                <th class="text-end">วงเงินขอ (บาท)</th>
+                <th class="text-end">วงเงินอนุมัติ (บาท)</th>
+                <th class="text-center">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of latestMiddle; let i = index">
+                <td class="text-center text-muted">{{i + 1}}</td>
+                <td class="text-nowrap">{{m.REQ_DATE}}</td>
+                <td class="text-nowrap">{{m.BOOK_NO}}</td>
+                <td>{{m.FACULTY_TNAME || '-'}}</td>
+                <td>
+                  <div class="fw-semibold">{{m.TITLE || '-'}}</div>
+                  <small class="text-muted">{{m.SUBMONEYPAY_NAME}}</small>
+                </td>
+                <td class="text-end">{{m.REQ_MONEY | number:'1.2-2'}}</td>
+                <td class="text-end fw-bold text-success">{{m.APP_MONEY | number:'1.2-2'}}</td>
+                <td class="text-center">
+                  <span class="badge" [ngClass]="m.RSTATUS == '1' ? 'bg-success' : 'bg-warning text-dark'">
+                    {{m.RSTATUS == '1' ? 'อนุมัติแล้ว' : 'รอพิจารณา'}}
+                  </span>
+                </td>
+              </tr>
+              <tr *ngIf="latestMiddle.length === 0">
+                <td colspan="8" class="text-center text-muted py-4">ไม่มีรายการขอใช้งบกลางในปีงบประมาณที่เลือก</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tab 4: Breakdown by Income & MoneyPay -->
+        <div class="p-3" *ngIf="activeTab === 'breakdown'">
+          <div class="row g-3">
+            <div class="col-12 col-lg-6">
+              <h6 class="fw-bold text-dark mb-2"><i class="fa-solid fa-wallet text-primary me-1"></i>สรุปตามแหล่งเงิน</h6>
+              <div class="table-responsive">
+                <table class="table table-sm table-bordered table-hover dashboard-table mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>แหล่งเงิน</th>
+                      <th class="text-center">หน่วยงาน</th>
+                      <th class="text-end">งบจัดสรร (บาท)</th>
+                      <th class="text-end">ใช้จ่ายแล้ว (บาท)</th>
+                      <th class="text-center">%</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let inc of byIncome">
+                      <td class="fw-semibold">{{inc.PLINCOME_NAME}}</td>
+                      <td class="text-center">{{inc.faculty_count | number}}</td>
+                      <td class="text-end">{{inc.alloc_money | number:'1.2-2'}}</td>
+                      <td class="text-end text-success">{{inc.spent_money | number:'1.2-2'}}</td>
+                      <td class="text-center">{{inc.exec_pct | number:'1.2-2'}}%</td>
+                    </tr>
+                    <tr *ngIf="byIncome.length === 0">
+                      <td colspan="5" class="text-center text-muted py-3">ไม่มีข้อมูล</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="col-12 col-lg-6">
+              <h6 class="fw-bold text-dark mb-2"><i class="fa-solid fa-money-check text-success me-1"></i>สรุปตามหมวดรายจ่าย</h6>
+              <div class="table-responsive">
+                <table class="table table-sm table-bordered table-hover dashboard-table mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>หมวดรายจ่าย</th>
+                      <th class="text-end">งบจัดสรร (บาท)</th>
+                      <th class="text-end">เบิกจ่ายจริง (บาท)</th>
+                      <th class="text-end">รวมผูกพัน (บาท)</th>
+                      <th class="text-center">%</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let mp of byMoneyPay">
+                      <td class="fw-semibold">{{mp.PLMONEYPAY_NAME}}</td>
+                      <td class="text-end">{{mp.alloc_money | number:'1.2-2'}}</td>
+                      <td class="text-end text-success">{{mp.disbursed_money | number:'1.2-2'}}</td>
+                      <td class="text-end text-primary">{{mp.spent_money | number:'1.2-2'}}</td>
+                      <td class="text-center">{{mp.exec_pct | number:'1.2-2'}}%</td>
+                    </tr>
+                    <tr *ngIf="byMoneyPay.length === 0">
+                      <td colspan="5" class="text-center text-muted py-3">ไม่มีข้อมูล</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
