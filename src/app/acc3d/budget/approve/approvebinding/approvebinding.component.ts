@@ -53,7 +53,9 @@ export class ApprovebindingComponent implements OnInit {
   dataEDepartment: any;
   datafrc: any;
   dataEpl: any;
-  searchTerm: any;
+  searchTerm: any = '';
+  sortColumn = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
   url = "/acc3d/budget/approve/approve_binding.php";
   url1 = "/acc3d/budget/userpermission.php";
   dataAdd: any = {};
@@ -64,7 +66,7 @@ export class ApprovebindingComponent implements OnInit {
   page = 1;
   count = 0;
   tableSize = 20;
-  tableSizes = [20, 30, 40];
+  tableSizes = [20, 30, 50, 100];
   number: any = [1, 2, 3, 4, 5];
   locale = 'th-be';
   locales = listLocales();
@@ -317,7 +319,7 @@ export class ApprovebindingComponent implements OnInit {
     }
   }
   fetchdatalist() {
-    // console.log(this.dataAdd.FACULTY_CODE);
+    this.page = 1;
     this.loading = true;
     this.dataAdd.opt = 'readAll';
     this.apiService
@@ -325,16 +327,19 @@ export class ApprovebindingComponent implements OnInit {
       .pipe(first())
       .subscribe((data: any) => {
         if (data.status == 1) {
-          this.datalist = data.data;
+          this.datalist = data.data || [];
           this.loading = null;
           this.rownum = 1;
-
         } else {
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
           this.loading = null;
-          this.datalist = data.data;
-          //console.log('1');
+          this.rownum = null;
+          this.datalist = Array.isArray(data.data) ? data.data : [];
         }
+      }, () => {
+        this.loading = null;
+        this.rownum = null;
+        this.datalist = [];
       });
   }
   fetchdatalist1() {
@@ -451,10 +456,11 @@ export class ApprovebindingComponent implements OnInit {
     let sum = 0;
     for (let i = 0; i < this.dataFAdd.FNEXACCMONEYC.length; i++) {
       if (this.dataFAdd.FRACCCODEC[i] != '2116010104') {
-        sum += parseFloat(this.dataFAdd.FNEXACCMONEYC[i]);
+        const val = parseFloat(String(this.dataFAdd.FNEXACCMONEYC[i] ?? '').replace(/,/g, '')) || 0;
+        sum += val;
       }
     }
-    this.dataFAdd.FNEXPENSES_AMONEY = sum;
+    this.dataFAdd.FNEXPENSES_AMONEY = sum.toFixed(2);
   }
 
   // ฟังก์ชันสำหรับการลบข้อมูล
@@ -594,14 +600,79 @@ export class ApprovebindingComponent implements OnInit {
   // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
   onTableDataChange(event: any) {
     this.page = event;
-    this.fetchdatalist();
   }
 
-
-  onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+  onTableSizeChange(sizeOrEvent: any): void {
+    const val = sizeOrEvent?.target ? sizeOrEvent.target.value : sizeOrEvent;
+    this.tableSize = Number(val) || 20;
     this.page = 1;
-    this.fetchdatalist();
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.page = 1;
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc' ? 'fa-sort-up sort-icon-active' : 'fa-sort-down sort-icon-active';
+  }
+
+  get filteredList(): any[] {
+    if (!Array.isArray(this.datalist)) {
+      return [];
+    }
+    const q = String(this.searchTerm || '').trim().toLowerCase();
+    const result = q
+      ? this.datalist.filter((item: any) =>
+          [
+            item?.FNEXPENSES_TITLE,
+            item?.PLSUBMONEYPAY_NAME,
+            item?.FNEXPENSES_OMONEY,
+            item?.FNEXPENSES_CCDATE,
+            item?.FNEXPENSES_STEP
+          ].some((v) => String(v ?? '').toLowerCase().includes(q))
+        )
+      : this.datalist;
+
+    if (!this.sortColumn) {
+      return result;
+    }
+
+    const dir = this.sortDirection === 'asc' ? 1 : -1;
+    return [...result].sort((a: any, b: any) => {
+      const av = a?.[this.sortColumn] ?? '';
+      const bv = b?.[this.sortColumn] ?? '';
+      if (this.sortColumn === 'FNEXPENSES_OMONEY') {
+        const an = Number(av) || 0;
+        const bn = Number(bv) || 0;
+        return (an - bn) * dir;
+      }
+      return String(av).localeCompare(String(bv), 'th') * dir;
+    });
+  }
+
+  get filteredTotal(): number {
+    return this.filteredList.length;
+  }
+
+  get displayStart(): number {
+    return this.filteredTotal === 0 ? 0 : (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    return Math.min(this.page * this.tableSize, this.filteredTotal);
   }
 
 

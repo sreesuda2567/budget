@@ -714,25 +714,31 @@
                     </div>
                     <div class="card-body bg-white rounded-3 p-4">
                         <div class="row g-3 align-items-center mb-3" *ngFor="let i of number;">
-                            <div class="col-md-8">
-                                <select name="SECTION_CODE" id="SECTION_CODE" class="form-select form-select-lg fs-6"
+                            <div class="col-md-7">
+                                <select name="FRACCCODE_{{i}}" id="FRACCCODE_{{i}}" class="form-select form-select-lg fs-6"
                                     [(ngModel)]="dataAdd.FRACCCODE[i]">
-                                    <option [value]=""></option>
+                                    <option value="">-- เลือกบัญชีแยกประเภท --</option>
                                     <option [value]="sec.FRACC_CODE" *ngFor="let sec of dataAcc">{{sec.FRACC_TNAME}} -->
                                         {{sec.FRACC_CODE}}</option>
                                 </select>
                             </div>
                             <div class="col-md-2">
-                                <input type="number" class="form-control form-control-lg fs-6 text-end"
+                                <input type="number" name="FRACCMONEY_{{i}}" class="form-control form-control-lg fs-6 text-end"
                                     placeholder="จำนวนเงิน" [(ngModel)]="dataAdd.FRACCMONEY[i]" (ngModelChange)="onAmountChange(i)">
                             </div>
                             <div class="col-md-2">
-                                <input type="number" class="form-control form-control-lg fs-6 text-end"
+                                <input type="number" name="FRACCMONEYP_{{i}}" class="form-control form-control-lg fs-6 text-end"
                                     placeholder="ที่จ่ายเกิน" [(ngModel)]="dataAdd.FRACCMONEYP[i]">
+                            </div>
+                            <div class="col-md-1">
+                                <button type="button" class="btn btn-outline-danger btn-lg w-100" title="ลบบัญชีแยกประเภทแถวนี้"
+                                    (click)="clearAccRow(i)">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
                             </div>
                         </div>
                         <div class="row g-3 align-items-center mb-3">
-                            <div class="col-md-8 text-end">
+                            <div class="col-md-7 text-end">
                                 <span class="fw-bold text-secondary">รวม</span>
                             </div>
                             <div class="col-md-2">
@@ -743,6 +749,7 @@
                                 <input type="text" class="form-control form-control-lg fs-6 text-end fw-bold bg-light"
                                     readonly [value]="totalMoneyP | number : '1.2-2'" placeholder="0.00">
                             </div>
+                            <div class="col-md-1"></div>
                         </div>
                         <div class="col-md-12">
                             <label class="form-label fw-bold text-secondary mb-2"><i

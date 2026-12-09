@@ -1,171 +1,296 @@
 <div class="shadow alert border bg-white mx-4 mt-4" role="alert">
-  <div class="row mb-3">
-    <div class="col-md-10">
-      <h5 class="fw-bold"><i class="fa-solid fa-hand-holding-dollar me-2 text-primary"></i>ขอใช้งบกลาง</h5>
+  <div class="row mb-3 align-items-center">
+    <div class="col-md-8">
+      <h5 class="fw-bold mb-0"><i class="fa-solid fa-hand-holding-dollar me-2 text-primary"></i>ขอใช้งบกลาง</h5>
     </div>
-    <div class="col-md-2" align="right">
-      <a class="btn btn-primary text-white rounded-pill px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalEditlist"
-        (click)="showinput()" (click)="setshowbti()">
-        <i class="fa fa-plus-circle"></i> เพิ่มข้อมูล</a>
+    <div class="col-md-4 text-md-end mt-2 mt-md-0">
+      <a class="btn btn-primary text-white rounded-pill px-4 shadow-sm" data-bs-toggle="modal"
+        data-bs-target="#modalEditlist" (click)="showinput()" (click)="setshowbti()">
+        <i class="fa fa-plus-circle me-1"></i> เพิ่มข้อมูล</a>
     </div>
   </div>
-  
-  <div>
-    <div class="row">
-      <div class="col">
-        <!-- BASIC TABLE -->
-        <div class="panel">
-          <div class="panel-heading">
-            <div class="row">
-              <div class="col-md-9 text-secondary" style="font-size: 10pt"> คณะ /หน่วยงาน: </div>
-              <div class="col-md-3 text-secondary" style="font-size: 10pt">ปีงบประมาณ: </div>
-            </div>
-            <div class="row">
-              <div class="col-md-9">
-                <select name="f_code" id="f_code" class="form-select" [(ngModel)]="dataAdd.FACULTY_CODE"
-                  (change)="fetchdatalist()">
-                  <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}</option>
-                </select>
-              </div>
-              <div class="col-md-3">
-                <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PLYEARBUDGET_CODE">
-                  <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">{{year.PLYEARBUDGET_CODE}}
-                  </option>
-                </select>
-                <input type="hidden" class="form-control" name="c_citizen" id="c_citizen" [(ngModel)]="dataAdd.citizen">
-                <input type="hidden" class="form-control" name="c_citizen" id="c_citizen"
-                  [(ngModel)]="dataAdd.PRIVILEGE_RSTATUS">
-              </div>
-            </div>
-            <div class="row justify-content-center center-screen" *ngIf="loading">
-              <div class="spinner-border " role="status" id="loading"></div>
-            </div>
-            <br>
-            <div class="shadow alert alert-info" role="alert">
-              <div class="row">
-                <div class="col-md-1" align="right">แสดงข้อมูล</div>
-                <div align="right" class="col-md-1">
-                  <select (change)="onTableSizeChange($event)" class="form-select">
-                    <option *ngFor="let size of tableSizes" [ngValue]="size">
-                      {{ size }}
-                    </option>
-                  </select>
-                </div>
-                <div class="col-md-7"></div>
-                <div class="col-md-3">
-                  <input type="text" class="form-control" placeholder="ค้นหาข้อมูล" [(ngModel)]="searchTerm">
-                </div>
-              </div>
-            </div>
 
-            <table width="100%" id="example" class="shadow-lg table table-bordered  table-striped table-hover btn-font3">
-              <thead>
-                <tr class="bg-primary text-white">
-                  <th><div align="center">ที่</div></th>
-                  <th><div align="center">ชื่อเรื่อง</div></th>
-                  <th><div align="center">หมวดรายจ่ายย่อย</div></th>
-                  <th><div align="center">ขอเบิก</div></th>
-                  <th><div align="center">อนุมัติ</div></th>
-                  <th><div align="center">วันที่อนุมัติ</div></th>
-                  <th><div align="center">จัดการข้อมูล</div></th>
-                </tr>
-              </thead>
-              <tbody>
+  <div class="middle-filter-card mb-3">
+    <div class="row g-3">
+      <div class="col-md-9">
+        <label for="f_code" class="form-label small fw-semibold text-secondary mb-1">
+          <i class="fa-solid fa-building-columns me-1 text-primary"></i>คณะ / หน่วยงาน
+        </label>
+        <select name="f_code" id="f_code" class="form-select" [(ngModel)]="dataAdd.FACULTY_CODE"
+          (change)="fetchdatalist()">
+          <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="y_code" class="form-label small fw-semibold text-secondary mb-1">
+          <i class="fa-regular fa-calendar me-1 text-primary"></i>ปีงบประมาณ
+        </label>
+        <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PLYEARBUDGET_CODE"
+          (change)="fetchdatalist()">
+          <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">{{year.PLYEARBUDGET_CODE}}
+          </option>
+        </select>
+        <input type="hidden" class="form-control" name="c_citizen" id="c_citizen" [(ngModel)]="dataAdd.citizen">
+        <input type="hidden" class="form-control" name="c_status" id="c_status"
+          [(ngModel)]="dataAdd.PRIVILEGE_RSTATUS">
+      </div>
+    </div>
+  </div>
 
-                <tr *ngFor="let p of datalist|filter:searchTerm|paginate : {
+  <div class="middle-toolbar">
+    <div class="middle-toolbar-left">
+      <span class="toolbar-label"><i class="fa-solid fa-list-ol me-1 text-secondary"></i>แสดง:</span>
+      <select class="form-select toolbar-size-select" [(ngModel)]="tableSize" (ngModelChange)="onTableSizeChange($event)">
+        <option *ngFor="let size of tableSizes" [ngValue]="size">
+          {{ size }}
+        </option>
+      </select>
+      <span class="toolbar-label">รายการต่อหน้า</span>
+      <span class="toolbar-range-badge">
+        แสดง {{ displayStart }}–{{ displayEnd }} จาก {{ filteredTotal | number }} รายการ
+      </span>
+    </div>
+    <div class="middle-toolbar-search">
+      <i class="fa-solid fa-magnifying-glass search-icon"></i>
+      <input class="form-control toolbar-search-input" type="text" placeholder="ค้นหาข้อมูล..."
+        id="middle-search-input" [(ngModel)]="searchTerm" (ngModelChange)="page = 1">
+      <button *ngIf="searchTerm" type="button" class="search-clear-btn" (click)="searchTerm = ''; page = 1"
+        title="ล้างคำค้นหา">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="row justify-content-center center-screen" *ngIf="loading">
+    <div class="spinner-border" role="status" id="loading"></div>
+  </div>
+
+  <div class="table-responsive-lg middle-table-wrap">
+    <table width="100%" id="example" class="table align-middle mb-0 btn-font3 middle-table tableFixHead">
+      <thead>
+        <tr>
+          <th class="text-center" width="6%">#</th>
+          <th class="sortable" width="28%" (click)="sortBy('PLMIDDLEBUDGET_NAME')">
+            <i class="fa-solid fa-file-lines me-1"></i>ชื่อเรื่อง
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('PLMIDDLEBUDGET_NAME')"></i>
+          </th>
+          <th class="sortable" width="24%" (click)="sortBy('PLSUBMONEYPAY_NAME')">
+            <i class="fa-solid fa-tags me-1"></i>หมวดรายจ่ายย่อย
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('PLSUBMONEYPAY_NAME')"></i>
+          </th>
+          <th class="sortable text-end" width="11%" (click)="sortBy('PLMIDDLEBUDGET_MONEY')">
+            <i class="fa-solid fa-hand-holding-dollar me-1"></i>ขอเบิก
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('PLMIDDLEBUDGET_MONEY')"></i>
+          </th>
+          <th class="sortable text-end" width="11%" (click)="sortBy('PLMIDDLEBUDGET_AMONEY')">
+            <i class="fa-solid fa-circle-check me-1"></i>อนุมัติ
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('PLMIDDLEBUDGET_AMONEY')"></i>
+          </th>
+          <th class="sortable text-center" width="11%" (click)="sortBy('PLMIDDLEBUDGET_ADATE1')">
+            <i class="fa-regular fa-calendar me-1"></i>วันที่อนุมัติ
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('PLMIDDLEBUDGET_ADATE1')"></i>
+          </th>
+          <th class="text-center" width="9%">
+            <i class="fa-solid fa-sliders me-1"></i>จัดการข้อมูล
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of filteredList | paginate : {
+            id: 'middlePager',
             itemsPerPage: tableSize,
-            currentPage: page,
-            totalItems: count
+            currentPage: page
             } ; let i = index">
-                  <td width="5%" align="center">{{(page*tableSize)-tableSize+i+1}}</td>
-                  <td>{{p.PLMIDDLEBUDGET_NAME}}</td>
-                  <td>{{p.PLSUBMONEYPAY_NAME}}</td>
-                  <td align="right">{{p.PLMIDDLEBUDGET_MONEY| number : '1.2-2'}}</td>
-                  <td align="right">{{p.PLMIDDLEBUDGET_AMONEY| number : '1.2-2'}}</td>
-                  <td>{{p.PLMIDDLEBUDGET_ADATE1}}</td>
-                  <td width="8%">
-                    <a *ngIf="p.PLMIDDLEBUDGET_MONEY==0 || this.dataAdd.PRIVILEGE_RSTATUS=='A'" role="button"
-                      title="ลบข้อมูล" class="btn btn-danger text-white" (click)="deleteData(p.PLMIDDLEBUDGET_CODE)"><i
-                        class="fa fa-trash"></i> </a>&nbsp;
-                    <a *ngIf="p.PLMIDDLEBUDGET_MONEY==0 || this.dataAdd.PRIVILEGE_RSTATUS=='A'" role="button"
-                      title="แก้ไข" data-bs-toggle="modal" data-bs-target="#modalEditlist"
-                      class="btn btn-warning text-white" (click)="editdata(p.PLMIDDLEBUDGET_CODE)"><i
-                        class="fa fa-edit"></i></a>&nbsp;
-                  </td>
+          <td class="text-center">
+            <span class="row-index-badge">{{(page*tableSize)-tableSize+i+1}}</span>
+          </td>
+          <td>
+            <div class="middle-title">{{p.PLMIDDLEBUDGET_NAME || '—'}}</div>
+          </td>
+          <td>
+            <span class="category-pill" *ngIf="p.PLSUBMONEYPAY_NAME; else emptyCell">
+              {{p.PLSUBMONEYPAY_NAME}}
+            </span>
+          </td>
+          <td class="text-end money-cell" [ngClass]="(+p.PLMIDDLEBUDGET_MONEY) > 0 ? 'money-req' : 'money-zero'">
+            {{p.PLMIDDLEBUDGET_MONEY | number : '1.2-2'}}
+          </td>
+          <td class="text-end money-cell" [ngClass]="(+p.PLMIDDLEBUDGET_AMONEY) > 0 ? 'money-approve' : 'money-zero'">
+            {{p.PLMIDDLEBUDGET_AMONEY | number : '1.2-2'}}
+          </td>
+          <td class="text-center text-nowrap">
+            <span class="date-cell" *ngIf="p.PLMIDDLEBUDGET_ADATE1; else emptyCell">{{p.PLMIDDLEBUDGET_ADATE1}}</span>
+          </td>
+          <td class="text-center">
+            <div class="action-btn-group">
+              <a *ngIf="p.PLMIDDLEBUDGET_MONEY==0 || dataAdd.PRIVILEGE_RSTATUS=='A'" role="button"
+                class="act-btn act-edit" title="แก้ไขข้อมูล" data-bs-toggle="modal" data-bs-target="#modalEditlist"
+                (click)="editdata(p.PLMIDDLEBUDGET_CODE)">
+                <i class="fa fa-edit"></i>
+              </a>
+              <a *ngIf="p.PLMIDDLEBUDGET_MONEY==0 || dataAdd.PRIVILEGE_RSTATUS=='A'" role="button"
+                class="act-btn act-delete" title="ลบข้อมูล" (click)="deleteData(p.PLMIDDLEBUDGET_CODE)">
+                <i class="fa fa-trash"></i>
+              </a>
+            </div>
+          </td>
+        </tr>
 
-                </tr>
+        <tr *ngIf="!loading && filteredTotal === 0" class="middle-empty-row">
+          <td colspan="7">
+            <i class="fa-regular fa-folder-open fa-lg me-2"></i>ไม่พบรายการขอใช้งบกลาง
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #emptyCell><span class="cell-empty">—</span></ng-template>
+  </div>
 
-                <tr *ngIf="!rownum">
-                  <td colspan="7">ไม่มีข้อมูล{{rownum}}</td>
-                </tr>
-              </tbody>
-            </table>
-            <div class="d-flex justify-content-left">
-              <pagination-controls previousLabel="Prev" nextLabel="Next" (pageChange)="onTableDataChange($event)">
-              </pagination-controls>
+  <pagination-template #p="paginationApi" id="middlePager" [maxSize]="7"
+    (pageChange)="onTableDataChange($event)" (pageBoundsCorrection)="onTableDataChange($event)">
+    <div class="middle-pagination-bar mt-3" *ngIf="p.getTotalItems() > 0">
+      <div class="middle-pagination">
+        <button type="button" class="pg-btn" title="หน้าแรก" [disabled]="p.isFirstPage()"
+          (click)="p.setCurrent(1)">
+          <i class="fa-solid fa-angles-left"></i>
+        </button>
+        <button type="button" class="pg-btn pg-nav" [disabled]="p.isFirstPage()" (click)="p.previous()">
+          <i class="fa-solid fa-chevron-left me-1"></i>ก่อนหน้า
+        </button>
+        <ng-container *ngFor="let pageItem of p.pages">
+          <span *ngIf="pageItem.label === '...'" class="pg-ellipsis">...</span>
+          <button *ngIf="pageItem.label !== '...'" type="button" class="pg-btn"
+            [class.active]="p.getCurrent() === pageItem.value" (click)="p.setCurrent(pageItem.value)">
+            {{ pageItem.label }}
+          </button>
+        </ng-container>
+        <button type="button" class="pg-btn pg-nav" [disabled]="p.isLastPage()" (click)="p.next()">
+          ถัดไป<i class="fa-solid fa-chevron-right ms-1"></i>
+        </button>
+        <button type="button" class="pg-btn" title="หน้าสุดท้าย" [disabled]="p.isLastPage()"
+          (click)="p.setCurrent(p.getLastPage())">
+          <i class="fa-solid fa-angles-right"></i>
+        </button>
+      </div>
+    </div>
+  </pagination-template>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" data-bs-focus="false" id="modalEditlist" data-bs-backdrop="static" data-bs-keyboard="false"
+  aria-hidden="true" aria-labelledby="exampleModalToggleLabel" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content middle-modal-content">
+      <div class="modal-header middle-modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <div class="modal-header-icon">
+            <i class="fa-solid fa-hand-holding-dollar"></i>
+          </div>
+          <div>
+            <h5 class="modal-title text-white fw-bold mb-0" id="exampleModalToggleLabel">รายละเอียดการขอใช้งบกลาง</h5>
+            <div class="modal-subtitle">
+              {{ rowpbu ? 'แก้ไขรายละเอียดรายการขอใช้งบกลาง' : 'เพิ่มรายการขอใช้งบกลางใหม่' }}
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body middle-modal-body">
+        <input name="PLMIDDLEBUDGET_CODE" type="hidden" id="PLMIDDLEBUDGET_CODE"
+          [(ngModel)]="dataAdd.PLMIDDLEBUDGET_CODE" />
+
+        <div class="form-section-card mb-3">
+          <div class="form-section-title">
+            <i class="fa-solid fa-coins me-2 text-primary"></i>งบประมาณและจำนวนเงิน
+          </div>
+          <div class="row g-3">
+            <div class="col-md-12">
+              <label for="PLTRBUDGET_CODE" class="form-label small fw-semibold text-secondary mb-1">
+                หมวดรายจ่ายย่อย <span class="text-danger">*</span>
+              </label>
+              <select name="PLTRBUDGET_CODE" id="PLTRBUDGET_CODE" class="form-select middle-form-select"
+                [(ngModel)]="dataAdd.PLTRBUDGET_CODE">
+                <option value="">-- กรุณาเลือกหมวดรายจ่ายย่อย --</option>
+                <option [value]="mid.PLTRBUDGET_CODE" *ngFor="let mid of dataMiddle">
+                  {{mid.PLSUBMONEYPAY_NAME}} (จัดสรร: {{mid.PLTRBUDGET_MONEY | number : '1.2-2'}} บาท)
+                </option>
+              </select>
+            </div>
+
+            <div class="col-md-12" *ngIf="selectedMiddleItem">
+              <div class="middle-alloc-banner">
+                <span><i class="fa-solid fa-wallet me-2"></i>งบประมาณที่จัดสรรในหมวดที่เลือก</span>
+                <strong>{{ selectedMiddleItem.PLTRBUDGET_MONEY | number : '1.2-2' }} บาท</strong>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="PLMIDDLEBUDGET_BOOK" class="form-label small fw-semibold text-secondary mb-1">
+                เลขที่หนังสือ <span class="text-danger">*</span>
+              </label>
+              <div class="input-group middle-input-group">
+                <span class="input-group-text"><i class="fa-solid fa-hashtag text-secondary"></i></span>
+                <input name="PLMIDDLEBUDGET_BOOK" id="PLMIDDLEBUDGET_BOOK" type="text"
+                  class="form-control middle-form-control" placeholder="ระบุเลขที่หนังสือ"
+                  [(ngModel)]="dataAdd.PLMIDDLEBUDGET_BOOK">
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="PLMIDDLEBUDGET_MONEY" class="form-label small fw-semibold text-secondary mb-1">
+                จำนวนเงินขอใช้ <span class="text-danger">*</span>
+              </label>
+              <div class="input-group middle-input-group">
+                <span class="input-group-text"><i class="fa-solid fa-baht-sign text-primary"></i></span>
+                <input name="PLMIDDLEBUDGET_MONEY" id="PLMIDDLEBUDGET_MONEY" type="text"
+                  class="form-control middle-form-control middle-money-input" (keypress)="CheckNum($event)"
+                  placeholder="0.00" [(ngModel)]="dataAdd.PLMIDDLEBUDGET_MONEY">
+                <span class="input-group-text fw-semibold text-secondary">บาท</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section-card">
+          <div class="form-section-title">
+            <i class="fa-solid fa-file-lines me-2 text-info"></i>รายละเอียดเรื่อง
+          </div>
+          <div class="row g-3">
+            <div class="col-md-12">
+              <label for="PLMIDDLEBUDGET_NAME" class="form-label small fw-semibold text-secondary mb-1">
+                ชื่อเรื่อง <span class="text-danger">*</span>
+              </label>
+              <input name="PLMIDDLEBUDGET_NAME" id="PLMIDDLEBUDGET_NAME" type="text"
+                class="form-control middle-form-control" placeholder="ระบุชื่อเรื่องที่ขอใช้งบกลาง"
+                [(ngModel)]="dataAdd.PLMIDDLEBUDGET_NAME">
+            </div>
+            <div class="col-md-12">
+              <label for="PLMIDDLEBUDGET_NOTE" class="form-label small fw-semibold text-secondary mb-1">
+                หมายเหตุ
+              </label>
+              <textarea name="PLMIDDLEBUDGET_NOTE" id="PLMIDDLEBUDGET_NOTE" rows="2"
+                class="form-control middle-form-control" placeholder="ระบุหมายเหตุเพิ่มเติม (ถ้ามี)..."
+                [(ngModel)]="dataAdd.PLMIDDLEBUDGET_NOTE"></textarea>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </div>
-</div>
-<!-- Modal -->
-
-<div class="modal fade" data-bs-focus="false" id="modalEditlist"  data-bs-backdrop="static" data-bs-keyboard="false" aria-hidden="true" aria-labelledby="exampleModalToggleLabel" tabindex="-1">
-  <div class="modal-dialog modal-xl">
-    <div class="modal-content">
-      <div class="modal-header bg-primary">
-        <h5 class="modal-title text-white" id="exampleModalToggleLabel">รายละเอียดการขอใช้งบกลาง</h5>
-        <button type="button" class="btn-close bg-white" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <div class="row">
-          <div class="col-md-12">
-            <label class="text-secondary" style="font-size: 10pt"> หมวดรายจ่ายย่อย </label>
-            <input name="PLMIDDLEBUDGET_CODE" type="hidden" id="PLMIDDLEBUDGET_CODE"
-              [(ngModel)]="dataAdd.PLMIDDLEBUDGET_CODE" />
-            <select name="PLMIDDLEBUDGET_CODE" id="PLMIDDLEBUDGET_CODE" class="form-select"
-              [(ngModel)]="dataAdd.PLTRBUDGET_CODE">
-              <option [value]="mid.PLTRBUDGET_CODE" *ngFor="let mid of dataMiddle">
-                {{mid.PLSUBMONEYPAY_NAME}} จัดสรร: {{mid.PLTRBUDGET_MONEY| number : '1.2-2'}}</option>
-            </select>
-          </div>
+      <div class="modal-footer middle-modal-footer justify-content-between">
+        <span class="text-muted small"><span class="text-danger">*</span> จำเป็นต้องกรอก</span>
+        <div class="d-flex align-items-center gap-2">
+          <button id="ModalClose" type="button" class="btn btn-light border rounded-pill px-4 fw-semibold"
+            data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark me-1"></i>ปิด
+          </button>
+          <button *ngIf="rowpbi" type="button" class="btn btn-primary btn-save-gradient rounded-pill px-4 fw-semibold"
+            (click)="insertdata()">
+            <i class="fa-solid fa-save me-1"></i>บันทึกข้อมูล
+          </button>
+          <button *ngIf="rowpbu" type="button" class="btn btn-primary btn-save-gradient rounded-pill px-4 fw-semibold"
+            (click)="updatedata()">
+            <i class="fa-solid fa-save me-1"></i>แก้ไขข้อมูล
+          </button>
         </div>
-        <div class="row">
-          <div class="col-md-12">
-            <label class="text-secondary" style="font-size: 10pt"> เลขที่หนังสือ </label>
-            <input name="PLMIDDLEBUDGET_BOOK" id="PLMIDDLEBUDGET_BOOK" type="text" class="form-control"
-              placeholder="เลขที่หนังสือ " [(ngModel)]="dataAdd.PLMIDDLEBUDGET_BOOK">
-          </div>
-        </div>
-        <div class="row">
-          <div class="col-md-12">
-            <label class="text-secondary" style="font-size: 10pt"> ชื่อเรื่อง </label>
-            <input name="PLMIDDLEBUDGET_NAME" id="PLMIDDLEBUDGET_NAME" type="text" class="form-control"
-              placeholder="ชื่อเรื่อง " [(ngModel)]="dataAdd.PLMIDDLEBUDGET_NAME">
-          </div>
-        </div>
-        <div class="row">
-          <div class="col-md-12">
-            <label class="text-secondary" style="font-size: 10pt"> จำนวนเงินขอใช้ </label>
-            <input name="PLMIDDLEBUDGET_MONEY" id="PLMIDDLEBUDGET_MONEY" type="text" class="form-control"
-              (keypress)="CheckNum($event)" placeholder="จำนวนเงินขอใช้ " [(ngModel)]="dataAdd.PLMIDDLEBUDGET_MONEY">
-          </div>
-        </div>
-        <div class="row">
-          <div class="col-md-12">
-            <label class="text-secondary" style="font-size: 10pt"> หมายเหตุ </label>
-            <input name="PLMIDDLEBUDGET_NOTE" id="PLMIDDLEBUDGET_NOTE" type="text" class="form-control"
-              placeholder="หมายเหตุ " [(ngModel)]="dataAdd.PLMIDDLEBUDGET_NOTE">
-          </div>
-        </div>
-
-      </div>
-      <div class="modal-footer">
-        <button id="ModalClose" type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
-        <button *ngIf="rowpbi" type="button" class="btn btn-primary" (click)="insertdata()">บันทึกข้อมูล</button>
-        <button *ngIf="rowpbu" type="button" class="btn btn-primary" (click)="updatedata()">แก้ไขข้อมูล</button>
       </div>
     </div>
   </div>

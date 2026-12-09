@@ -60,7 +60,12 @@ export class FpaymentdateComponent implements OnInit, AfterViewInit, AfterViewCh
   }
   clickshow: any;
   datalistdetailmoney: any;
-  searchTerm: any;
+  searchTerm: any = '';
+  appSortColumn = '';
+  appSortDirection: 'asc' | 'desc' = 'asc';
+  paySortColumn = '';
+  paySortDirection: 'asc' | 'desc' = 'asc';
+  private searchTimer: any = null;
   show: any;
   dataFac: any;
   dataCrpart: any;
@@ -265,6 +270,7 @@ export class FpaymentdateComponent implements OnInit, AfterViewInit, AfterViewCh
     this.Mamoney = 0;
     this.Mcmoney = 0;
     this.Mrmoney = 0;
+    this.loading = true;
     this.loadingdetail = true;
     this.datalist = null;
     this.rownum = null;
@@ -278,15 +284,15 @@ export class FpaymentdateComponent implements OnInit, AfterViewInit, AfterViewCh
       .pipe(first())
       .subscribe((data: any) => {
         if (data.status == '1') {
-          this.datalist = data.data;
+          this.datalist = data.data || [];
           this.dataAdd.CAMPUS_NAME = data.CAMPUS_NAME;
           this.dataAdd.PLINCOME_NAME = data.PLINCOME_NAME;
 
+          this.loading = null;
           this.loadingdetail = null;
           this.rownum1 = 1;
-         // this.fetchdataSubplmoneypay();
-          //this.showdata();  
           for (let i = 0; i < this.datalist.length; i++) {
+            this.datalist[i]._origIdx = i;
             this.dataAdd.FNEXACC_CODE[i] = this.datalist[i].FNEXACC_CODE;
             this.dataAdd.FNEXACC_DETAIL[i] = 'เลข 3 ดี:' + this.datalist[i].FNEXPENSES_STEP + ' ' + this.datalist[i].FACULTY_TNAME;
             this.dataAdd.USERNAME_CISCO[i] = this.datalist[i].USERNAME_CISCO;
@@ -295,15 +301,20 @@ export class FpaymentdateComponent implements OnInit, AfterViewInit, AfterViewCh
           }
         } else {
           this.rownum1 = null;
+          this.loading = null;
           this.loadingdetail = null;
-          this.datalist = data.data;
+          this.datalist = Array.isArray(data.data) ? data.data : [];
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
           this.dataAdd.FNEXPENSES_STEP = null;
         }
+      }, () => {
+        this.rownum1 = null;
+        this.loading = null;
+        this.loadingdetail = null;
+        this.datalist = [];
       });
   }
   fetchdatalistapp() {
-    // console.log(1);
     this.loading = true;
     this.dataAdd.check = [];
     this.dataAdd.FNEXACC_CODE = [];
@@ -315,13 +326,11 @@ export class FpaymentdateComponent implements OnInit, AfterViewInit, AfterViewCh
     } else {
       this.dataAdd.DATENOWS1 = '';
       this.dataAdd.DATENOWT2 = '';
-      //console.log(this.dataAdd.DATENOWS);  
     }
     this.Momoney = 0;
     this.Mamoney = 0;
     this.Mcmoney = 0;
     this.Mrmoney = 0;
-    this.loading = true;
     this.datalistapp = null;
     this.rownum = null;
     this.rownum1 = null;
@@ -331,18 +340,19 @@ export class FpaymentdateComponent implements OnInit, AfterViewInit, AfterViewCh
       .pipe(first())
       .subscribe((data: any) => {
         if (data.status == '1') {
-          this.datalistapp = data.data;
-          // this.dataAdd.CAMPUS_NAME=data.CAMPUS_NAME;
-          // this.dataAdd.PLINCOME_NAME=data.PLINCOME_NAME;
-
+          this.datalistapp = data.data || [];
           this.loading = null;
           this.rownum = 1;
         } else {
           this.rownum = null;
           this.loading = null;
-          this.datalistapp = data.data;
+          this.datalistapp = Array.isArray(data.data) ? data.data : [];
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
+      }, () => {
+        this.rownum = null;
+        this.loading = null;
+        this.datalistapp = [];
       });
   }
   numberWithCommas(x: any) {
@@ -545,9 +555,139 @@ export class FpaymentdateComponent implements OnInit, AfterViewInit, AfterViewCh
   }
 
   ngOnDestroy(): void {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+    }
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
     }
+  }
+
+  onPaySearchChange(): void {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+    }
+    this.searchTimer = setTimeout(() => {
+      this.fetchdatalist();
+    }, 300);
+  }
+
+  clearPaySearch(): void {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+    }
+    this.dataAdd.FNEXPENSES_STEP = '';
+    this.fetchdatalist();
+  }
+
+  clearAppSearch(): void {
+    this.searchTerm = '';
+  }
+
+  sortByApp(column: string): void {
+    if (this.appSortColumn === column) {
+      this.appSortDirection = this.appSortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.appSortColumn = column;
+      this.appSortDirection = 'asc';
+    }
+  }
+
+  getAppSortIcon(column: string): string {
+    if (this.appSortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.appSortDirection === 'asc' ? 'fa-sort-up sort-icon-active' : 'fa-sort-down sort-icon-active';
+  }
+
+  sortByPay(column: string): void {
+    if (this.paySortColumn === column) {
+      this.paySortDirection = this.paySortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.paySortColumn = column;
+      this.paySortDirection = 'asc';
+    }
+  }
+
+  getPaySortIcon(column: string): string {
+    if (this.paySortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.paySortDirection === 'asc' ? 'fa-sort-up sort-icon-active' : 'fa-sort-down sort-icon-active';
+  }
+
+  get filteredAppList(): any[] {
+    if (!Array.isArray(this.datalistapp)) {
+      return [];
+    }
+    const q = String(this.searchTerm || '').trim().toLowerCase();
+    const result = q
+      ? this.datalistapp.filter((item: any) =>
+          [
+            item?.FACULTY_TNAME,
+            item?.FNEXPENSES_TITLE,
+            item?.PLINCOME_NAME,
+            item?.CRPART_TNAME,
+            item?.PLMONEYPAY_NAME,
+            item?.PLSUBMONEYPAY_NAME,
+            item?.PLGPRODUCT_SHORTNAME,
+            item?.FRACC_CODE,
+            item?.FRACC_TNAME,
+            item?.FNEXPENSES_STEP,
+            item?.FNEXPENSES_MDATE1,
+            item?.FNEXACC_DEKA,
+            item?.FNEXACC_TYPE,
+            item?.FNEXACC_NUMBER,
+            item?.FNEXACCPAYDATE_DATEPD1,
+            item?.FNEXACCPAYDATE_TYPE,
+            item?.FNEXACCPAYDATE_NUMBER,
+            item?.FNEXACCPAYDATE_MONEY,
+            item?.FNEXACCPAYDATE_NOTE
+          ].some((v) => String(v ?? '').toLowerCase().includes(q))
+        )
+      : this.datalistapp;
+
+    if (!this.appSortColumn) {
+      return result;
+    }
+    const dir = this.appSortDirection === 'asc' ? 1 : -1;
+    return [...result].sort((a: any, b: any) => {
+      const av = a?.[this.appSortColumn] ?? '';
+      const bv = b?.[this.appSortColumn] ?? '';
+      if (this.appSortColumn === 'FNEXACCPAYDATE_MONEY') {
+        const an = Number(String(av).replace(/,/g, '')) || 0;
+        const bn = Number(String(bv).replace(/,/g, '')) || 0;
+        return (an - bn) * dir;
+      }
+      return String(av).localeCompare(String(bv), 'th') * dir;
+    });
+  }
+
+  get sortedPayList(): any[] {
+    if (!Array.isArray(this.datalist)) {
+      return [];
+    }
+    if (!this.paySortColumn) {
+      return this.datalist;
+    }
+    const dir = this.paySortDirection === 'asc' ? 1 : -1;
+    return [...this.datalist].sort((a: any, b: any) => {
+      const av = a?.[this.paySortColumn] ?? '';
+      const bv = b?.[this.paySortColumn] ?? '';
+      if (this.paySortColumn === 'FNEXPENSES_RMONEY') {
+        const an = Number(String(av).replace(/,/g, '')) || 0;
+        const bn = Number(String(bv).replace(/,/g, '')) || 0;
+        return (an - bn) * dir;
+      }
+      return String(av).localeCompare(String(bv), 'th') * dir;
+    });
+  }
+
+  get selectedCount(): number {
+    if (!Array.isArray(this.dataAdd.check)) {
+      return 0;
+    }
+    return this.dataAdd.check.filter(Boolean).length;
   }
 
   @HostListener('window:resize')

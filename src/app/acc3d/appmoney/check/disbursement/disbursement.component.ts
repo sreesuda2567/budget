@@ -388,6 +388,19 @@ export class DisbursementComponent implements OnInit {
     this.dataAdd.CAMPUS_CODE = '';
     this.dataAdd.FRACCCODE = [];
     this.dataAdd.FRACCMONEY = [];
+    for (let i = 0; i < this.number.length; i++) {
+      this.dataAdd.FRACCCODE[i] = '';
+      this.dataAdd.FRACCMONEY[i] = '';
+    }
+  }
+
+  clearAccRow(index: number) {
+    if (this.dataAdd && this.dataAdd.FRACCCODE) {
+      this.dataAdd.FRACCCODE[index] = '';
+    }
+    if (this.dataAdd && this.dataAdd.FRACCMONEY) {
+      this.dataAdd.FRACCMONEY[index] = '';
+    }
   }
   // ฟังก์ขันสำหรับการนำข้อมูลมาแสดงเพื่อแก้ไข
   editdata(code: any, link: any, money: any, name: any, date: any, fname: any, linkclear: any = null, linkreport: any = null) {
@@ -443,9 +456,13 @@ export class DisbursementComponent implements OnInit {
         this.dataAdd.CITIZEN_IDP3 = data.data[0].CITIZEN_IDP3;
         this.dataAdd.CITIZEN_IDP4 = data.data[0].CITIZEN_IDP4;
         this.dataAdd.FNANNALSMAP_CODE = data.data[0].FNANNALSMAP_CODE;
-        for (let i = 0; i < data.data2.length; i++) {
-          this.dataAdd.FRACCCODE[i] = data.data2[i].FRACC_CODE;
-          this.dataAdd.FRACCMONEY[i] = parseFloat(data.data2[i].FNANNALSMAPACC_MONEY).toFixed(2);
+        if (data && data.data2 && data.data2.length) {
+          for (let i = 0; i < data.data2.length; i++) {
+            const rawCode = data.data2[i].FRACC_CODE;
+            this.dataAdd.FRACCCODE[i] = typeof rawCode === 'string' ? rawCode.trim() : rawCode;
+            const m = parseFloat(data.data2[i].FNANNALSMAPACC_MONEY);
+            this.dataAdd.FRACCMONEY[i] = isNaN(m) ? '' : m.toFixed(2);
+          }
         }
       });
   }

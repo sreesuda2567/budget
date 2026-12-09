@@ -3,7 +3,7 @@ import { ApiPdoService } from '../../../../_services/api-pui.service';
 import { TokenStorageService } from '../../../../_services/token-storage.service';
 import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
 import { PDFDocument } from 'pdf-lib';
-import * as qrEnc from 'pdfmake/src/qrEnc';
+import { resolveAllocationWatermark, stampReportPages } from '../../../../_helpers/pdf-stamp.util';
 import { first, map, startWith } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 import { Router, ActivatedRoute, ParamMap } from '@angular/router';
@@ -1686,88 +1686,14 @@ export class RqtassetComponent implements OnInit, OnDestroy {
     }
   }
 
-  private generateQrPngBytes(qrText: string): Uint8Array {
-    const measureFn = (qrEnc as any).measure || (qrEnc as any).default?.measure;
-    if (typeof measureFn !== 'function') {
-      throw new Error('QR encoder measure function not available');
-    }
-    const node = measureFn({
-      qr: qrText,
-      eccLevel: 'M',
-      fit: 360
-    });
-    const qrSize = node._width || 360;
-    const rects = node._canvas || [];
-
-    const pad = 20;
-    const captionHeight = 38;
-    const canvasWidth = qrSize + pad * 2;
-    const canvasHeight = qrSize + pad * 2 + captionHeight;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = canvasWidth;
-    canvas.height = canvasHeight;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      throw new Error('Cannot initialize 2D canvas context');
-    }
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, canvasWidth - 2, canvasHeight - 2);
-
-    ctx.fillStyle = '#000000';
-    for (const r of rects) {
-      if (r.type === 'rect' && r.color !== '#fff' && r.color !== '#ffffff') {
-        ctx.fillRect(pad + r.x, pad + r.y, r.w, r.h);
-      }
-    }
-
-    ctx.fillStyle = '#1e293b';
-    ctx.font = 'bold 24px "Sarabun", "TH Sarabun New", Tahoma, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('สแกนดูรายงาน', canvasWidth / 2, pad + qrSize + captionHeight / 2 + 2);
-
-    const dataUrl = canvas.toDataURL('image/png');
-    const base64 = dataUrl.split(',')[1];
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    return bytes;
-  }
-
-  private async stampQrOnPages(pdfDoc: PDFDocument, pages: any[], qrUrl: string): Promise<void> {
-    if (!pages || pages.length === 0 || !qrUrl) {
-      return;
-    }
-    const qrPngBytes = this.generateQrPngBytes(qrUrl);
-    const qrImage = await pdfDoc.embedPng(qrPngBytes);
-    const targetWidth = 52;
-    const targetHeight = targetWidth * (qrImage.height / qrImage.width);
-    const marginRight = 18;
-    const marginBottom = 14;
-
-    for (const page of pages) {
-      const { width } = page.getSize();
-      page.drawImage(qrImage, {
-        x: width - targetWidth - marginRight,
-        y: marginBottom,
-        width: targetWidth,
-        height: targetHeight
-      });
-    }
-  }
-
-  async previewPdf(url: string, isBlob: boolean = false, embedQr: boolean = false) {
+  async previewPdf(url: string, isBlob: boolean = false, embedQr: boolean = false, item?: any) {
     if (!url) {
       return;
     }
     const cleanUrl = String(url).trim();
+    const watermarkText = resolveAllocationWatermark(
+      item?.PLPROJECTST_NAME ?? item?.PRPLPROJECT_TYPE ?? this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE
+    );
     const reqId = ++this.pdfRequestSeq;
 
     if (this.currentBlobUrl && this.currentBlobUrl !== cleanUrl) {
@@ -1802,7 +1728,7 @@ export class RqtassetComponent implements OnInit, OnDestroy {
       }
 
       const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
-      await this.stampQrOnPages(pdfDoc, pdfDoc.getPages(), cleanUrl);
+      await stampReportPages(pdfDoc, pdfDoc.getPages(), { qrUrl: cleanUrl, watermarkText });
 
       const stampedBytes = await pdfDoc.save();
       if (reqId !== this.pdfRequestSeq) {
@@ -1877,6 +1803,9 @@ export class RqtassetComponent implements OnInit, OnDestroy {
       const mergedPdf = await PDFDocument.create();
       let mergedCount = 0;
       const failedFiles: string[] = [];
+      const watermarkText = resolveAllocationWatermark(
+        p?.PLPROJECTST_NAME ?? p?.PRPLPROJECT_TYPE ?? this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE
+      );
 
       for (const file of files) {
         try {
@@ -1892,7 +1821,7 @@ export class RqtassetComponent implements OnInit, OnDestroy {
           copiedPages.forEach((page) => mergedPdf.addPage(page));
           if (file.label === 'รายงาน') {
             try {
-              await this.stampQrOnPages(mergedPdf, copiedPages, url);
+              await stampReportPages(mergedPdf, copiedPages, { qrUrl: url, watermarkText });
             } catch (qrErr) {
               console.warn('ไม่สามารถฝัง QR Code ในหน้ารายงานระหว่างรวมไฟล์ได้:', qrErr);
             }

@@ -435,11 +435,12 @@ export class AppnomoneyComponent implements OnInit {
         this.dataAdd.CITIZEN_IDP2 = data.data[0].CITIZEN_IDP2;
         this.dataAdd.CITIZEN_IDP3 = data.data[0].CITIZEN_IDP3;
         this.dataAdd.CITIZEN_IDP4 = data.data[0].CITIZEN_IDP4;
-        for (let i = 0; i < data.data2.length; i++) {
-
-          this.dataAdd.FRACCCODE[i] = data.data2[i].FRACC_CODE;
-          this.dataAdd.FRACCMONEY[i] = parseFloat(data.data2[i].FNANNALSMAPACC_MONEY).toFixed(2);
-
+        if (data.data2 && data.data2.length) {
+          for (let i = 0; i < data.data2.length; i++) {
+            const rawCode = data.data2[i].FRACC_CODE;
+            this.dataAdd.FRACCCODE[i] = typeof rawCode === 'string' ? rawCode.trim() : rawCode;
+            this.dataAdd.FRACCMONEY[i] = parseFloat(data.data2[i].FNANNALSMAPACC_MONEY).toFixed(2);
+          }
         }
         // console.log(this.dataAdd.FRACCCODE);
         this.fetchdataload();
@@ -470,6 +471,15 @@ export class AppnomoneyComponent implements OnInit {
       this.dataAdd.FRACCMONEY[i] = '';
     }
 
+  }
+
+  clearAccRow(index: number) {
+    if (this.dataAdd && this.dataAdd.FRACCCODE) {
+      this.dataAdd.FRACCCODE[index] = '';
+    }
+    if (this.dataAdd && this.dataAdd.FRACCMONEY) {
+      this.dataAdd.FRACCMONEY[index] = '';
+    }
   }
   // ฟังก์ขันสำหรับการเพิ่มข้อมูล
   insertdata() {

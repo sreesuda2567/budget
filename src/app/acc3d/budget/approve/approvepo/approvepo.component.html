@@ -1,326 +1,467 @@
-<div class="card border-light mx-4 mt-4">
-  <div class="card-header">
-    <div class="row">
-      <div class="col-md-10">
-        <h5 class="card-title">อนุมัติเงินผูกพันPO(พัสดุ,การเงิน)</h5>
+<div class="shadow alert border bg-white mx-4 mt-4" role="alert">
+  <div class="row mb-3 align-items-center">
+    <div class="col-md-10">
+      <h5 class="fw-bold mb-0"><i class="fa-solid fa-file-contract me-2 text-primary"></i>อนุมัติเงินผูกพันPO(พัสดุ,การเงิน)</h5>
+    </div>
+  </div>
+
+  <div class="shadow alert alert-info approvepo-filter-card mb-3" role="alert">
+    <div class="row g-3 mb-2">
+      <div class="col-md-9">
+        <label for="f_code" class="form-label small fw-semibold text-secondary mb-1">
+          <i class="fa-solid fa-building-columns me-1 text-primary"></i>คณะ / หน่วยงาน
+        </label>
+        <select name="f_code" id="f_code" class="form-select" (change)="fetchdatalistcr(); fetchdatalistmo()"
+          [(ngModel)]="dataAdd.FACULTY_CODE">
+          <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="y_code" class="form-label small fw-semibold text-secondary mb-1">
+          <i class="fa-regular fa-calendar me-1 text-primary"></i>ปีงบประมาณ
+        </label>
+        <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PLYEARBUDGET_CODE"
+          (change)="fetchdatalistcr()">
+          <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">{{year.PLYEARBUDGET_CODE}}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label for="in_come" class="form-label small fw-semibold text-secondary mb-1">
+          <i class="fa-solid fa-wallet me-1 text-primary"></i>แหล่งเงิน
+        </label>
+        <select name="in_come" id="in_come" class="form-select" (change)="fetchdatalistcr(); fetchdatalistmo()"
+          [(ngModel)]="dataAdd.PLINCOME_CODE">
+          <option value="">ทั้งหมด</option>
+          <option [value]="inc.PLINCOME_CODE" *ngFor="let inc of dataIncome">{{inc.PLINCOME_NAME}}</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="cr_code" class="form-label small fw-semibold text-secondary mb-1">
+          <i class="fa-solid fa-map-location-dot me-1 text-primary"></i>ภาค
+        </label>
+        <select name="cr_code" id="cr_code" class="form-select" [(ngModel)]="dataAdd.CRPART_ID"
+          (change)="fetchdatalistmo()">
+          <option value="">ทั้งหมด</option>
+          <option [value]="crp.CRPART_ID" *ngFor="let crp of dataCrpart">{{crp.CRPART_TNAME}}</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label for="p_code" class="form-label small fw-semibold text-secondary mb-1">
+          <i class="fa-solid fa-tags me-1 text-primary"></i>หมวดรายจ่าย
+        </label>
+        <select name="p_code" id="p_code" class="form-select" [(ngModel)]="dataAdd.PLMONEYPAY_CODE">
+          <option value="">ทั้งหมด</option>
+          <option [value]="pay.PLMONEYPAY_CODE" *ngFor="let pay of dataMoneypay">{{pay.PLMONEYPAY_NAME}}</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary w-100 approvepo-search-btn shadow-sm" id="submitinsert"
+          (click)="fetchdatalist()">
+          <i class="fa fa-search me-1"></i>ค้นหา
+        </button>
+        <input type="hidden" class="form-control" name="c_citizen" id="c_citizen" [(ngModel)]="dataAdd.citizen">
+        <input type="hidden" class="form-control" name="c_satatus" id="c_satatus" [(ngModel)]="dataAdd.PRIVILEGE_RSTATUS">
+        <input type="hidden" class="form-control" name="c_fcode" id="c_fcode" [(ngModel)]="dataAdd.UFACULTY_CODE">
+        <input type="hidden" class="form-control" name="c_ccode" id="c_code" [(ngModel)]="dataAdd.UCAMPUS_CODE">
+        <input type="hidden" class="form-control" name="c_opt" id="c_opt" [(ngModel)]="dataAdd.opt">
       </div>
     </div>
   </div>
-  <div class="card-body">
-    <div class="shadow alert alert-info" role="alert">
-      <div class="row">
-        <div class="col">
-          <!-- BASIC TABLE -->
-          <div class="panel">
-            <div class="panel-heading">
-              <div class="row">
-                <div class="col-md-9">
-                  <label for="name" style="font-size: 10pt">คณะ /หน่วยงาน</label>
-                  <select name="f_code" id="f_code" class="form-select" (change)="fetchdatalistcr()"
-                    (change)="fetchdatalistcr()" [(ngModel)]="dataAdd.FACULTY_CODE" (change)="fetchdatalistmo()">
-                    <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}</option>
 
-                  </select>
-                </div>
-                <div class="col-md-3">
-                  <label for="name" style="font-size: 10pt">ปีงบประมาณ</label>
-                  <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PLYEARBUDGET_CODE"
-                    (change)="fetchdatalistcr()">
-                    <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">{{year.PLYEARBUDGET_CODE}}
-                    </option>
-                  </select>
-                </div>
-              </div>
-            </div>
-            <div class="row">
-              <div class="col-md-3">
-                <label for="name" style="font-size: 10pt">แหล่งเงิน</label>
-                <select name="in_come" id="in_come" class="form-select" (change)="fetchdatalistcr()"
-                  (change)="fetchdatalistmo()" [(ngModel)]="dataAdd.PLINCOME_CODE">
-                  <option value="">ทั้งหมด</option>
-                  <option [value]="inc.PLINCOME_CODE" *ngFor="let inc of dataIncome">{{inc.PLINCOME_NAME}}</option>
+  <div class="row justify-content-center center-screen" *ngIf="loading">
+    <div class="spinner-border" role="status" id="loading"></div>
+  </div>
 
-                </select>
-              </div>
-              <div class="col-md-3">
-                <label for="name" style="font-size: 10pt">ภาค</label>
-                <select name="cr_code" id="cr_code" class="form-select" [(ngModel)]="dataAdd.CRPART_ID"
-                  (change)="fetchdatalistmo()">
-                  <option value="">ทั้งหมด</option>
-                  <option [value]="crp.CRPART_ID" *ngFor="let crp of dataCrpart">{{crp.CRPART_TNAME}}</option>
-
-                </select>
-              </div>
-              <div class="col-md-3">
-                <label for="name" style="font-size: 10pt">หมวดรายจ่าย</label>
-                <select name="p_code" id="p_code" class="form-select" [(ngModel)]="dataAdd.PLMONEYPAY_CODE">
-                  <option value="">ทั้งหมด</option>
-                  <option [value]="pay.PLMONEYPAY_CODE" *ngFor="let pay of dataMoneypay">{{pay.PLMONEYPAY_NAME}}
-                  </option>
-                </select>
-              </div>
-              <div class="col-md-1">
-                <label for="name">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</label>
-                <button type="submit" class="btn btn-primary" id="submitinsert" (click)="fetchdatalist()"><i
-                    class="fa fa-search"></i>&nbsp;ค้นหา</button>
-                <input type="hidden" class="form-control" name="c_citizen" id="c_citizen" [(ngModel)]="dataAdd.citizen">
-                <input type="hidden" class="form-control" name="c_satatus" id="c_satatus"
-                  [(ngModel)]="dataAdd.PRIVILEGE_RSTATUS">
-                <input type="hidden" class="form-control" name="c_fcode" id="c_fcode"
-                  [(ngModel)]="dataAdd.UFACULTY_CODE">
-                <input type="hidden" class="form-control" name="c_ccode" id="c_code" [(ngModel)]="dataAdd.UCAMPUS_CODE">
-                <input type="hidden" class="form-control" name="c_opt" id="c_opt" [(ngModel)]="dataAdd.opt">
-              </div>
-            </div>
-            <div class="row justify-content-center center-screen" *ngIf="loading">
-              <div class="spinner-border " role="status" id="loading"></div>
-            </div>
-          </div>
-        </div>
-      </div>
+  <div class="approvepo-toolbar">
+    <div class="approvepo-toolbar-left">
+      <span class="toolbar-label"><i class="fa-solid fa-list-ol me-1 text-secondary"></i>แสดง:</span>
+      <select class="form-select toolbar-size-select" [(ngModel)]="tableSize" (ngModelChange)="onTableSizeChange($event)">
+        <option *ngFor="let size of tableSizes" [ngValue]="size">
+          {{ size }}
+        </option>
+      </select>
+      <span class="toolbar-label">รายการต่อหน้า</span>
+      <span class="toolbar-range-badge">
+        แสดง {{ displayStart }}–{{ displayEnd }} จาก {{ totalRows | number }} รายการ
+      </span>
     </div>
-    <div class="shadow alert alert-secondary" role="alert">
-      <div class="row">
-        <div class="col-md-1" align="right"></div>
-        <div align="right" class="col-md-1">
-
-        </div>
-        <div class="col-md-5"></div>
-        <div class="col-md-4">
-
-          <div class="input-group">
-            <input class="form-control border-end-0 border" type="search" placeholder="ค้นหาข้อมูล"
-              id="example-search-input" [(ngModel)]="dataAdd.searchTerm" (keyup)="fetchdatalist()">
-            <span class="input-group-append">
-              <button class="btn btn-outline-secondary bg-white border-start-0 border-bottom-0 border ms-n5"
-                type="button">
-                <i class="fa fa-search"></i>
-              </button>
-            </span>
-          </div>
-        </div>
-        <div class="col-md-1" align="right">
-          <button type="submit" class="btn btn-warning" id="submitinsert" (click)="updatedata()"><i
-              class="fa fa-arrow-circle-right"></i>&nbsp;อนุมัติ</button>
-        </div>
+    <div class="approvepo-toolbar-right">
+      <div class="approvepo-toolbar-search">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input type="text" class="form-control toolbar-search-input" placeholder="ค้นหาข้อมูล..."
+          id="example-search-input" [(ngModel)]="dataAdd.searchTerm" (ngModelChange)="onSearchChange()">
+        <button *ngIf="dataAdd.searchTerm" type="button" class="search-clear-btn" (click)="clearSearch()" title="ล้างคำค้นหา">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
+      <span *ngIf="selectedCount > 0" class="selected-summary-badge">
+        เลือก {{ selectedCount }} รายการ ({{ selectedTotalMoney | number : '1.2-2' }} บาท)
+      </span>
+      <button type="button" class="btn btn-warning approvepo-submit-btn rounded-pill px-4 fw-semibold shadow-sm"
+        id="submitapprove" (click)="updatedata()">
+        <i class="fa-solid fa-circle-check me-1"></i>อนุมัติ<span *ngIf="selectedCount > 0" class="ms-1">({{ selectedCount }})</span>
+      </button>
     </div>
-    <table width="100%" id="example"
-      class="shadow-lg table table-bordered  table-striped table-hover tableFixHead btn-font3">
+  </div>
+
+  <div class="table-responsive-lg approvepo-table-wrap">
+    <table width="100%" id="example" class="table align-middle mb-0 btn-font3 approvepo-table tableFixHead">
       <thead>
-        <tr class="bg-primary text-white">
-          <th>
-            <div align="center">ที่</div>
+        <tr>
+          <th class="text-center" width="5%">#</th>
+          <th class="sortable" width="28%" (click)="sortBy('FNEXPENSES_TITLE')">
+            <i class="fa-solid fa-file-lines me-1"></i>ชื่อโครงการ/ชื่อเรื่อง
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNEXPENSES_TITLE')"></i>
           </th>
-          <th>
-            <div align="center">ชื่อโครงการ/ชื่อเรื่อง</div>
+          <th class="sortable" width="17%" (click)="sortBy('PLSUBMONEYPAY_NAME')">
+            <i class="fa-solid fa-tags me-1"></i>หมวดรายจ่ายย่อย
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('PLSUBMONEYPAY_NAME')"></i>
           </th>
-          <th>
-            <div align="center">หมวดรายจ่ายย่อย</div>
+          <th class="sortable text-end" width="10%" (click)="sortBy('FNEXPENSES_OMONEY')">
+            <i class="fa-solid fa-hand-holding-dollar me-1"></i>ขอเบิก
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNEXPENSES_OMONEY')"></i>
           </th>
-          <th>
-            <div align="center">ขอเบิก</div>
+          <th class="sortable text-center" width="9%" (click)="sortBy('FNEXPENSES_CCDATE')">
+            <i class="fa-regular fa-calendar me-1"></i>วันที่ดำเนินการ
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNEXPENSES_CCDATE')"></i>
           </th>
-          <th>
-            <div align="center">วันที่ดำเนินการ</div>
+          <th class="sortable text-center" width="9%" (click)="sortBy('FNEXPENSES_STEP')">
+            <i class="fa-solid fa-hashtag me-1"></i>เลขที่ขอเบิก
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNEXPENSES_STEP')"></i>
           </th>
-          <th>
-            <div align="center">เลขที่ขอเบิก</div>
+          <th class="text-center" width="5%">
+            <i class="fa-solid fa-magnifying-glass me-1"></i>ตรวจสอบ
           </th>
-          <th>
-            <div align="center">ตรวจสอบ</div>
+          <th class="text-center" width="5%">
+            <i class="fa-regular fa-square-check me-1"></i>เลือก
           </th>
-          <th>
-            <div align="center">เลือก</div>
-          </th>
-          <th>
-            <div align="center">PO</div>
+          <th class="text-center" width="12%">
+            <i class="fa-solid fa-file-contract me-1"></i>PO
           </th>
         </tr>
       </thead>
       <tbody>
-        <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
-
-        <tr *ngFor="let p of datalist|filter:searchTerm ; let i = index">
-          <td width="5%" align="center">{{(page*tableSize)-tableSize+i+1}}</td>
-          <td>{{p.FNEXPENSES_TITLE}}</td>
-          <td>{{p.PLSUBMONEYPAY_NAME}}</td>
-          <td align="right">{{p.FNEXPENSES_OMONEY| number : '1.2-2'}} </td>
-          <td align="center">{{p.FNEXPENSES_CCDATE}}</td>
-          <td align="center">{{p.FNEXPENSES_STEP}}</td>
-          <td align="center">
-            <a role="button" class="btn btn-primary text-white" data-bs-toggle="modal"
-              data-bs-target="#exampleModalSearch" (click)="editdata(p.FNEXPENSES_CODE)"><i
-                class="fa fa-search"></i></a>
+        <tr *ngFor="let p of sortedList | paginate : {
+            id: 'approvePoPager',
+            itemsPerPage: tableSize,
+            currentPage: page
+            } ; let i = index" [class.row-selected]="dataAdd.check[p._origIdx]">
+          <td class="text-center">
+            <span class="row-index-badge">{{(page*tableSize)-tableSize+i+1}}</span>
           </td>
-          <td align="center">
-            <input class="form-check-input filled-in" name="cnk_code" id="cnk_code4" type="checkbox"
-              (click)="showmoney(i,p.FNEXPENSES_OMONEY)" [(ngModel)]="dataAdd.check[i]">
+          <td>
+            <div class="approvepo-title">{{p.FNEXPENSES_TITLE || '—'}}</div>
           </td>
-          <td align="center" width="15%">
-            <input class="form-control" name="OMONEY" type="text" id="OMONEY" size="10"
-              style="font-size: 19pt;text-align:center; " [(ngModel)]="dataAdd.MONEY[i]" />
-            <input class="form-control" name="CMONEY" type="hidden" id="CMONEY" size="10"
-              [(ngModel)]="dataAdd.FNEXPENSES_CODE[i]" />
-            <input name="p_pro" type="hidden" id="p_pro" size="10" [(ngModel)]="dataAdd.PLPROJECT_CODE[i]" />
-            <input name="p_pror" type="hidden" id="p_pror" size="10" [(ngModel)]="dataAdd.PLPROJECT_RSTATUS[i]" />
+          <td>
+            <span class="category-pill" *ngIf="p.PLSUBMONEYPAY_NAME; else emptyCell">
+              {{p.PLSUBMONEYPAY_NAME}}
+            </span>
           </td>
-
+          <td class="text-end money-cell" [ngClass]="(+p.FNEXPENSES_OMONEY) > 0 ? 'money-req' : 'money-zero'">
+            {{p.FNEXPENSES_OMONEY | number : '1.2-2'}}
+          </td>
+          <td class="text-center text-nowrap">
+            <span class="date-cell" *ngIf="p.FNEXPENSES_CCDATE; else emptyCell">{{p.FNEXPENSES_CCDATE}}</span>
+          </td>
+          <td class="text-center text-nowrap">
+            <span class="code-chip" *ngIf="p.FNEXPENSES_STEP; else emptyCell">{{p.FNEXPENSES_STEP}}</span>
+          </td>
+          <td class="text-center">
+            <div class="action-btn-group">
+              <a role="button" class="act-btn act-view" title="ตรวจสอบรายละเอียด" data-bs-toggle="modal"
+                data-bs-target="#exampleModalSearch" (click)="editdata(p.FNEXPENSES_CODE)">
+                <i class="fa fa-search"></i>
+              </a>
+            </div>
+          </td>
+          <td class="text-center">
+            <input class="form-check-input approvepo-row-check" [name]="'cnk_code_' + p._origIdx"
+              [id]="'cnk_code_' + p._origIdx" type="checkbox" (click)="showmoney(p._origIdx, p.FNEXPENSES_OMONEY)"
+              [(ngModel)]="dataAdd.check[p._origIdx]">
+          </td>
+          <td class="text-center">
+            <input class="form-control approvepo-money-input" [name]="'OMONEY_' + p._origIdx" type="text"
+              [id]="'OMONEY_' + p._origIdx" placeholder="0.00" [(ngModel)]="dataAdd.MONEY[p._origIdx]" />
+            <input class="form-control" [name]="'CMONEY_' + p._origIdx" type="hidden" [id]="'CMONEY_' + p._origIdx"
+              [(ngModel)]="dataAdd.FNEXPENSES_CODE[p._origIdx]" />
+            <input [name]="'p_pro_' + p._origIdx" type="hidden" [id]="'p_pro_' + p._origIdx"
+              [(ngModel)]="dataAdd.PLPROJECT_CODE[p._origIdx]" />
+            <input [name]="'p_pror_' + p._origIdx" type="hidden" [id]="'p_pror_' + p._origIdx"
+              [(ngModel)]="dataAdd.PLPROJECT_RSTATUS[p._origIdx]" />
+          </td>
         </tr>
 
-        <tr *ngIf="!rownum">
-          <td colspan="10">ไม่มีข้อมูล{{rownum}}</td>
+        <tr *ngIf="!loading && totalRows === 0" class="approvepo-empty-row">
+          <td colspan="9">
+            <i class="fa-regular fa-folder-open fa-lg me-2"></i>ไม่พบรายการอนุมัติเงินผูกพัน PO
+          </td>
         </tr>
       </tbody>
     </table>
-
+    <ng-template #emptyCell><span class="cell-empty">—</span></ng-template>
   </div>
+
+  <pagination-template #p="paginationApi" id="approvePoPager" [maxSize]="7"
+    (pageChange)="onTableDataChange($event)" (pageBoundsCorrection)="onTableDataChange($event)">
+    <div class="approvepo-pagination-bar mt-3" *ngIf="p.getTotalItems() > 0">
+      <div class="approvepo-pagination">
+        <button type="button" class="pg-btn" title="หน้าแรก" [disabled]="p.isFirstPage()" (click)="p.setCurrent(1)">
+          <i class="fa-solid fa-angles-left"></i>
+        </button>
+        <button type="button" class="pg-btn pg-nav" [disabled]="p.isFirstPage()" (click)="p.previous()">
+          <i class="fa-solid fa-chevron-left me-1"></i>ก่อนหน้า
+        </button>
+        <ng-container *ngFor="let pageItem of p.pages">
+          <span *ngIf="pageItem.label === '...'" class="pg-ellipsis">...</span>
+          <button *ngIf="pageItem.label !== '...'" type="button" class="pg-btn"
+            [class.active]="p.getCurrent() === pageItem.value" (click)="p.setCurrent(pageItem.value)">
+            {{ pageItem.label }}
+          </button>
+        </ng-container>
+        <button type="button" class="pg-btn pg-nav" [disabled]="p.isLastPage()" (click)="p.next()">
+          ถัดไป<i class="fa-solid fa-chevron-right ms-1"></i>
+        </button>
+        <button type="button" class="pg-btn" title="หน้าสุดท้าย" [disabled]="p.isLastPage()"
+          (click)="p.setCurrent(p.getLastPage())">
+          <i class="fa-solid fa-angles-right"></i>
+        </button>
+      </div>
+    </div>
+  </pagination-template>
 </div>
 
-<!-- The Modal -->
-<div class="modal fade" data-bs-focus="false" id="exampleModalSearch" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
-  aria-labelledby="exampleModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-xl">
-    <div class="modal-content">
-      <div class="modal-header bg-primary">
-        <h5 class="modal-title text-white" id="exampleModalLabel">รายละเอียดการขอเบิก</h5>
-        <button type="button" class="btn-close bg-white" data-bs-dismiss="modal" aria-label="Close"></button>
+<!-- Detail Modal -->
+<div class="modal fade" data-bs-focus="false" id="exampleModalSearch" data-bs-backdrop="static" data-bs-keyboard="false"
+  tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content detail-modal-content">
+      <div class="modal-header detail-modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <div class="modal-header-icon">
+            <i class="fa-solid fa-file-invoice-dollar"></i>
+          </div>
+          <div>
+            <h5 class="modal-title text-white fw-bold mb-0" id="exampleModalLabel">รายละเอียดการขอเบิก</h5>
+            <div class="modal-subtitle">ตรวจสอบข้อมูลและสถานะการดำเนินการ</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body">
 
-        <table *ngFor="let p of datalists;let i = index" width="100%" border="0" cellspacing="0" cellpadding="0"
-          class="table table-bordered table-hover">
-          <tr *ngIf="dataAdd.htmlStringd">
-            <td colspan="2" align="center" class="text-danger">
-              <div [(innerHTML)]="dataAdd.htmlStringd"></div>
-            </td>
-          </tr>
-          <tbody>
+      <div class="modal-body detail-modal-body">
+        <div *ngFor="let p of datalists; let i = index">
+          <div *ngIf="dataAdd.htmlStringd" class="alert alert-danger border-0 shadow-sm rounded-3 mb-3 text-center">
+            <div [innerHTML]="dataAdd.htmlStringd"></div>
+          </div>
 
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>คณะ/หน่วยงาน ::</strong></td>
-              <td height="20" valign="top" class="cs3">{{p.FACULTY_TNAME}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4">
-                <strong>&#3649;&#3627;&#3621;&#3656;&#3591;&#3648;&#3591;&#3636;&#3609; ::</strong>
-              </td>
-              <td height="20" align="left" valign="top" class="cs3">{{p.PLINCOME_NAME}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4">
-                <strong>&#3627;&#3617;&#3623;&#3604;&#3619;&#3634;&#3618;&#3592;&#3656;&#3634;&#3618;
-                  ::</strong>
-              </td>
-              <td height="20" align="left" valign="top" class="cs3">{{p.PLMONEYPAY_NAME}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>หมวดรายจ่ายย่อย ::</strong></td>
-              <td height="20" align="left" valign="top" class="cs3">{{p.PLSUBMONEYPAY_NAME}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>ผลผลิต ::</strong></td>
-              <td height="20" align="left" valign="top" class="cs3">{{p.PLGPRODUCT_SHORTNAME}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>ชื่อเรื่อง ::</strong></td>
-              <td height="20" valign="top" class="cs3">{{p.FNEXPENSES_TITLE}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>วันที่ดำเนินการ ::</strong></td>
-              <td height="20" valign="top" class="cs3">{{p.FNEXPENSES_CCDATE}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4">
-                <strong>&#3648;&#3592;&#3657;&#3634;&#3627;&#3609;ี้ :: </strong>
-              </td>
-              <td height="20" align="left" valign="top" class="cs3">{{p.FNCREDITOR_NAME}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>สาขา/สำนักงาน ::</strong></td>
-              <td height="20" align="left" valign="top" class="cs3">{{p.DEPARTMENT_TNAME}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>หลักสูตร/งาน ::</strong></td>
-              <td height="20" align="left" valign="top" class="cs3">{{p.SECTION_TNAME}}</td>
-            </tr>
+          <div class="detail-hero-card mb-3">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <span *ngIf="p.FNEXPENSES_STEP" class="detail-code-badge">
+                <i class="fa-solid fa-hashtag me-1"></i>เลขที่ขอเบิก: {{p.FNEXPENSES_STEP}}
+              </span>
+              <span *ngIf="p.PLINCOME_NAME" class="detail-income-badge">
+                <i class="fa-solid fa-sack-dollar me-1"></i>{{p.PLINCOME_NAME}}
+              </span>
+              <span *ngIf="p.CRPART_TNAME" class="detail-part-badge">
+                <i class="fa-solid fa-map-location-dot me-1"></i>ภาค: {{p.CRPART_TNAME}}
+              </span>
+            </div>
+            <h5 class="detail-hero-title mb-2">{{p.FNEXPENSES_TITLE || '—'}}</h5>
+            <div class="d-flex flex-wrap align-items-center gap-3 detail-hero-sub">
+              <span *ngIf="p.FACULTY_TNAME">
+                <i class="fa-solid fa-building-columns me-1 text-primary"></i>{{p.FACULTY_TNAME}}
+              </span>
+              <span *ngIf="p.PLSUBMONEYPAY_NAME">
+                <i class="fa-solid fa-tags me-1 text-info"></i>{{p.PLSUBMONEYPAY_NAME}}
+              </span>
+            </div>
+          </div>
 
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>เลขที่หนังสือ:: </strong></td>
-              <td height="20" align="left" valign="top" class="cs3">{{p.FNEXPENSES_NUMBOOK}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>เลขฎีกา::</strong></td>
-              <td height="20" align="left" valign="top" class="cs3">{{p.FNEXPENSES_DEKA}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>ขอเบิก:: </strong></td>
-              <td height="20" align="left" valign="top" class="cs3">{{p.FNEXPENSES_OMONEY| number : '1.2-2'}}
-              </td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs3"><span
-                  class="cs4"><strong>เงินอนุมัติ::</strong></span> </td>
-              <td height="20" align="left" valign="top" class="cs3">{{p.FNEXPENSES_AMONEY| number : '1.2-2'}}
-              </td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>เงินผูกพัน::</strong></td>
-              <td valign="top" class="cs4">{{p.FNEXPENSES_CMONEY| number : '1.2-2'}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>เงินจ่ายจริง::</strong></td>
-              <td align="left" valign="top" class="cs4">{{p.FNEXPENSES_RMONEY| number : '1.2-2'}}</td>
-            </tr>
+          <div class="row g-3 mb-3">
+            <div class="col-6 col-lg-3">
+              <div class="detail-kpi-card kpi-req">
+                <div class="kpi-top">
+                  <span class="kpi-label">ขอเบิก</span>
+                  <span class="kpi-icon"><i class="fa-solid fa-hand-holding-dollar"></i></span>
+                </div>
+                <div class="kpi-value">{{p.FNEXPENSES_OMONEY | number : '1.2-2'}}</div>
+              </div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="detail-kpi-card kpi-approve">
+                <div class="kpi-top">
+                  <span class="kpi-label">เงินอนุมัติ</span>
+                  <span class="kpi-icon"><i class="fa-solid fa-circle-check"></i></span>
+                </div>
+                <div class="kpi-value">{{p.FNEXPENSES_AMONEY | number : '1.2-2'}}</div>
+              </div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="detail-kpi-card kpi-commit">
+                <div class="kpi-top">
+                  <span class="kpi-label">เงินผูกพัน</span>
+                  <span class="kpi-icon"><i class="fa-solid fa-link"></i></span>
+                </div>
+                <div class="kpi-value">{{p.FNEXPENSES_CMONEY | number : '1.2-2'}}</div>
+              </div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="detail-kpi-card kpi-paid">
+                <div class="kpi-top">
+                  <span class="kpi-label">เงินจ่ายจริง</span>
+                  <span class="kpi-icon"><i class="fa-solid fa-money-bill-wave"></i></span>
+                </div>
+                <div class="kpi-value">{{p.FNEXPENSES_RMONEY | number : '1.2-2'}}</div>
+              </div>
+            </div>
+          </div>
 
-            <tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>วันที่ขอเบิก::</strong></td>
-              <td align="left" valign="top" class="cs4">{{p.FNEXPENSES_CDATE}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>วันที่อนุมัติเงิน::</strong></td>
-              <td align="left" valign="top" class="cs4">{{p.FNEXPENSES_ADATE}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>วันที่อนุมัติเงินผูกพัน::</strong>
-              </td>
-              <td align="left" valign="top" class="cs4">{{p.FNEXPENSES_CMDATE}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4">
-                <strong>วันที่อนุมัติเงินจ่ายจริง::</strong>
-              </td>
-              <td align="left" valign="top" class="cs4">{{p.FNEXPENSES_MDATE}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>ชื่อผู้ทำรายการ ::</strong></td>
-              <td align="left" valign="top" class="cs4">{{p.STF_FNAME1}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>ชื่อผู้อนุมัติเงิน ::</strong></td>
-              <td align="left" valign="top" class="cs4">{{p.STF_FNAME2}}</td>
-            </tr>
-            <tr>
-              <td align="right" valign="top" class="cs4"><strong>ชื่อผู้อนุมัติเงินผูกพัน ::</strong></td>
-              <td align="left" valign="top" class="cs4">{{p.STF_FNAME3}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>ชื่อผู้ใส่เงินจ่ายจริง ::</strong>
-              </td>
-              <td align="left" valign="top" class="cs4">{{p.STF_FNAME4}}</td>
-            </tr>
-            <tr>
-              <td width="30%" align="right" valign="top" class="cs4"><strong>หมายเหตุ ::</strong></td>
-              <td align="left" valign="top" class="cs4">{{p.FNEXPENSES_EXTEND}}</td>
-            </tr>
-          </tbody>
-        </table>
+          <div class="row g-3 mb-3">
+            <div class="col-lg-6">
+              <div class="detail-card h-100">
+                <div class="detail-card-title">
+                  <i class="fa-solid fa-building-user me-2 text-primary"></i>ข้อมูลหน่วยงานและงบประมาณ
+                </div>
+                <div class="detail-list">
+                  <div class="detail-row">
+                    <span class="detail-label">คณะ/หน่วยงาน</span>
+                    <span class="detail-value">{{p.FACULTY_TNAME || '—'}}</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">สาขา/สำนักงาน</span>
+                    <span class="detail-value">{{p.DEPARTMENT_TNAME || '—'}}</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">หลักสูตร/งาน</span>
+                    <span class="detail-value">{{p.SECTION_TNAME || '—'}}</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">แหล่งเงิน</span>
+                    <span class="detail-value">{{p.PLINCOME_NAME || '—'}}</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">หมวดรายจ่าย</span>
+                    <span class="detail-value">{{p.PLMONEYPAY_NAME || '—'}}</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">หมวดรายจ่ายย่อย</span>
+                    <span class="detail-value">{{p.PLSUBMONEYPAY_NAME || '—'}}</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">ผลผลิต</span>
+                    <span class="detail-value">{{p.PLGPRODUCT_SHORTNAME || '—'}}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
 
+            <div class="col-lg-6">
+              <div class="detail-card h-100">
+                <div class="detail-card-title">
+                  <i class="fa-solid fa-file-lines me-2 text-info"></i>ข้อมูลเอกสารและผู้รับเงิน
+                </div>
+                <div class="detail-list">
+                  <div class="detail-row">
+                    <span class="detail-label">เจ้าหนี้ / ผู้รับเงิน</span>
+                    <span class="detail-value fw-semibold text-dark">{{p.FNCREDITOR_NAME || '—'}}</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">วันที่ดำเนินการ</span>
+                    <span class="detail-value">{{p.FNEXPENSES_CCDATE || '—'}}</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">เลขที่หนังสือ</span>
+                    <span class="detail-value">{{p.FNEXPENSES_NUMBOOK || '—'}}</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">เลขฎีกา</span>
+                    <span class="detail-value">
+                      <span *ngIf="p.FNEXPENSES_DEKA" class="deka-chip">{{p.FNEXPENSES_DEKA}}</span>
+                      <span *ngIf="!p.FNEXPENSES_DEKA" class="cell-empty">—</span>
+                    </span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">หมายเหตุ</span>
+                    <span class="detail-value">{{p.FNEXPENSES_EXTEND || '—'}}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
 
+          <div class="detail-card">
+            <div class="detail-card-title">
+              <i class="fa-solid fa-clock-rotate-left me-2 text-success"></i>ขั้นตอนการดำเนินการและผู้รับผิดชอบ
+            </div>
+            <div class="row g-3">
+              <div class="col-sm-6 col-lg-3">
+                <div class="workflow-step" [class.done]="p.FNEXPENSES_CDATE || p.STF_FNAME1">
+                  <div class="wf-step-head">
+                    <span class="wf-step-num">1</span>
+                    <span class="wf-step-name">ขอเบิก</span>
+                  </div>
+                  <div class="wf-step-date">
+                    <i class="fa-regular fa-calendar me-1"></i>{{p.FNEXPENSES_CDATE || '—'}}
+                  </div>
+                  <div class="wf-step-user">
+                    <i class="fa-regular fa-user me-1"></i>{{p.STF_FNAME1 || '—'}}
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-lg-3">
+                <div class="workflow-step" [class.done]="p.FNEXPENSES_ADATE || p.STF_FNAME2">
+                  <div class="wf-step-head">
+                    <span class="wf-step-num">2</span>
+                    <span class="wf-step-name">อนุมัติเงิน</span>
+                  </div>
+                  <div class="wf-step-date">
+                    <i class="fa-regular fa-calendar me-1"></i>{{p.FNEXPENSES_ADATE || '—'}}
+                  </div>
+                  <div class="wf-step-user">
+                    <i class="fa-regular fa-user me-1"></i>{{p.STF_FNAME2 || '—'}}
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-lg-3">
+                <div class="workflow-step" [class.done]="p.FNEXPENSES_CMDATE || p.STF_FNAME3">
+                  <div class="wf-step-head">
+                    <span class="wf-step-num">3</span>
+                    <span class="wf-step-name">อนุมัติเงินผูกพัน</span>
+                  </div>
+                  <div class="wf-step-date">
+                    <i class="fa-regular fa-calendar me-1"></i>{{p.FNEXPENSES_CMDATE || '—'}}
+                  </div>
+                  <div class="wf-step-user">
+                    <i class="fa-regular fa-user me-1"></i>{{p.STF_FNAME3 || '—'}}
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-lg-3">
+                <div class="workflow-step" [class.done]="p.FNEXPENSES_MDATE || p.STF_FNAME4">
+                  <div class="wf-step-head">
+                    <span class="wf-step-num">4</span>
+                    <span class="wf-step-name">วันที่อนุมัติเงินจ่ายจริง</span>
+                  </div>
+                  <div class="wf-step-date">
+                    <i class="fa-regular fa-calendar me-1"></i>{{p.FNEXPENSES_MDATE || '—'}}
+                  </div>
+                  <div class="wf-step-user">
+                    <i class="fa-regular fa-user me-1"></i>{{p.STF_FNAME4 || '—'}}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
+
+      <div class="modal-footer detail-modal-footer">
+        <button type="button" class="btn btn-light border rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">
+          <i class="fa-solid fa-xmark me-1"></i>ปิด
+        </button>
       </div>
     </div>
   </div>

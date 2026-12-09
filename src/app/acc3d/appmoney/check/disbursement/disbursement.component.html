@@ -745,15 +745,21 @@
                             <div class="col-md-8">
                                 <select name="SECTION_CODE_{{i}}" id="SECTION_CODE_{{i}}"
                                     class="form-select form-select-lg fs-6" [(ngModel)]="dataAdd.FRACCCODE[i]">
-                                    <option [value]=""></option>
+                                    <option value="">-- เลือกบัญชีแยกประเภท --</option>
                                     <option [value]="sec.FRACC_CODE" *ngFor="let sec of dataAcc">
                                         {{sec.FRACC_TNAME}}-->{{sec.FRACC_CODE}}
                                     </option>
                                 </select>
                             </div>
                             <div class="col-md-4">
-                                <input type="number" class="form-control form-control-lg fs-6" placeholder="จำนวนเงิน"
-                                    [(ngModel)]="dataAdd.FRACCMONEY[i]">
+                                <div class="input-group">
+                                    <input type="number" name="FRACCMONEY_{{i}}" class="form-control form-control-lg fs-6" placeholder="จำนวนเงิน"
+                                        [(ngModel)]="dataAdd.FRACCMONEY[i]">
+                                    <button type="button" class="btn btn-outline-danger" title="ลบบัญชีแยกประเภทแถวนี้"
+                                        (click)="clearAccRow(i)">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                         <div class="row g-3 align-items-center mb-3">

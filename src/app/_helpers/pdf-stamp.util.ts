@@ -1,0 +1,199 @@
+import { BlendMode, PDFDocument, PDFPage } from 'pdf-lib';
+import * as qrEnc from 'pdfmake/src/qrEnc';
+
+/**
+ * Resolves the Thai diagonal watermark label ('จัดสรรประจำปี' or 'จัดสรรระหว่างปี')
+ * from either a row object or a raw type/name value.
+ */
+export function resolveAllocationWatermark(source: any): string {
+  if (source === null || source === undefined) {
+    return '';
+  }
+
+  let raw = source;
+  if (typeof source === 'object') {
+    const candidates = [
+      source.PLPROJECTST_NAME,
+      source.PRPLPROJECT_TYPE,
+      source.PRASSET_TYPE,
+      source.PRBUILDING_TYPE
+    ];
+    raw = candidates.find((c) => c !== null && c !== undefined && String(c).trim() !== '');
+    if (raw === undefined) {
+      return '';
+    }
+  }
+
+  const val = String(raw).trim();
+  if (!val) {
+    return '';
+  }
+  if (val.includes('ระหว่างปี') || val === '1') {
+    return 'จัดสรรระหว่างปี';
+  }
+  if (val.includes('ประจำปี') || val === '0') {
+    return 'จัดสรรประจำปี';
+  }
+  return '';
+}
+
+function dataUrlToUint8Array(dataUrl: string): Uint8Array {
+  const base64 = dataUrl.split(',')[1];
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+/**
+ * Renders the QR code card with 'สแกนดูรายงาน' and 'By ACC3D' footer to PNG bytes.
+ */
+export function generateQrPngBytes(qrText: string): Uint8Array {
+  const measureFn = (qrEnc as any).measure || (qrEnc as any).default?.measure;
+  if (typeof measureFn !== 'function') {
+    throw new Error('QR encoder measure function not available');
+  }
+  const node = measureFn({
+    qr: qrText,
+    eccLevel: 'M',
+    fit: 360
+  });
+  const qrSize = node._width || 360;
+  const rects = node._canvas || [];
+
+  const pad = 20; // quiet zone >= 4 modules for reliable scanning
+  const captionHeight = 38;
+  const footerHeight = 42;
+  const cardHeight = qrSize + pad * 2 + captionHeight;
+  const canvasWidth = qrSize + pad * 2;
+  const canvasHeight = cardHeight + footerHeight;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = canvasWidth;
+  canvas.height = canvasHeight;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Cannot initialize 2D canvas context');
+  }
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, canvasWidth - 2, cardHeight - 2);
+
+  ctx.fillStyle = '#000000';
+  for (const r of rects) {
+    if (r.type === 'rect' && r.color !== '#fff' && r.color !== '#ffffff') {
+      ctx.fillRect(pad + r.x, pad + r.y, r.w, r.h);
+    }
+  }
+
+  ctx.fillStyle = '#1e293b';
+  ctx.font = 'bold 24px "Sarabun", "TH Sarabun New", Tahoma, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('สแกนดูรายงาน', canvasWidth / 2, pad + qrSize + captionHeight / 2 + 2);
+
+  ctx.fillStyle = '#334155';
+  ctx.font = 'bold 32px "Sarabun", "TH Sarabun New", Tahoma, sans-serif';
+  ctx.fillText('By ACC3D', canvasWidth / 2, cardHeight + footerHeight / 2 + 2);
+
+  return dataUrlToUint8Array(canvas.toDataURL('image/png'));
+}
+
+/**
+ * Renders a transparent high-DPI diagonal watermark PNG angled from bottom-left to top-right.
+ */
+export function generateWatermarkPngBytes(watermarkText: string): Uint8Array {
+  const size = 1400;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Cannot initialize 2D canvas context');
+  }
+
+  ctx.clearRect(0, 0, size, size);
+
+  let color = '#334155';
+  if (watermarkText.includes('ระหว่างปี')) {
+    color = '#b45309';
+  } else if (watermarkText.includes('ประจำปี')) {
+    color = '#1e40af';
+  }
+
+  ctx.save();
+  ctx.translate(700, 700);
+  ctx.rotate(-38 * (Math.PI / 180));
+
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  let fontSize = 136;
+  ctx.font = `bold ${fontSize}px "Sarabun", "TH Sarabun New", Tahoma, sans-serif`;
+  const measuredWidth = ctx.measureText(watermarkText).width;
+  if (measuredWidth > 1140) {
+    fontSize = Math.floor(fontSize * (1140 / measuredWidth));
+    ctx.font = `bold ${fontSize}px "Sarabun", "TH Sarabun New", Tahoma, sans-serif`;
+  }
+
+  ctx.fillText(watermarkText, 0, 0);
+
+  ctx.restore();
+
+  return dataUrlToUint8Array(canvas.toDataURL('image/png'));
+}
+
+/**
+ * Stamps diagonal watermark (if provided) and bottom-right QR card (if provided) on every given PDF page.
+ */
+export async function stampReportPages(
+  pdfDoc: PDFDocument,
+  pages: PDFPage[],
+  options: { qrUrl?: string; watermarkText?: string }
+): Promise<void> {
+  if (!pages || pages.length === 0) {
+    return;
+  }
+
+  if (options.watermarkText) {
+    const wmPngBytes = generateWatermarkPngBytes(options.watermarkText);
+    const wmImage = await pdfDoc.embedPng(wmPngBytes);
+    for (const page of pages) {
+      const { width, height } = page.getSize();
+      const wmSize = Math.min(width, height) * 0.92;
+      page.drawImage(wmImage, {
+        x: (width - wmSize) / 2,
+        y: (height - wmSize) / 2,
+        width: wmSize,
+        height: wmSize,
+        opacity: 0.14,
+        blendMode: BlendMode.Multiply
+      });
+    }
+  }
+
+  if (options.qrUrl) {
+    const qrPngBytes = generateQrPngBytes(options.qrUrl);
+    const qrImage = await pdfDoc.embedPng(qrPngBytes);
+    const targetWidth = 52;
+    const targetHeight = targetWidth * (qrImage.height / qrImage.width);
+    const marginRight = 18;
+    const marginBottom = 10;
+
+    for (const page of pages) {
+      const { width } = page.getSize();
+      page.drawImage(qrImage, {
+        x: width - targetWidth - marginRight,
+        y: marginBottom,
+        width: targetWidth,
+        height: targetHeight
+      });
+    }
+  }
+}

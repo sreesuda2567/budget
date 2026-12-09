@@ -51,9 +51,12 @@ import { AppnomoneyComponent } from './check/appnomoney/appnomoney.component';
 import { Load3dappComponent } from './check/load3dapp/load3dapp.component';
 import { Load3dfappComponent } from './check/load3dfapp/load3dfapp.component';
 import { AnnalsendckComponent } from './check/annalsendck/annalsendck.component';
+import { ApdashboardComponent } from './apdashboard/apdashboard.component';
 
 const routes: Routes = [
   { path: '', component: HomeComponent , children : [
+    { path: '', component : ApdashboardComponent , canActivate: [AuthGuard]},
+    { path: 'apdashboard', component : ApdashboardComponent , canActivate: [AuthGuard]},
     { path: 'contractnumber', component : ContractnumberComponent , canActivate: [AuthGuard]},
     { path: 'transferannal', component : TransferannalComponent , canActivate: [AuthGuard]},
     { path: 'offercheck', component : WritecheckComponent , canActivate: [AuthGuard]},

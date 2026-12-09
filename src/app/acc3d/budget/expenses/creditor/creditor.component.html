@@ -1,192 +1,298 @@
 <div class="shadow alert border bg-white mx-4 mt-4" role="alert">
-  <div class="row mb-3">
-    <div class="col-md-10">
-      <h5 class="fw-bold"><i class="fa-solid fa-users me-2 text-primary"></i>รายการผู้รับเงิน</h5>
+  <div class="row mb-3 align-items-center">
+    <div class="col-md-8">
+      <h5 class="fw-bold mb-0"><i class="fa-solid fa-users me-2 text-primary"></i>รายการผู้รับเงิน</h5>
     </div>
-    <div class="col-md-2" align="right">
+    <div class="col-md-4 text-md-end mt-2 mt-md-0">
       <a class="btn btn-primary text-white rounded-pill px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalEditlist"
         (click)="showinput()" (click)="setshowbti()">
-        <i class="fa fa-plus-circle"></i> เพิ่มข้อมูล</a>
+        <i class="fa fa-plus-circle me-1"></i> เพิ่มข้อมูล</a>
     </div>
   </div>
-  
+
   <div>
-    <div class="shadow alert alert-info" role="alert">
-      <div class="row">
-        <div class="col-md-1" align="right">แสดงข้อมูล</div>
-        <div align="right" class="col-md-1">
-          <select (change)="onTableSizeChange($event)" class="form-select">
-            <option *ngFor="let size of tableSizes" [ngValue]="size">
-              {{ size }}
-            </option>
-          </select>
-        </div>
-        <div class="col-md-6"></div>
-        <div class="col-md-4">
-            <div class="input-group">
-              <input class="form-control border-end-0 border" type="search"
-                  placeholder="ค้นหาข้อมูล" id="example-search-input"
-                  [(ngModel)]="searchTerm" (keyup)="fetchdata()">
-              <span class="input-group-append">
-                  <button
-                      class="btn btn-outline-secondary bg-white border-start-0 border-bottom-0 border ms-n5"
-                      type="button">
-                      <i class="fa fa-search"></i>
-                  </button>
-              </span>
-          </div>
-        </div>
+    <div class="creditor-toolbar">
+      <div class="creditor-toolbar-left">
+        <span class="toolbar-label"><i class="fa-solid fa-list-ol me-1 text-secondary"></i>แสดง:</span>
+        <select class="form-select toolbar-size-select" [(ngModel)]="tableSize" (ngModelChange)="onTableSizeChange($event)">
+          <option *ngFor="let size of tableSizes" [ngValue]="size">
+            {{ size }}
+          </option>
+        </select>
+        <span class="toolbar-label">รายการต่อหน้า</span>
+        <span class="toolbar-range-badge">
+          แสดง {{ displayStart }}–{{ displayEnd }} จาก {{ totalItems | number }} รายการ
+        </span>
+      </div>
+      <div class="creditor-toolbar-search">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input class="form-control toolbar-search-input" type="text" placeholder="ค้นหาชื่อผู้รับเงิน..."
+          id="example-search-input" [(ngModel)]="searchTerm" (ngModelChange)="onSearchInput()" (keyup.enter)="fetchdata()">
+        <button *ngIf="searchTerm" type="button" class="search-clear-btn" (click)="clearSearch()" title="ล้างคำค้นหา">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
     </div>
+
     <div class="row justify-content-center center-screen" *ngIf="loading">
-      <div class="spinner-border " role="status" id="loading"></div>
+      <div class="spinner-border" role="status" id="loading"></div>
     </div>
-    <table width="100%" id="example" class="shadow-lg table table-bordered  table-striped table-hover btn-font3">
-      <thead>
-        <tr class="bg-primary text-white">
-          <th><div align="center">ที่</div></th>
-          <th><div align="center">ประเภทเจ้าหนี้</div></th>
-          <th><div align="center">ชื่อ</div></th>
-          <th><div align="center">ที่อยู่</div></th>
-          <th><div align="center">จัดการข้อมูล</div></th>
-        </tr>
-      </thead>
-      <tbody>
-        <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
 
-        <tr *ngFor="let p of datalist|filter:searchTerm|paginate : {
-                itemsPerPage: tableSize,
-                currentPage: page,
-                totalItems: count
-                } ; let i = index">
-          <td width="5%" align="center">{{(page*tableSize)-tableSize+i+1}}</td>
-          <td>{{p.GCTYPECOMPANY_NAME}}</td>
-          <td>{{p.GCPRECOMPANY_NAME}}{{p.FNCREDITOR_NAME}}</td>
-          <td>ตำบล{{p.FNCREDITOR_DISTRICT}} อำเภอ{{p.FNCREDITOR_CITY}} จังหวัด{{p.PROVINCE_TNAME}} </td>
-          <td width="10%">
-            <a role="button" title="ลบข้อมูล" class="btn btn-danger text-white"
-              (click)="deleteData(p.FNCREDITOR_CODE)"><i class="fa fa-trash"></i> </a>&nbsp;
-            <a role="button" title="แก้ไข" data-bs-toggle="modal" data-bs-target="#modalEditlist"
-              class="btn btn-warning text-white" (click)="editdata(p.FNCREDITOR_CODE)"><i
-                class="fa fa-edit"></i></a>&nbsp;
-          </td>
+    <div class="table-responsive-lg creditor-table-wrap">
+      <table width="100%" id="example" class="table align-middle mb-0 btn-font3 creditor-table tableFixHead">
+        <thead>
+          <tr>
+            <th class="text-center" width="6%">#</th>
+            <th class="sortable" width="18%" (click)="sortBy('GCTYPECOMPANY_NAME')">
+              <i class="fa-solid fa-building me-1"></i>ประเภทเจ้าหนี้
+              <i class="fa-solid ms-1" [ngClass]="getSortIcon('GCTYPECOMPANY_NAME')"></i>
+            </th>
+            <th class="sortable" width="32%" (click)="sortBy('FNCREDITOR_NAME')">
+              <i class="fa-solid fa-user-tie me-1"></i>ชื่อผู้รับเงิน/ร้านค้า
+              <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNCREDITOR_NAME')"></i>
+            </th>
+            <th class="sortable" width="32%" (click)="sortBy('ADDRESS')">
+              <i class="fa-solid fa-location-dot me-1"></i>ที่อยู่
+              <i class="fa-solid ms-1" [ngClass]="getSortIcon('ADDRESS')"></i>
+            </th>
+            <th class="text-center" width="12%">
+              <i class="fa-solid fa-sliders me-1"></i>จัดการข้อมูล
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of datalist | paginate : {
+                  id: 'creditorPager',
+                  itemsPerPage: tableSize,
+                  currentPage: page
+                  } ; let i = index">
+            <td class="text-center">
+              <span class="row-index-badge">{{(page*tableSize)-tableSize+i+1}}</span>
+            </td>
+            <td>
+              <span class="category-pill" *ngIf="p.GCTYPECOMPANY_NAME; else emptyCell">
+                {{p.GCTYPECOMPANY_NAME}}
+              </span>
+            </td>
+            <td>
+              <div class="creditor-name">{{p.GCPRECOMPANY_NAME}}{{p.FNCREDITOR_NAME}}</div>
+            </td>
+            <td>
+              <div class="creditor-addr" *ngIf="formatAddress(p); else emptyCell">{{formatAddress(p)}}</div>
+            </td>
+            <td class="text-center">
+              <div class="action-btn-group">
+                <a role="button" class="act-btn act-edit" title="แก้ไขข้อมูล" data-bs-toggle="modal"
+                  data-bs-target="#modalEditlist" (click)="editdata(p.FNCREDITOR_CODE)">
+                  <i class="fa fa-edit"></i>
+                </a>
+                <a role="button" class="act-btn act-delete" title="ลบข้อมูล"
+                  (click)="deleteData(p.FNCREDITOR_CODE)">
+                  <i class="fa fa-trash"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
 
-        </tr>
-
-        <tr *ngIf="!rownum">
-          <td colspan="5">ไม่มีข้อมูล{{rownum}}</td>
-        </tr>
-      </tbody>
-    </table>
-    <div class="d-flex justify-content-left">
-      <pagination-controls previousLabel="Prev" nextLabel="Next" (pageChange)="onTableDataChange($event)">
-      </pagination-controls>
+          <tr *ngIf="!loading && totalItems === 0" class="creditor-empty-row">
+            <td colspan="5">
+              <i class="fa-regular fa-folder-open fa-lg me-2"></i>กรุณาพิมพ์ค้นหาชื่อผู้รับเงิน หรือไม่พบข้อมูล
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #emptyCell><span class="cell-empty">—</span></ng-template>
     </div>
+
+    <pagination-template #p="paginationApi" id="creditorPager" [maxSize]="7"
+      (pageChange)="onTableDataChange($event)" (pageBoundsCorrection)="onTableDataChange($event)">
+      <div class="creditor-pagination-bar mt-3" *ngIf="p.getTotalItems() > 0">
+        <div class="creditor-pagination">
+          <button type="button" class="pg-btn" title="หน้าแรก" [disabled]="p.isFirstPage()"
+            (click)="p.setCurrent(1)">
+            <i class="fa-solid fa-angles-left"></i>
+          </button>
+          <button type="button" class="pg-btn pg-nav" [disabled]="p.isFirstPage()" (click)="p.previous()">
+            <i class="fa-solid fa-chevron-left me-1"></i>ก่อนหน้า
+          </button>
+          <ng-container *ngFor="let pageItem of p.pages">
+            <span *ngIf="pageItem.label === '...'" class="pg-ellipsis">...</span>
+            <button *ngIf="pageItem.label !== '...'" type="button" class="pg-btn"
+              [class.active]="p.getCurrent() === pageItem.value" (click)="p.setCurrent(pageItem.value)">
+              {{ pageItem.label }}
+            </button>
+          </ng-container>
+          <button type="button" class="pg-btn pg-nav" [disabled]="p.isLastPage()" (click)="p.next()">
+            ถัดไป<i class="fa-solid fa-chevron-right ms-1"></i>
+          </button>
+          <button type="button" class="pg-btn" title="หน้าสุดท้าย" [disabled]="p.isLastPage()"
+            (click)="p.setCurrent(p.getLastPage())">
+            <i class="fa-solid fa-angles-right"></i>
+          </button>
+        </div>
+      </div>
+    </pagination-template>
   </div>
 </div>
 
 <!-- Modal -->
-
-<div class="modal fade" data-bs-focus="false" id="modalEditlist" data-bs-backdrop="static" data-bs-keyboard="false" aria-hidden="true" aria-labelledby="exampleModalToggleLabel" tabindex="-1">
-  <div class="modal-dialog modal-xl">
-    <div class="modal-content">
-      <div class="modal-header bg-primary">
-        <h5 class="modal-title text-white" id="exampleModalToggleLabel">รายละเอียดผู้รับเงิน</h5>
-        <button type="button" class="btn-close bg-white" data-bs-dismiss="modal" aria-label="Close"></button>
+<div class="modal fade" data-bs-focus="false" id="modalEditlist" data-bs-backdrop="static" data-bs-keyboard="false"
+  aria-hidden="true" aria-labelledby="exampleModalToggleLabel" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content creditor-modal-content">
+      <div class="modal-header creditor-modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <div class="modal-header-icon">
+            <i class="fa-solid fa-user-pen"></i>
+          </div>
+          <div>
+            <h5 class="modal-title text-white fw-bold mb-0" id="exampleModalToggleLabel">รายละเอียดผู้รับเงิน</h5>
+            <div class="modal-subtitle">{{ rowpbu ? 'แก้ไขรายละเอียดผู้รับเงิน/ร้านค้า' : 'เพิ่มข้อมูลผู้รับเงิน/ร้านค้าใหม่' }}</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body">
-        <div class="row">
-          <div class="col-md-3 text-secondary" style="font-size: 10pt"> ประเภทเจ้าหนี้ </div>
-          <div class="col-md-2 text-secondary" style="font-size: 10pt">คำนำหน้า </div>
-          <div class="col-md-3 text-secondary" style="font-size: 10pt"> ชื่อภาษาไทย </div>
-        </div>
-        <div class="row">
-          <div class="col-md-3">
-            <input name="FNCREDITOR_CODE" type="hidden" id="FNCREDITOR_CODE" [(ngModel)]="dataAdd.FNCREDITOR_CODE" />
-            <select name="GCTYPECOMPANY_CODE" id="GCTYPECOMPANY_CODE" class="form-select"
-              [(ngModel)]="dataAdd.GCTYPECOMPANY_CODE">
-              <option [value]="type.GCTYPECOMPANY_CODE" *ngFor="let type of datatypec">{{type.GCTYPECOMPANY_NAME}}
-              </option>
-            </select>
+      <div class="modal-body creditor-modal-body">
+        <input name="FNCREDITOR_CODE" type="hidden" id="FNCREDITOR_CODE" [(ngModel)]="dataAdd.FNCREDITOR_CODE" />
+
+        <div class="form-section-card mb-3">
+          <div class="form-section-title">
+            <span class="section-icon bg-primary-subtle text-primary"><i class="fa-solid fa-id-card"></i></span>
+            <span>ข้อมูลผู้รับเงิน</span>
           </div>
-          <div class="col-md-2">
-            <select name="GCPRECOMPANY_CODE" id="GCPRECOMPANY_CODE" class="form-select"
-              [(ngModel)]="dataAdd.GCPRECOMPANY_CODE">
-              <option [value]="pre.GCPRECOMPANY_CODE" *ngFor="let pre of datapre">{{pre.GCPRECOMPANY_NAME}}</option>
-            </select>
+          <div class="row g-2">
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold text-secondary mb-1">ประเภทเจ้าหนี้ <span class="text-danger">*</span></label>
+              <select name="GCTYPECOMPANY_CODE" id="GCTYPECOMPANY_CODE" class="form-select creditor-form-select"
+                [(ngModel)]="dataAdd.GCTYPECOMPANY_CODE">
+                <option value="">-- เลือกประเภท --</option>
+                <option [value]="type.GCTYPECOMPANY_CODE" *ngFor="let type of datatypec">{{type.GCTYPECOMPANY_NAME}}
+                </option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-semibold text-secondary mb-1">คำนำหน้า <span class="text-danger">*</span></label>
+              <select name="GCPRECOMPANY_CODE" id="GCPRECOMPANY_CODE" class="form-select creditor-form-select"
+                [(ngModel)]="dataAdd.GCPRECOMPANY_CODE">
+                <option value="">-- เลือก --</option>
+                <option [value]="pre.GCPRECOMPANY_CODE" *ngFor="let pre of datapre">{{pre.GCPRECOMPANY_NAME}}</option>
+              </select>
+            </div>
+            <div class="col-md-7">
+              <label class="form-label small fw-semibold text-secondary mb-1">ชื่อภาษาไทย <span class="text-danger">*</span></label>
+              <input name="FNCREDITOR_NAME" id="FNCREDITOR_NAME" type="text" class="form-control creditor-form-control"
+                placeholder="ระบุชื่อภาษาไทย" [(ngModel)]="dataAdd.FNCREDITOR_NAME">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary mb-1">ชื่อภาษาอังกฤษ</label>
+              <input name="FNCREDITOR_ENAME" id="FNCREDITOR_ENAME" type="text" class="form-control creditor-form-control"
+                placeholder="ระบุชื่อภาษาอังกฤษ" [(ngModel)]="dataAdd.FNCREDITOR_ENAME">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary mb-1">ชื่ออาคาร</label>
+              <input name="FNCREDITOR_BUILDING" id="FNCREDITOR_BUILDING" type="text" class="form-control creditor-form-control"
+                placeholder="ระบุชื่ออาคาร/หมู่บ้าน" [(ngModel)]="dataAdd.FNCREDITOR_BUILDING">
+            </div>
           </div>
-          <div class="col-md-7">
-            <input name="FNCREDITOR_NAME" id="FNCREDITOR_NAME" type="text" class="form-control"
-              placeholder="ชื่อภาษาไทย " [(ngModel)]="dataAdd.FNCREDITOR_NAME">
+        </div>
+
+        <div class="form-section-card mb-3">
+          <div class="form-section-title">
+            <span class="section-icon bg-info-subtle text-info"><i class="fa-solid fa-location-dot"></i></span>
+            <span>ที่อยู่</span>
+          </div>
+          <div class="row g-2">
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold text-secondary mb-1">เลขที่</label>
+              <input name="FNCREDITOR_HADDR" id="FNCREDITOR_HADDR" type="text" class="form-control creditor-form-control"
+                placeholder="เลขที่" [(ngModel)]="dataAdd.FNCREDITOR_HADDR">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold text-secondary mb-1">ถนน</label>
+              <input name="FNCREDITOR_STREET" id="FNCREDITOR_STREET" type="text" class="form-control creditor-form-control"
+                placeholder="ถนน" [(ngModel)]="dataAdd.FNCREDITOR_STREET">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold text-secondary mb-1">ตำบล/แขวง</label>
+              <input name="FNCREDITOR_DISTRICT" id="FNCREDITOR_DISTRICT" type="text" class="form-control creditor-form-control"
+                placeholder="ตำบล/แขวง" [(ngModel)]="dataAdd.FNCREDITOR_DISTRICT">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold text-secondary mb-1">อำเภอ/เขต</label>
+              <input name="FNCREDITOR_CITY" id="FNCREDITOR_CITY" type="text" class="form-control creditor-form-control"
+                placeholder="อำเภอ/เขต" [(ngModel)]="dataAdd.FNCREDITOR_CITY">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary mb-1">จังหวัด <span class="text-danger">*</span></label>
+              <select name="PROVINCE_ID" id="PROVINCE_ID" class="form-select creditor-form-select" [(ngModel)]="dataAdd.PROVINCE_ID">
+                <option value="">-- เลือกจังหวัด --</option>
+                <option [value]="pro.PROVINCE_ID" *ngFor="let pro of dataprovince">{{pro.PROVINCE_TNAME}}</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold text-secondary mb-1">รหัสไปรษณีย์</label>
+              <input name="FNCREDITOR_ZIPCODE" id="FNCREDITOR_ZIPCODE" type="text" class="form-control creditor-form-control"
+                placeholder="รหัสไปรษณีย์ 5 หลัก" [(ngModel)]="dataAdd.FNCREDITOR_ZIPCODE">
+            </div>
           </div>
         </div>
-        <div class="row">
-          <div class="col-md-6 text-secondary" style="font-size: 10pt"> ชื่อภาษาอังกฤษ </div>
-          <div class="col-md-6 text-secondary" style="font-size: 10pt">ชื่ออาคาร </div>
-        </div>
-        <div class="row">
-          <div class="col-md-6">
-            <input name="FNCREDITOR_ENAME" id="FNCREDITOR_ENAME" type="text" class="form-control"
-              placeholder="ชื่อภาษาอังกฤษ " [(ngModel)]="dataAdd.FNCREDITOR_ENAME">
+
+        <div class="form-section-card">
+          <div class="form-section-title">
+            <span class="section-icon bg-success-subtle text-success"><i class="fa-solid fa-address-book"></i></span>
+            <span>ข้อมูลติดต่อ</span>
           </div>
-          <div class="col-md-6">
-            <input name="FNCREDITOR_BUILDING" id="FNCREDITOR_BUILDING" type="text" class="form-control"
-              placeholder="ชื่ออาคาร " [(ngModel)]="dataAdd.FNCREDITOR_BUILDING">
+          <div class="row g-2">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary mb-1">โทรศัพท์</label>
+              <div class="input-group creditor-input-group">
+                <span class="input-group-text"><i class="fa-solid fa-phone"></i></span>
+                <input name="FNCREDITOR_PHONE" id="FNCREDITOR_PHONE" type="text" class="form-control"
+                  placeholder="เบอร์โทรศัพท์" [(ngModel)]="dataAdd.FNCREDITOR_PHONE">
+                <span class="input-group-text ext-label">ต่อ</span>
+                <input name="FNCREDITOR_EXTPHONE" id="FNCREDITOR_EXTPHONE" type="text" class="form-control ext-input"
+                  placeholder="ต่อ" [(ngModel)]="dataAdd.FNCREDITOR_EXTPHONE">
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary mb-1">FAX</label>
+              <div class="input-group creditor-input-group">
+                <span class="input-group-text"><i class="fa-solid fa-fax"></i></span>
+                <input name="FNCREDITOR_FAX" id="FNCREDITOR_FAX" type="text" class="form-control"
+                  placeholder="เบอร์ FAX" [(ngModel)]="dataAdd.FNCREDITOR_FAX">
+                <span class="input-group-text ext-label">ต่อ</span>
+                <input name="FNCREDITOR_EXTFAX" id="FNCREDITOR_EXTFAX" type="text" class="form-control ext-input"
+                  placeholder="ต่อ" [(ngModel)]="dataAdd.FNCREDITOR_EXTFAX">
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-secondary mb-1">อีเมล</label>
+              <div class="input-group creditor-input-group">
+                <span class="input-group-text"><i class="fa-solid fa-envelope"></i></span>
+                <input name="FNCREDITOR_EMAIL" id="FNCREDITOR_EMAIL" type="email" class="form-control"
+                  placeholder="name@example.com" [(ngModel)]="dataAdd.FNCREDITOR_EMAIL">
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="row">
-          <div class="col-md-3 text-secondary" style="font-size: 10pt">เลขที่</div>
-          <div class="col-md-3 text-secondary" style="font-size: 10pt"> ถนน</div>
-          <div class="col-md-3 text-secondary" style="font-size: 10pt"> ตำบล</div>
-          <div class="col-md-3 text-secondary" style="font-size: 10pt">อำเภอ</div>
-        </div>
-        <div class="row">
-          <div class="col-md-3"> <input name="FNCREDITOR_HADDR" id="FNCREDITOR_HADDR" type="text" class="form-control"
-              placeholder="เลขที่ " [(ngModel)]="dataAdd.FNCREDITOR_HADDR"></div>
-          <div class="col-md-3"> <input name="FNCREDITOR_STREET" id="FNCREDITOR_STREET" type="text" class="form-control"
-              placeholder="ถนน" [(ngModel)]="dataAdd.FNCREDITOR_STREET"></div>
-          <div class="col-md-3"> <input name="FNCREDITOR_DISTRICT" id="FNCREDITOR_DISTRICT" type="text"
-              class="form-control" placeholder="ตำบล" [(ngModel)]="dataAdd.FNCREDITOR_DISTRICT"></div>
-          <div class="col-md-3"> <input name="FNCREDITOR_CITY" id="FNCREDITOR_CITY" type="text" class="form-control"
-              placeholder="อำเภอ" [(ngModel)]="dataAdd.FNCREDITOR_CITY"></div>
-        </div>
-        <div class="row">
-          <div class="col-md-3 text-secondary" style="font-size: 10pt">จังหวัด</div>
-          <div class="col-md-3 text-secondary" style="font-size: 10pt">รหัสไปรษณี</div>
-          <div class="col-md-4 text-secondary" style="font-size: 10pt">โทรศัพท์</div>
-          <div class="col-md-2 text-secondary" style="font-size: 10pt">ต่อเบอร์</div>
-        </div>
-        <div class="row">
-          <div class="col-md-3"> <select name="PROVINCE_ID" id="PROVINCE_ID" class="form-select"
-              [(ngModel)]="dataAdd.PROVINCE_ID">
-              <option [value]="pro.PROVINCE_ID" *ngFor="let pro of dataprovince">{{pro.PROVINCE_TNAME}}</option>
-            </select></div>
-          <div class="col-md-3"> <input name="FNCREDITOR_ZIPCODE" id="FNCREDITOR_ZIPCODE" type="text"
-              class="form-control" placeholder="รหัสไปรษณี " [(ngModel)]="dataAdd.FNCREDITOR_ZIPCODE"></div>
-          <div class="col-md-4"> <input name="FNCREDITOR_PHONE" id="FNCREDITOR_PHONE" type="text" class="form-control"
-              placeholder="โทรศัพท์ " [(ngModel)]="dataAdd.FNCREDITOR_PHONE"></div>
-          <div class="col-md-2"> <input name="FNCREDITOR_EXTPHONE" id="FNCREDITOR_EXTPHONE" type="text"
-              class="form-control" placeholder="ต่อเบอร์ " [(ngModel)]="dataAdd.FNCREDITOR_EXTPHONE"></div>
-        </div>
-        <div class="row">
-          <div class="col-md-5 text-secondary" style="font-size: 10pt">FAX </div>
-          <div class="col-md-2 text-secondary" style="font-size: 10pt">ต่อเบอร์</div>
-          <div class="col-md-5 text-secondary" style="font-size: 10pt">อีเมลล์</div>
-        </div>
-        <div class="row">
-          <div class="col-md-5"> <input name="FNCREDITOR_FAX" id="FNCREDITOR_FAX" type="text" class="form-control"
-              placeholder="FAX " [(ngModel)]="dataAdd.FNCREDITOR_FAX"></div>
-          <div class="col-md-2"> <input name="FNCREDITOR_EXTFAX" id="FNCREDITOR_EXTFAX" type="text" class="form-control"
-              placeholder="ต่อเบอร์ " [(ngModel)]="dataAdd.FNCREDITOR_EXTFAX"></div>
-          <div class="col-md-5"> <input name="FNCREDITOR_EMAIL" id="FNCREDITOR_EMAIL" type="text" class="form-control"
-              placeholder="อีเมลล์ " [(ngModel)]="dataAdd.FNCREDITOR_EMAIL"></div>
         </div>
       </div>
 
-      <div class="modal-footer">
-        <button id="ModalClose" type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
-        <button *ngIf="rowpbi" type="button" class="btn btn-primary" (click)="insertdata()">บันทึกข้อมูล</button>
-        <button *ngIf="rowpbu" type="button" class="btn btn-primary" (click)="updatedata()">แก้ไขข้อมูล</button>
+      <div class="modal-footer creditor-modal-footer justify-content-between">
+        <span class="text-muted small"><span class="text-danger">*</span> จำเป็นต้องกรอก</span>
+        <div class="d-flex gap-2">
+          <button id="ModalClose" type="button" class="btn btn-light border rounded-pill px-4 fw-semibold"
+            data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark me-1"></i>ปิด
+          </button>
+          <button *ngIf="rowpbi" type="button" class="btn btn-primary btn-save-gradient rounded-pill px-4 fw-semibold"
+            (click)="insertdata()">
+            <i class="fa-solid fa-save me-1"></i>บันทึกข้อมูล
+          </button>
+          <button *ngIf="rowpbu" type="button" class="btn btn-primary btn-save-gradient rounded-pill px-4 fw-semibold"
+            (click)="updatedata()">
+            <i class="fa-solid fa-save me-1"></i>แก้ไขข้อมูล
+          </button>
+        </div>
       </div>
     </div>
   </div>

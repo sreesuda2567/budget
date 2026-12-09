@@ -142,7 +142,7 @@
               {{p.PLPROJECTSTDT_DATE}}
             </td>
             <td width="10%" align="center">
-               <a *ngIf="p.link" role="button" title="รายงาน" class="btn btn-success text-white" data-bs-toggle="offcanvas" data-bs-target="#pdfPreviewOffcanvas" (click)="previewPdf(p.link)">
+               <a *ngIf="p.link" role="button" title="รายงาน" class="btn btn-success text-white" data-bs-toggle="offcanvas" data-bs-target="#pdfPreviewOffcanvas" (click)="previewPdf(p.link, p)">
                   <i class="fas fa-file-alt"></i>
                 </a>&nbsp;
               <a role="button" class="btn btn-warning text-white" data-bs-toggle="modal"

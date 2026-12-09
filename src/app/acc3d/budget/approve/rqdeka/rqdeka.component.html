@@ -1,317 +1,403 @@
 <div class="shadow alert border bg-white mx-4 mt-4" role="alert">
-    <div class="row mb-3">
-        <div class="col-md-10">
-            <h5 class="fw-bold"><i class="fa-solid fa-file-invoice-dollar me-2 text-primary"></i>ทะเบียนคุมเลขฎีกา</h5>
-        </div>
-        <div class="col-md-2" align="right">
-            <a class="btn btn-primary text-white rounded-pill px-4 shadow-sm" data-bs-toggle="modal"
-                data-bs-target="#modalrqvehicle" (click)="showinput()" (click)="setshowbti()">
-                <i class="fa fa-plus-circle"></i> เพิ่มข้อมูล</a>
-        </div>
+  <div class="row mb-3 align-items-center">
+    <div class="col-md-8">
+      <h5 class="fw-bold mb-0"><i class="fa-solid fa-file-invoice-dollar me-2 text-primary"></i>ทะเบียนคุมเลขฎีกา</h5>
     </div>
-
-    <div>
-        <div class="shadow alert alert-info" role="alert">
-            <div class="row">
-                <div class="col">
-                    <!-- BASIC TABLE -->
-                    <div class="panel">
-                        <div class="panel-heading">
-                            <div class="row">
-                                <div class="col-md-9 text-secondary" style="font-size: 10pt">
-                                    <label> หน่วยเบิกจ่าย: </label>
-                                    <input type="hidden" class="form-control" name="PRIVILEGE_RSTATUS"
-                                        id="PRIVILEGE_RSTATUS" [(ngModel)]="dataAdd.PRIVILEGE_RSTATUS">
-                                    <select name="f_code" id="f_code" class="form-select"
-                                        [(ngModel)]="dataAdd.CAMPUS_CODE" (change)="fetchdatalist()"
-                                        (click)="fetchdataCam()">
-                                        <option value="" *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A'">
-                                            ทุกวิทยาเขต
-                                        </option>
-                                        <option [value]="cam.CAMPUS_CODE" *ngFor="let cam of dataCam">
-                                            {{cam.CAMPUS_TNAME}}</option>
-                                    </select>
-                                </div>
-
-                                <div class="col-md-2 " style="font-size: 10pt">
-                                    <label>ปีงบประมาณ: </label>
-                                    <select name="y_code" id="y_code" class="form-select"
-                                        [(ngModel)]="dataAdd.PLYEARBUDGET_CODE">
-                                        <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">
-                                            {{year.PLYEARBUDGET_CODE}}
-                                        </option>
-                                    </select>
-                                </div>
-                                <div class="col-md-1 ">
-                                    <br>
-                                    <button type="submit" class="btn btn-primary" id="submitinsert"
-                                        (click)="fetchdatalist()"><i class="fa fa-search"></i>&nbsp;ค้นหา</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <br>
-        <div class="row justify-content-center center-screen" *ngIf="loading">
-            <div class="spinner-border " role="status" id="loading"></div>
-        </div>
-        <div class="shadow alert alert-secondary" role="alert">
-            <div class="row">
-                <div align="right" class="col-md-1">แสดงข้อมูล</div>
-                <div align="right" class="col-md-1">
-                    <select (change)="onTableSizeChange($event)" class="form-select">
-                        <option *ngFor="let size of tableSizes" [ngValue]="size">
-                            {{ size }}
-                        </option>
-                    </select>
-                </div>
-                <div align="right" class="col-md-1">
-                </div>
-                <div class="col-md-6"></div>
-                <div class="col-md-3">
-                    <input type="text" class="form-control" placeholder="ค้นหาข้อมูล" [(ngModel)]="searchTerm">
-                </div>
-            </div>
-        </div>
-        <div class="table-responsive-lg">
-            <table id="excel-table" class="shadow-lg table table-bordered table-striped table-hover">
-                <thead>
-                    <tr class="bg-primary  text-white">
-                        <th>
-                            <div align="center">ที่</div>
-                        </th>
-                        <th>
-                            <div align="center">วันที่</div>
-                        </th>
-                        <th>
-                            <div align="center">เลขฎีกา</div>
-                        </th>
-                        <th>
-                            <div align="center">เลข3ดี</div>
-                        </th>
-                        <th>
-                            <div align="center">เรื่อง</div>
-                        </th>
-                        <th>
-                            <div align="center">หมายเหตุ</div>
-                        </th>
-                        <th>
-                            <div align="center">จำนวนเงินขอเบิก</div>
-                        </th>
-                        <th>
-                            <div align="center">จำนวนเงินหักส่ง</div>
-                        </th>
-                        <th>
-                            <div align="center">ค่าปรับ</div>
-                        </th>
-                        <th>
-                            <div align="center">จำนวนเงินขอรับ</div>
-                        </th>
-                        <th>
-                            <div align="center">สถานะ</div>
-                        </th>
-                        <th>
-                            <div align="center">จัดการข้อมูล</div>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr *ngFor="let p of datalist|filter:searchTerm|paginate : {
-                itemsPerPage: tableSize,
-                currentPage: page,
-                totalItems: count
-                }let i = index">
-                        <td width="5%" align="center">{{(page*tableSize)-tableSize+i+1}}</td>
-                        <td>{{p.FNDEKA_DATE1}}</td>
-                        <td>{{p.FNDEKA_DEKA}}/{{p.PLYEARBUDGET_CODE}}</td>
-                        <td>{{p.FNEXPENSES_STEP_LIST}}</td>
-                        <td>{{p.FNDEKA_REMARK}}
-                            <br>
-                            <i class="text-secondary">[{{p.FNDEKA_NAME}}]</i>
-                        </td>
-                        <td>{{p.FNDEKA_REMARKD}}</td>
-                        <td align="right">{{p.FNDEKA_MONEY| number : '1.2-2'}}</td>
-                        <td align="right">{{p.FNDEKA_TAX| number : '1.2-2'}}</td>
-                        <td align="right">{{p.FNDEKA_FINE || 0 | number : '1.2-2'}}</td>
-                        <td align="right">{{p.FNDEKA_MONEY-p.FNDEKA_TAX-(p.FNDEKA_FINE||0)| number : '1.2-2'}}</td>
-                        <td>{{p.DEKASTATUS_NAME}}</td>
-                        <td width="8%" align="center">
-                            <a *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A'" role="button" title="ลบข้อมูล"
-                                class="btn btn-danger text-white" (click)="deleteData(p.FNDEKA_CODE)"><i
-                                    class="fa fa-trash"></i>
-                            </a>&nbsp;
-                            <a role="button" title="แก้ไข" data-bs-toggle="modal" data-bs-target="#modalrqvehicle"
-                                class="btn btn-warning text-white" (click)="editdata(p.FNDEKA_CODE)"><i
-                                    class="fa fa-edit"></i></a>
-
-                        </td>
-                    </tr>
-                    <tr *ngIf="!rownum">
-                        <td colspan="12">ไม่มีข้อมูล{{rownum}}</td>
-                    </tr>
-                </tbody>
-            </table>
-            <div class="d-flex justify-content-left">
-                <pagination-controls previousLabel="Prev" nextLabel="Next" (pageChange)="onTableDataChange($event)">
-                </pagination-controls>
-            </div>
-        </div>
+    <div class="col-md-4 text-md-end mt-2 mt-md-0">
+      <a class="btn btn-primary text-white rounded-pill px-4 shadow-sm" data-bs-toggle="modal"
+        data-bs-target="#modalrqvehicle" (click)="showinput(); setshowbti()">
+        <i class="fa fa-plus-circle me-1"></i> เพิ่มข้อมูล</a>
     </div>
+  </div>
+
+  <div class="shadow alert alert-info rqdeka-filter-card mb-3" role="alert">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-7">
+        <label for="f_code" class="form-label small fw-semibold text-secondary mb-1">
+          <i class="fa-solid fa-building-columns me-1 text-primary"></i>หน่วยเบิกจ่าย
+        </label>
+        <input type="hidden" class="form-control" name="PRIVILEGE_RSTATUS" id="PRIVILEGE_RSTATUS"
+          [(ngModel)]="dataAdd.PRIVILEGE_RSTATUS">
+        <select name="f_code" id="f_code" class="form-select" [(ngModel)]="dataAdd.CAMPUS_CODE"
+          (change)="fetchdataCam(); fetchdatalist()">
+          <option value="" *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A'">ทุกวิทยาเขต</option>
+          <option [value]="cam.CAMPUS_CODE" *ngFor="let cam of dataCam">{{cam.CAMPUS_TNAME}}</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label for="y_code" class="form-label small fw-semibold text-secondary mb-1">
+          <i class="fa-regular fa-calendar me-1 text-primary"></i>ปีงบประมาณ
+        </label>
+        <select name="y_code" id="y_code" class="form-select" (change)="fetchdatalist()"
+          [(ngModel)]="dataAdd.PLYEARBUDGET_CODE">
+          <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">{{year.PLYEARBUDGET_CODE}}</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary w-100 rqdeka-search-btn shadow-sm" id="submitinsert"
+          (click)="fetchdatalist()">
+          <i class="fa fa-search me-1"></i>ค้นหา
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="rqdeka-toolbar">
+    <div class="rqdeka-toolbar-left">
+      <span class="toolbar-label"><i class="fa-solid fa-list-ol me-1 text-secondary"></i>แสดง:</span>
+      <select class="form-select toolbar-size-select" [(ngModel)]="tableSize" (ngModelChange)="onTableSizeChange($event)">
+        <option *ngFor="let size of tableSizes" [ngValue]="size">
+          {{ size }}
+        </option>
+      </select>
+      <span class="toolbar-label">รายการต่อหน้า</span>
+      <span class="toolbar-range-badge">
+        แสดง {{ displayStart }}–{{ displayEnd }} จาก {{ filteredTotal | number }} รายการ
+      </span>
+    </div>
+    <div class="rqdeka-toolbar-search">
+      <i class="fa-solid fa-magnifying-glass search-icon"></i>
+      <input type="text" class="form-control toolbar-search-input" placeholder="ค้นหาข้อมูล..."
+        id="rqdeka-search-input" [(ngModel)]="searchTerm" (ngModelChange)="page = 1">
+      <button *ngIf="searchTerm" type="button" class="search-clear-btn" (click)="clearSearch()" title="ล้างคำค้นหา">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="row justify-content-center center-screen" *ngIf="loading">
+    <div class="spinner-border" role="status" id="loading"></div>
+  </div>
+
+  <div class="table-responsive-lg rqdeka-table-wrap">
+    <table id="excel-table" class="table align-middle mb-0 btn-font3 rqdeka-table tableFixHead">
+      <thead>
+        <tr>
+          <th class="text-center" width="4%">#</th>
+          <th class="sortable text-center" width="8%" (click)="sortBy('FNDEKA_DATE1')">
+            <i class="fa-regular fa-calendar me-1"></i>วันที่
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNDEKA_DATE1')"></i>
+          </th>
+          <th class="sortable text-center" width="8%" (click)="sortBy('FNDEKA_DEKA')">
+            <i class="fa-solid fa-receipt me-1"></i>เลขฎีกา
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNDEKA_DEKA')"></i>
+          </th>
+          <th class="sortable text-center" width="8%" (click)="sortBy('FNEXPENSES_STEP_LIST')">
+            <i class="fa-solid fa-hashtag me-1"></i>เลข3ดี
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNEXPENSES_STEP_LIST')"></i>
+          </th>
+          <th class="sortable" width="20%" (click)="sortBy('FNDEKA_REMARK')">
+            <i class="fa-solid fa-file-lines me-1"></i>เรื่อง
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNDEKA_REMARK')"></i>
+          </th>
+          <th class="sortable" width="10%" (click)="sortBy('FNDEKA_REMARKD')">
+            <i class="fa-solid fa-note-sticky me-1"></i>หมายเหตุ
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNDEKA_REMARKD')"></i>
+          </th>
+          <th class="sortable text-end" width="8%" (click)="sortBy('FNDEKA_MONEY')">
+            <i class="fa-solid fa-coins me-1"></i>ขอเบิก
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNDEKA_MONEY')"></i>
+          </th>
+          <th class="sortable text-end" width="7%" (click)="sortBy('FNDEKA_TAX')">
+            <i class="fa-solid fa-money-bill-transfer me-1"></i>หักส่ง
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNDEKA_TAX')"></i>
+          </th>
+          <th class="sortable text-end" width="6%" (click)="sortBy('FNDEKA_FINE')">
+            <i class="fa-solid fa-gavel me-1"></i>ค่าปรับ
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNDEKA_FINE')"></i>
+          </th>
+          <th class="sortable text-end" width="8%" (click)="sortBy('NET_MONEY')">
+            <i class="fa-solid fa-hand-holding-dollar me-1"></i>ขอรับ
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('NET_MONEY')"></i>
+          </th>
+          <th class="sortable text-center" width="7%" (click)="sortBy('DEKASTATUS_NAME')">
+            <i class="fa-solid fa-circle-dot me-1"></i>สถานะ
+            <i class="fa-solid ms-1" [ngClass]="getSortIcon('DEKASTATUS_NAME')"></i>
+          </th>
+          <th class="text-center" width="6%">
+            <i class="fa-solid fa-sliders me-1"></i>จัดการข้อมูล
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of filteredList | paginate : {
+            id: 'rqdekaPager',
+            itemsPerPage: tableSize,
+            currentPage: page
+            } ; let i = index">
+          <td class="text-center">
+            <span class="row-index-badge">{{(page*tableSize)-tableSize+i+1}}</span>
+          </td>
+          <td class="text-center text-nowrap">
+            <span class="date-cell" *ngIf="p.FNDEKA_DATE1; else emptyCell">{{p.FNDEKA_DATE1}}</span>
+          </td>
+          <td class="text-center text-nowrap">
+            <span class="deka-badge" *ngIf="p.FNDEKA_DEKA; else emptyCell">{{p.FNDEKA_DEKA}}/{{p.PLYEARBUDGET_CODE}}</span>
+          </td>
+          <td class="text-center">
+            <span class="step-badge" *ngIf="p.FNEXPENSES_STEP_LIST; else emptyCell">{{p.FNEXPENSES_STEP_LIST}}</span>
+          </td>
+          <td>
+            <div class="rqdeka-title">{{p.FNDEKA_REMARK || '—'}}</div>
+            <div class="rqdeka-sub" *ngIf="p.FNDEKA_NAME">
+              <i class="fa-regular fa-user me-1"></i>{{p.FNDEKA_NAME}}
+            </div>
+          </td>
+          <td>
+            <span class="remark-text" *ngIf="p.FNDEKA_REMARKD; else emptyCell">{{p.FNDEKA_REMARKD}}</span>
+          </td>
+          <td class="text-end money-cell" [ngClass]="(+p.FNDEKA_MONEY) > 0 ? 'money-val' : 'money-zero'">
+            {{p.FNDEKA_MONEY | number : '1.2-2'}}
+          </td>
+          <td class="text-end money-cell" [ngClass]="(+p.FNDEKA_TAX) > 0 ? 'money-deduct' : 'money-zero'">
+            {{p.FNDEKA_TAX | number : '1.2-2'}}
+          </td>
+          <td class="text-end money-cell" [ngClass]="(+(p.FNDEKA_FINE || 0)) > 0 ? 'money-fine' : 'money-zero'">
+            {{(p.FNDEKA_FINE || 0) | number : '1.2-2'}}
+          </td>
+          <td class="text-end money-cell" [ngClass]="getNetMoney(p) > 0 ? 'money-net' : 'money-zero'">
+            {{getNetMoney(p) | number : '1.2-2'}}
+          </td>
+          <td class="text-center">
+            <span class="status-pill" [ngClass]="getStatusClass(p.DEKASTATUS_NAME)"
+              *ngIf="p.DEKASTATUS_NAME; else emptyCell">{{p.DEKASTATUS_NAME}}</span>
+          </td>
+          <td class="text-center">
+            <div class="action-btn-group">
+              <a *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A'" role="button" title="ลบข้อมูล" class="act-btn act-delete"
+                (click)="deleteData(p.FNDEKA_CODE)">
+                <i class="fa fa-trash"></i>
+              </a>
+              <a role="button" title="แก้ไข" data-bs-toggle="modal" data-bs-target="#modalrqvehicle"
+                class="act-btn act-edit" (click)="editdata(p.FNDEKA_CODE)">
+                <i class="fa fa-edit"></i>
+              </a>
+              
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="!loading && filteredTotal === 0" class="rqdeka-empty-row">
+          <td colspan="12">
+            <i class="fa-regular fa-folder-open fa-lg me-2"></i>ไม่พบข้อมูลทะเบียนคุมเลขฎีกา
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #emptyCell><span class="cell-empty">—</span></ng-template>
+  </div>
+
+  <pagination-template #p="paginationApi" id="rqdekaPager" [maxSize]="7"
+    (pageChange)="onTableDataChange($event)" (pageBoundsCorrection)="onTableDataChange($event)">
+    <div class="rqdeka-pagination-bar mt-3" *ngIf="p.getTotalItems() > 0">
+      <div class="rqdeka-pagination">
+        <button type="button" class="pg-btn" title="หน้าแรก" [disabled]="p.isFirstPage()" (click)="p.setCurrent(1)">
+          <i class="fa-solid fa-angles-left"></i>
+        </button>
+        <button type="button" class="pg-btn pg-nav" [disabled]="p.isFirstPage()" (click)="p.previous()">
+          <i class="fa-solid fa-chevron-left me-1"></i>ก่อนหน้า
+        </button>
+        <ng-container *ngFor="let pageItem of p.pages">
+          <span *ngIf="pageItem.label === '...'" class="pg-ellipsis">...</span>
+          <button *ngIf="pageItem.label !== '...'" type="button" class="pg-btn"
+            [class.active]="p.getCurrent() === pageItem.value" (click)="p.setCurrent(pageItem.value)">
+            {{ pageItem.label }}
+          </button>
+        </ng-container>
+        <button type="button" class="pg-btn pg-nav" [disabled]="p.isLastPage()" (click)="p.next()">
+          ถัดไป<i class="fa-solid fa-chevron-right ms-1"></i>
+        </button>
+        <button type="button" class="pg-btn" title="หน้าสุดท้าย" [disabled]="p.isLastPage()"
+          (click)="p.setCurrent(p.getLastPage())">
+          <i class="fa-solid fa-angles-right"></i>
+        </button>
+      </div>
+    </div>
+  </pagination-template>
 </div>
+
 <!-- Modal -->
 <div class="modal fade" data-bs-focus="false" id="modalrqvehicle" aria-hidden="true" data-bs-backdrop="static"
-    data-bs-keyboard="false" aria-labelledby="exampleModalToggleLabel" tabindex="-1">
-    <div class="modal-dialog modal-xl">
-        <div class="modal-content">
-            <div class="modal-header bg-primary">
-                <h5 class="modal-title text-white" id="exampleModalToggleLabel">รายละเอียด</h5>
-                <button type="button" class="btn-close bg-white" data-bs-dismiss="modal" aria-label="Close"></button>
+  data-bs-keyboard="false" aria-labelledby="exampleModalToggleLabel" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content rqdeka-modal-content">
+      <div class="modal-header rqdeka-modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <div class="modal-header-icon">
+            <i class="fa-solid fa-file-invoice-dollar"></i>
+          </div>
+          <div>
+            <h5 class="modal-title text-white fw-bold mb-0" id="exampleModalToggleLabel">รายละเอียดทะเบียนคุมเลขฎีกา</h5>
+            <div class="modal-subtitle">
+              {{ rowpbu ? 'แก้ไขรายการทะเบียนคุมเลขฎีกา' : 'เพิ่มรายการทะเบียนคุมเลขฎีกาใหม่' }}
             </div>
-            <div class="modal-body">
-
-                <div class="row">
-                    <div class="col-md-1"></div>
-                    <div class="col-md-4 " style="font-size: 10pt">
-                        <label>ปีงบประมาณ: </label>
-                        <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PLYEARBUDGET_CODE2">
-                            <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">
-                                {{year.PLYEARBUDGET_CODE}}
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="col-md-7"></div>
-                    <div class="col-md-1"></div>
-                    <div class="col-md-4 text-secondary mb-3" style="font-size: 10pt">
-                        <label> คณะ /หน่วยงาน: </label>
-                        <select name="f_code" id="f_code" class="form-select" [(ngModel)]="dataAdd.FACULTY_CODE"
-                            (change)="Passetsearch()">
-                            <option value="" *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A' || dataAdd.PRIVILEGE_RSTATUS!='1'">
-                                ทุกคณะ/หน่วยงาน</option>
-                            <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}
-                            </option>
-                        </select>
-                    </div>
-                    <div class="col-md-7"></div>
-                    <div class="col-md-1"></div>
-                    <!-- คอลัมน์ซ้าย: ค้นหา + รายชื่อ -->
-                    <div class="col-md-4">
-                        <div class="input-group input-group-sm mb-2" style="height: 31px;">
-                            <input type="text" name="p_dm" class="form-control" id="p_dm"
-                                placeholder="🔍 ค้นหาเลข3ดี..." (keyup)="Passetsearch()" [(ngModel)]="dataAdd.search">
-                            <input type="text" name="search_deka" class="form-control" id="search_deka"
-                                placeholder="🔍 ค้นหาเลขคุมเบิก..." (keyup)="Passetsearch1()"
-                                [(ngModel)]="dataAdd.search_deka">
-                        </div>
-                        <select name="SelectList" id="SelectList" multiple [(ngModel)]="dataAdd.SelectList"
-                            class="form-select form-select-sm" style="height: 180px;">
-                            <option [value]="sub.id" *ngFor="let sub of data3d; let i = index"
-                                (click)="dataAdd.FNDEKA_REMARK = sub.FNEXPENSES_TITLE">
-                                {{sub.FNEXPENSES_STEP}}จำนวนเงิน:{{sub.FNEXPENSES_AMONEY| number
-                                }}({{sub.FACULTY_ABNAME}})</option>
-                        </select>
-                    </div>
-                    <!-- ปุ่มตรงกลาง -->
-                    <div class="col-md-1 d-flex flex-column justify-content-center align-items-center gap-1">
-                        <button type="button" class="btn btn-primary btn-sm rounded-circle shadow-sm" (click)="addIt()"
-                            title="เพิ่ม" style="width: 32px; height: 32px;">
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </button>
-                        <button type="button" class="btn btn-outline-danger btn-sm rounded-circle shadow-sm"
-                            (click)="delIt()" title="ลบ" style="width: 32px; height: 32px;">
-                            <i class="fa-solid fa-arrow-left"></i>
-                        </button>
-                    </div>
-                    <!-- คอลัมน์ขวา: ที่เลือกแล้ว -->
-                    <div class="col-md-5">
-                        <div class="small text-success fw-bold mb-2 d-flex align-items-center" style="height: 31px;">
-                            <div><i class="fa-solid fa-check-circle me-1"></i>เลือกแล้ว
-                                ({{data3d2?.length || 0}} รายการ)</div>
-                        </div>
-                        <select name="PickList[]" id="PickList[]" multiple="multiple" (click)="showadd($event)"
-                            [(ngModel)]="dataAdd.PickList" class="form-select form-select-sm border-success"
-                            style="height: 180px;">
-                            <option [value]="psub.id" *ngFor="let psub of data3d2; let i = index">
-                                {{psub.FNEXPENSES_STEP}}จำนวนเงิน:{{psub.FNEXPENSES_AMONEY |
-                                number}}({{psub.FACULTY_ABNAME}})
-                            </option>
-                        </select>
-                        <div class="text-end mt-2 text-danger fw-bold" style="font-size: 14pt;">
-                            รวมเป็นเงิน : {{ sumSelectedMoney | number : '1.2-2' }} บาท
-                        </div>
-                    </div>
-
-                </div>
-
-                <div class="row mt-3">
-                    <div class="col-md-1"></div>
-                    <div class="col-md-2">
-                        <label class="text-secondary fw-bold mb-1" style="font-size: 10pt">
-                            <i class="fa-solid fa-coins text-primary me-1"></i> จำนวนเงิน:
-                        </label>
-                        <input name="FNDEKA_MONEY" id="FNDEKA_MONEY" type="text" class="form-control"
-                            placeholder="จำนวนเงิน" [(ngModel)]="dataAdd.FNDEKA_MONEY">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="text-secondary fw-bold mb-1" style="font-size: 10pt">
-                            <i class="fa-solid fa-money-bill-transfer text-primary me-1"></i> จำนวนเงินหักส่ง:
-                        </label>
-                        <input name="FNDEKA_TAX" id="FNDEKA_TAX" type="text" class="form-control" placeholder="หักส่ง"
-                            [(ngModel)]="dataAdd.FNDEKA_TAX">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="text-secondary fw-bold mb-1" style="font-size: 10pt">
-                            <i class="fa-solid fa-gavel text-primary me-1"></i> ค่าปรับ:
-                        </label>
-                        <input name="FNDEKA_FINE" id="FNDEKA_FINE" type="text" class="form-control"
-                            placeholder="ค่าปรับ" [(ngModel)]="dataAdd.FNDEKA_FINE">
-                    </div>
-                    <div class="col-md-5"></div>
-                    <div class="col-md-1"></div>
-                    <div class="col-md-10">
-                        <div class="mb-2">
-                            <label class="text-secondary fw-bold mb-1" style="font-size: 10pt">
-                                <i class="fa-solid fa-file-lines text-primary me-1"></i> เรื่อง:
-                            </label>
-                            <textarea class="form-control form-control-sm shadow-sm" name="FNDEKA_REMARK"
-                                id="FNDEKA_REMARK" rows="2" [(ngModel)]="dataAdd.FNDEKA_REMARK"
-                                placeholder="กรอกรายละเอียดเพิ่มเติม..."></textarea>
-                        </div>
-                        <div class="mb-2">
-                            <label class="text-secondary fw-bold mb-1" style="font-size: 10pt">
-                                <i class="fa-solid fa-note-sticky text-primary me-1"></i> หมายเหตุ:
-                            </label>
-                            <textarea class="form-control form-control-sm shadow-sm" name="FNDEKA_REMARKD"
-                                id="FNDEKA_REMARKD" rows="2" [(ngModel)]="dataAdd.FNDEKA_REMARKD"
-                                placeholder="กรอกหมายเหตุเพิ่มเติม..."></textarea>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-3 mb-2">
-                                <label class="text-secondary fw-bold mb-1" style="font-size: 10pt">
-                                    <i class="fa-solid fa-toggle-on text-success me-1"></i> สถานะการใช้งาน:
-                                </label>
-                                <select class="form-select form-select-sm shadow-sm" name="FNDEKA_RSTATUS"
-                                    id="FNDEKA_RSTATUS" [(ngModel)]="dataAdd.FNDEKA_RSTATUS">
-                                    <option value="" disabled selected>-- เลือกสถานะ --</option>
-                                    <option value="1" class="text-success fw-bold">&#9679; ใช้งาน</option>
-                                    <option value="0" class="text-danger fw-bold">&#9679; ยกเลิก</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <br>
-                <div class="modal-footer">
-                    <button id="ModalClose" type="button" class="btn btn-secondary rounded-pill"
-                        data-bs-dismiss="modal"><i class="fa-solid fa-times me-1"></i> ปิด</button>
-                    <button *ngIf="rowpbi" type="button" class="btn btn-primary rounded-pill" (click)="insertdata()"><i
-                            class="fa-solid fa-save me-1"></i>บันทึกข้อมูล</button>
-                    <button *ngIf="rowpbu" type="button" class="btn btn-primary rounded-pill" (click)="updatedata()"><i
-                            class="fa-solid fa-save me-1"></i>แก้ไขข้อมูล</button>
-                </div>
-            </div>
+          </div>
         </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body rqdeka-modal-body">
+        <div class="form-section-card mb-3">
+          <div class="form-section-title">
+            <span class="section-icon bg-primary-subtle text-primary"><i class="fa-solid fa-list-check"></i></span>
+            <span>เลือกรายการเลข 3 ดี</span>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-md-4">
+              <label for="modal_y_code" class="form-label small fw-semibold text-secondary mb-1">ปีงบประมาณ</label>
+              <select name="y_code" id="modal_y_code" class="form-select rqdeka-form-select"
+                [(ngModel)]="dataAdd.PLYEARBUDGET_CODE2">
+                <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">{{year.PLYEARBUDGET_CODE}}</option>
+              </select>
+            </div>
+            <div class="col-md-8">
+              <label for="modal_f_code" class="form-label small fw-semibold text-secondary mb-1">คณะ / หน่วยงาน</label>
+              <select name="f_code" id="modal_f_code" class="form-select rqdeka-form-select"
+                [(ngModel)]="dataAdd.FACULTY_CODE" (change)="Passetsearch()">
+                <option value="" *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A' || dataAdd.PRIVILEGE_RSTATUS!='1'">ทุกคณะ/หน่วยงาน</option>
+                <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-2 align-items-stretch">
+            <!-- คอลัมน์ซ้าย: ค้นหา + รายชื่อ -->
+            <div class="col-md-5 d-flex flex-column">
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <div class="input-group rqdeka-input-group">
+                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass text-secondary"></i></span>
+                    <input type="text" name="p_dm" class="form-control rqdeka-form-control" id="p_dm"
+                      placeholder="ค้นหาเลข 3 ดี..." (keyup)="Passetsearch()" [(ngModel)]="dataAdd.search">
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="input-group rqdeka-input-group">
+                    <span class="input-group-text"><i class="fa-solid fa-file-invoice text-secondary"></i></span>
+                    <input type="text" name="search_deka" class="form-control rqdeka-form-control" id="search_deka"
+                      placeholder="ค้นหาเลขคุมเบิก..." (keyup)="Passetsearch1()" [(ngModel)]="dataAdd.search_deka">
+                  </div>
+                </div>
+              </div>
+              <select name="SelectList" id="SelectList" multiple [(ngModel)]="dataAdd.SelectList"
+                class="form-select rqdeka-listbox flex-grow-1">
+                <option [value]="sub.id" *ngFor="let sub of data3d; let i = index"
+                  (click)="dataAdd.FNDEKA_REMARK = sub.FNEXPENSES_TITLE">
+                  {{sub.FNEXPENSES_STEP}} จำนวนเงิน: {{sub.FNEXPENSES_AMONEY | number}} ({{sub.FACULTY_ABNAME}})
+                </option>
+              </select>
+            </div>
+
+            <!-- ปุ่มตรงกลาง -->
+            <div class="col-md-1 d-flex flex-md-column justify-content-center align-items-center gap-2 py-2">
+              <button type="button" class="btn btn-primary rqdeka-move-btn shadow-sm" (click)="addIt()" title="เพิ่มรายการที่เลือก">
+                <i class="fa-solid fa-arrow-right"></i>
+              </button>
+              <button type="button" class="btn btn-outline-danger rqdeka-move-btn shadow-sm" (click)="delIt()" title="นำรายการออก">
+                <i class="fa-solid fa-arrow-left"></i>
+              </button>
+            </div>
+
+            <!-- คอลัมน์ขวา: ที่เลือกแล้ว -->
+            <div class="col-md-6 d-flex flex-column">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2" style="min-height: 38px;">
+                <span class="small text-success fw-bold">
+                  <i class="fa-solid fa-circle-check me-1"></i>เลือกแล้ว ({{data3d2?.length || 0}} รายการ)
+                </span>
+                <span class="rqdeka-sum-pill">
+                  รวมสุทธิ: {{ sumSelectedMoney | number : '1.2-2' }} บาท
+                </span>
+              </div>
+              <select name="PickList[]" id="PickList[]" multiple="multiple" (click)="showadd($event)"
+                [(ngModel)]="dataAdd.PickList" class="form-select rqdeka-listbox rqdeka-listbox-selected flex-grow-1">
+                <option [value]="psub.id" *ngFor="let psub of data3d2; let i = index">
+                  {{psub.FNEXPENSES_STEP}} จำนวนเงิน: {{psub.FNEXPENSES_AMONEY | number}} ({{psub.FACULTY_ABNAME}})
+                </option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section-card">
+          <div class="form-section-title">
+            <span class="section-icon bg-success-subtle text-success"><i class="fa-solid fa-file-signature"></i></span>
+            <span>ข้อมูลเลขฎีกาและจำนวนเงิน</span>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label for="FNDEKA_MONEY" class="form-label small fw-semibold text-secondary mb-1">
+                จำนวนเงิน <span class="text-danger">*</span>
+              </label>
+              <div class="input-group rqdeka-input-group">
+                <span class="input-group-text"><i class="fa-solid fa-baht-sign text-primary"></i></span>
+                <input name="FNDEKA_MONEY" id="FNDEKA_MONEY" type="text"
+                  class="form-control rqdeka-form-control rqdeka-money-input" placeholder="0.00"
+                  [(ngModel)]="dataAdd.FNDEKA_MONEY">
+                <span class="input-group-text fw-semibold text-secondary">บาท</span>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <label for="FNDEKA_TAX" class="form-label small fw-semibold text-secondary mb-1">จำนวนเงินหักส่ง</label>
+              <div class="input-group rqdeka-input-group">
+                <span class="input-group-text"><i class="fa-solid fa-money-bill-transfer text-secondary"></i></span>
+                <input name="FNDEKA_TAX" id="FNDEKA_TAX" type="text"
+                  class="form-control rqdeka-form-control rqdeka-money-input" placeholder="0.00"
+                  [(ngModel)]="dataAdd.FNDEKA_TAX">
+                <span class="input-group-text fw-semibold text-secondary">บาท</span>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <label for="FNDEKA_FINE" class="form-label small fw-semibold text-secondary mb-1">ค่าปรับ</label>
+              <div class="input-group rqdeka-input-group">
+                <span class="input-group-text"><i class="fa-solid fa-gavel text-secondary"></i></span>
+                <input name="FNDEKA_FINE" id="FNDEKA_FINE" type="text"
+                  class="form-control rqdeka-form-control rqdeka-money-input" placeholder="0.00"
+                  [(ngModel)]="dataAdd.FNDEKA_FINE">
+                <span class="input-group-text fw-semibold text-secondary">บาท</span>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <label for="FNDEKA_RSTATUS" class="form-label small fw-semibold text-secondary mb-1">สถานะการใช้งาน</label>
+              <select class="form-select rqdeka-form-select" name="FNDEKA_RSTATUS" id="FNDEKA_RSTATUS"
+                [(ngModel)]="dataAdd.FNDEKA_RSTATUS">
+                <option value="" disabled>-- เลือกสถานะ --</option>
+                <option value="1" class="text-success fw-bold">&#9679; ใช้งาน</option>
+                <option value="0" class="text-danger fw-bold">&#9679; ยกเลิก</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="FNDEKA_REMARK" class="form-label small fw-semibold text-secondary mb-1">
+                เรื่อง <span class="text-danger">*</span>
+              </label>
+              <textarea class="form-control rqdeka-form-control" name="FNDEKA_REMARK" id="FNDEKA_REMARK" rows="2"
+                [(ngModel)]="dataAdd.FNDEKA_REMARK" placeholder="กรอกรายละเอียดเพิ่มเติม..."></textarea>
+            </div>
+            <div class="col-md-6">
+              <label for="FNDEKA_REMARKD" class="form-label small fw-semibold text-secondary mb-1">หมายเหตุ</label>
+              <textarea class="form-control rqdeka-form-control" name="FNDEKA_REMARKD" id="FNDEKA_REMARKD" rows="2"
+                [(ngModel)]="dataAdd.FNDEKA_REMARKD" placeholder="กรอกหมายเหตุเพิ่มเติม..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer rqdeka-modal-footer justify-content-between">
+        <span class="text-muted small"><span class="text-danger">*</span> จำเป็นต้องกรอก</span>
+        <div class="d-flex gap-2">
+          <button id="ModalClose" type="button" class="btn btn-light border rounded-pill px-4 fw-semibold"
+            data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark me-1"></i>ปิด
+          </button>
+          <button *ngIf="rowpbi" type="button" class="btn btn-primary btn-save-gradient rounded-pill px-4 fw-semibold"
+            (click)="insertdata()">
+            <i class="fa-solid fa-save me-1"></i>บันทึกข้อมูล
+          </button>
+          <button *ngIf="rowpbu" type="button" class="btn btn-primary btn-save-gradient rounded-pill px-4 fw-semibold"
+            (click)="updatedata()">
+            <i class="fa-solid fa-save me-1"></i>แก้ไขข้อมูล
+          </button>
+        </div>
+      </div>
     </div>
+  </div>
+</div>

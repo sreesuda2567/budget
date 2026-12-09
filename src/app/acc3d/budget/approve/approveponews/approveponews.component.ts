@@ -1,4 +1,4 @@
-import { Component, OnInit, ElementRef, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, ElementRef, HostListener } from '@angular/core';
 import { ApiPdoService } from '../../../../_services/api-pui.service';
 import { TokenStorageService } from '../../../../_services/token-storage.service';
 import { first, map, startWith } from 'rxjs/operators';
@@ -19,7 +19,7 @@ defineLocale('th', thBeLocale);
   templateUrl: './approveponews.component.html',
   styleUrls: ['./approveponews.component.scss']
 })
-export class ApproveponewsComponent implements OnInit {
+export class ApproveponewsComponent implements OnInit, OnDestroy {
   title = 'angular-app';
   fileName = 'report.xlsx';
   userList = [{}]
@@ -64,7 +64,10 @@ export class ApproveponewsComponent implements OnInit {
   page = 1;
   count = 0;
   tableSize = 20;
-  tableSizes = [20, 30, 40];
+  tableSizes = [20, 30, 50, 100];
+  sortColumn = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  private searchTimer: any = null;
   number: any = [1, 2, 3, 4, 5];
   locale = 'th-be';
   locales = listLocales();
@@ -87,6 +90,12 @@ export class ApproveponewsComponent implements OnInit {
     this.dataAdd.PLMONEYPAY_CODE = '';
     this.dataAdd.search = '';
     this.fetchdata();
+  }
+
+  ngOnDestroy(): void {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+    }
   }
   showHide(elementid: any, id: any) {
     elementid.style.display = '';
@@ -328,7 +337,7 @@ export class ApproveponewsComponent implements OnInit {
     }
   }
   fetchdatalist() {
-    // console.log(this.dataAdd.FACULTY_CODE);
+    this.page = 1;
     this.loading = true;
     this.dataAdd.opt = 'readAll';
     this.apiService
@@ -336,15 +345,19 @@ export class ApproveponewsComponent implements OnInit {
       .pipe(first())
       .subscribe((data: any) => {
         if (data.status == 1) {
-          this.datalist = data.data;
+          this.datalist = data.data || [];
           this.loading = null;
           this.rownum = 1;
         } else {
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
           this.loading = null;
-          this.datalist = data.data;
-          //console.log('1');
+          this.rownum = null;
+          this.datalist = Array.isArray(data.data) ? data.data : [];
         }
+      }, () => {
+        this.loading = null;
+        this.rownum = null;
+        this.datalist = [];
       });
   }
   fetchdatalist1() {
@@ -458,10 +471,11 @@ export class ApproveponewsComponent implements OnInit {
     let sum = 0;
     for (let i = 0; i < this.dataFAdd.FNEXACCMONEYC.length; i++) {
       if (this.dataFAdd.FRACCCODEC[i] != '2116010104') {
-        sum += parseFloat(this.dataFAdd.FNEXACCMONEYC[i]);
+        const val = parseFloat(String(this.dataFAdd.FNEXACCMONEYC[i] ?? '').replace(/,/g, '')) || 0;
+        sum += val;
       }
     }
-    this.dataFAdd.FNEXPENSES_AMONEY = sum;
+    this.dataFAdd.FNEXPENSES_AMONEY = sum.toFixed(2);
   }
 
   // ฟังก์ชันสำหรับการลบข้อมูล
@@ -599,16 +613,79 @@ export class ApproveponewsComponent implements OnInit {
   // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
 
 
-  onTableDataChange(event: any) {
-    this.page = event;
+  onSearchChange(): void {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+    }
+    this.searchTimer = setTimeout(() => {
+      this.fetchdatalist();
+    }, 300);
+  }
+
+  clearSearch(): void {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+    }
+    this.dataAdd.search = '';
     this.fetchdatalist();
   }
 
+  onTableDataChange(event: any) {
+    this.page = event;
+  }
 
-  onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+  onTableSizeChange(sizeOrEvent: any): void {
+    const val = sizeOrEvent?.target ? sizeOrEvent.target.value : sizeOrEvent;
+    this.tableSize = Number(val) || 20;
     this.page = 1;
-    this.fetchdatalist();
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc' ? 'fa-sort-up sort-icon-active' : 'fa-sort-down sort-icon-active';
+  }
+
+  get sortedList(): any[] {
+    if (!Array.isArray(this.datalist)) {
+      return [];
+    }
+    if (!this.sortColumn) {
+      return this.datalist;
+    }
+    const dir = this.sortDirection === 'asc' ? 1 : -1;
+    return [...this.datalist].sort((a: any, b: any) => {
+      const av = a?.[this.sortColumn] ?? '';
+      const bv = b?.[this.sortColumn] ?? '';
+      if (this.sortColumn === 'FNEXPENSES_OMONEY') {
+        const an = Number(av) || 0;
+        const bn = Number(bv) || 0;
+        return (an - bn) * dir;
+      }
+      return String(av).localeCompare(String(bv), 'th') * dir;
+    });
+  }
+
+  get totalRows(): number {
+    return Array.isArray(this.datalist) ? this.datalist.length : 0;
+  }
+
+  get displayStart(): number {
+    return this.totalRows === 0 ? 0 : (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    return Math.min(this.page * this.tableSize, this.totalRows);
   }
 
 }

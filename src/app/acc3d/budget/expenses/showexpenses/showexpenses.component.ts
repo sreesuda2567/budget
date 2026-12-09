@@ -60,8 +60,10 @@ export class ShowexpensesComponent implements OnInit {
   page = 1;
   count = 0;
   tableSize = 20;
-  tableSizes = [20, 30, 40];
+  tableSizes = [10, 20, 30, 40, 50,100];
   rownum: any;
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
   locale = 'th-be';
   locales = listLocales();
   element: any;
@@ -303,6 +305,8 @@ export class ShowexpensesComponent implements OnInit {
     this.Mamoney = 0;
     this.Mcmoney = 0;
     this.Mrmoney = 0;
+    this.page = 1;
+    this.sortColumn = '';
     this.loading = true;
     this.datalist = null;
     this.dataAdd.opt = "readAll";
@@ -969,15 +973,137 @@ export class ShowexpensesComponent implements OnInit {
   }
   // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
   onTableDataChange(event: any) {
-    this.page = event;
-    this.fetchdatalist();
+    this.page = Number(event) || 1;
   }
 
-
-  onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+  onTableSizeChange(size: any): void {
+    const nextSize = size && size.target ? size.target.value : size;
+    this.tableSize = Number(nextSize) || 20;
     this.page = 1;
-    this.fetchdatalist();
+  }
+
+  get filteredList(): any[] {
+    if (!Array.isArray(this.datalist)) {
+      return [];
+    }
+    const term = (this.searchTerm || '').toString().trim().toLowerCase();
+    if (!term) {
+      return this.datalist;
+    }
+    return this.datalist.filter(
+      (item: any) =>
+        item &&
+        Object.values(item).some(
+          (v: any) => v !== null && v !== undefined && String(v).toLowerCase().includes(term)
+        )
+    );
+  }
+
+  get filteredTotal(): number {
+    return this.filteredList.length;
+  }
+
+  get displayStart(): number {
+    return this.getStartItem(this.page, this.filteredTotal);
+  }
+
+  get displayEnd(): number {
+    return this.getEndItem(this.page, this.filteredTotal);
+  }
+
+  private parseSortableDate(val: any): number | null {
+    if (!val) {
+      return null;
+    }
+    const str = String(val).trim();
+    const slashParts = str.split('/');
+    if (slashParts.length === 3) {
+      const d = parseInt(slashParts[0], 10);
+      const m = parseInt(slashParts[1], 10);
+      const y = parseInt(slashParts[2], 10);
+      if (!isNaN(d) && !isNaN(m) && !isNaN(y)) {
+        return y * 10000 + m * 100 + d;
+      }
+    }
+    const dashParts = str.split('-');
+    if (dashParts.length === 3) {
+      const y = parseInt(dashParts[0], 10);
+      const m = parseInt(dashParts[1], 10);
+      const d = parseInt(dashParts[2], 10);
+      if (!isNaN(d) && !isNaN(m) && !isNaN(y)) {
+        return y * 10000 + m * 100 + d;
+      }
+    }
+    return null;
+  }
+
+  sortBy(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+
+    if (!Array.isArray(this.datalist) || this.datalist.length === 0) {
+      return;
+    }
+
+    const numericCols = new Set([
+      'FNEXPENSES_OMONEY',
+      'FNEXPENSES_AMONEY',
+      'FNEXPENSES_CMONEY',
+      'FNEXPENSES_RMONEY'
+    ]);
+    const dir = this.sortDirection === 'asc' ? 1 : -1;
+
+    this.datalist = [...this.datalist].sort((a: any, b: any) => {
+      const valA = a?.[column];
+      const valB = b?.[column];
+
+      if (numericCols.has(column)) {
+        const numA = parseFloat(valA) || 0;
+        const numB = parseFloat(valB) || 0;
+        return (numA - numB) * dir;
+      }
+
+      if (column === 'FNEXPENSES_MDATE1') {
+        const dA = this.parseSortableDate(valA);
+        const dB = this.parseSortableDate(valB);
+        if (dA !== null && dB !== null) {
+          return (dA - dB) * dir;
+        }
+        if (dA === null && dB !== null) return 1 * dir;
+        if (dA !== null && dB === null) return -1 * dir;
+      }
+
+      const strA = valA === null || valA === undefined ? '' : String(valA).trim();
+      const strB = valB === null || valB === undefined ? '' : String(valB).trim();
+      return strA.localeCompare(strB, 'th', { numeric: true, sensitivity: 'base' }) * dir;
+    });
+
+    this.page = 1;
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc' ? 'fa-sort-up sort-icon-active' : 'fa-sort-down sort-icon-active';
+  }
+
+  getStartItem(currentPage: number, totalItems: number): number {
+    if (!totalItems || totalItems <= 0) {
+      return 0;
+    }
+    return (currentPage - 1) * Number(this.tableSize) + 1;
+  }
+
+  getEndItem(currentPage: number, totalItems: number): number {
+    if (!totalItems || totalItems <= 0) {
+      return 0;
+    }
+    return Math.min(currentPage * Number(this.tableSize), totalItems);
   }
 
 }

@@ -1,382 +1,479 @@
 <div class="shadow alert border bg-white mx-4 mt-4" role="alert">
-    <div class="row mb-3 align-items-center">
-         <div class="col">
-            <h5 class="fw-bold mb-0 mt-1"><i class="fa-regular fa-calendar-check me-2 text-primary"></i>ลงวันที่จ่าย</h5>
-        </div>
-        <div class="col-auto">
-            <div class="btn-group shadow-sm rounded-3" role="group">
-                <a class="btn btn-danger text-white" (click)="fetchdatalist()">
-                    <i class="fa-solid fa-plus-circle me-1"></i> บันทึกรายการจ่าย</a>
-                <button type="submit" class="btn btn-primary" id="submitinsert" (click)="fetchdatalistapp()"><i
-                        class="fa-solid fa-search me-1"></i> รายการจ่ายชำระเงิน</button>
-            </div>
-        </div>
+  <div class="row mb-3 align-items-center g-2">
+    <div class="col">
+      <h5 class="fw-bold mb-0"><i class="fa-regular fa-calendar-check me-2 text-primary"></i>ลงวันที่จ่าย</h5>
     </div>
-    
-    <div>
-        <div class="row">
-            <div class="col">
-                <!-- BASIC TABLE -->
-                <div class="panel">
-                    <div class="panel-heading">
-                        <div class="shadow alert alert-info" role="alert">
-                            <div class="row">
-                                
-                                <div class="col-md-3 text-secondary" style="font-size: 10pt">
-                                    <label> หน่วยเบิกจ่าย: </label>
-                                    <input type="hidden" class="form-control" name="PRIVILEGE_RSTATUS"
-                                        id="PRIVILEGE_RSTATUS" [(ngModel)]="dataAdd.PRIVILEGE_RSTATUS">
-                                    <select name="f_code" id="f_code" class="form-select"
-                                        [(ngModel)]="dataAdd.CAMPUS_CODE" (change)="fetchdataCam()">
-                                        <option value=""
-                                            *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A' || dataAdd.PRIVILEGE_RSTATUS =='1'">
-                                            ทุกวิทยาเขต
-                                        </option>
-                                        <option [value]="cam.CAMPUS_CODE" *ngFor="let cam of dataCam">
-                                            {{cam.CAMPUS_TNAME}}
-                                        </option>
-                                    </select>
-                                </div>
-                                <div class="col-md-5 text-secondary" style="font-size: 10pt">
-                                    <label> คณะ /หน่วยงาน: </label>
-                                    <select name="f_code" id="f_code" class="form-select"
-                                        [(ngModel)]="dataAdd.FACULTY_CODE">
-                                        <option value="">ทุกคณะ/หน่วยงาน</option>
-                                        <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">
-                                            {{fac.FACULTY_TNAME}}
-                                        </option>
-                                    </select>
-                                </div>
-                                <div class="col-md-2 text-secondary" style="font-size: 10pt">
-                                    <label> จากวันที่ผ่านรายการเบิก: </label>
-                                    <input placeholder="จากวันที่" type="text" class="form-control" bsDatepicker
-                                        #dp="bsDatepicker" [(ngModel)]="dataAdd.DATENOWS" readonly>
-                                    <i style="margin-top: -1.6rem;float: right;font-size:15px; margin-right: 6px;"
-                                        class="fa-solid fa-calendar-days cursor-p text-primary" (click)="dp.toggle()">
-                                    </i>
-                                </div>
-                                <div class="col-md-2 text-secondary" style="font-size: 10pt">
-                                    <label> ถึงวันที่: </label>
-                                    <input placeholder="ถึงวันที่" type="text" class="form-control" bsDatepicker
-                                        #dp2="bsDatepicker" [(ngModel)]="dataAdd.DATENOWT" readonly>
-                                    <i style="margin-top: -1.6rem;float: right;font-size:15px; margin-right: 6px;"
-                                        class="fa-solid fa-calendar-days cursor-p text-primary"
-                                        (click)="dp2.toggle()"></i>
-                                </div>
-                              <!-- <div class="col-md-3">
-                                    <br>
-                                    <a class="btn btn-danger text-white" (click)="fetchdatalist()">
-                                        <i class="fa fa-plus-circle"></i> บันทึกรายการจ่าย</a>&nbsp;
-                                    <button type="submit" class="btn btn-primary" id="submitinsert"
-                                        (click)="fetchdatalistapp()"><i
-                                            class="fa fa-search"></i>&nbsp;รายการจ่ายชำระเงิน</button>
-                                </div>--> 
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <div class="col-auto">
+      <div class="fpay-mode-group">
+        <button type="button" class="btn rounded-pill px-3 fw-semibold"
+          [ngClass]="rownum1 ? 'btn-danger shadow-sm' : 'btn-outline-danger'" (click)="fetchdatalist()">
+          <i class="fa-solid fa-plus-circle me-1"></i>บันทึกรายการจ่าย
+        </button>
+        <button type="submit" class="btn rounded-pill px-3 fw-semibold" id="submitinsert"
+          [ngClass]="rownum ? 'btn-primary shadow-sm' : 'btn-outline-primary'" (click)="fetchdatalistapp()">
+          <i class="fa-solid fa-search me-1"></i>รายการจ่ายชำระเงิน
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="shadow alert alert-info fpay-filter-card mb-3" role="alert">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label for="campus_code" class="form-label small fw-semibold text-secondary mb-1">
+          <i class="fa-solid fa-building me-1 text-primary"></i>หน่วยเบิกจ่าย
+        </label>
+        <input type="hidden" class="form-control" name="PRIVILEGE_RSTATUS" id="PRIVILEGE_RSTATUS"
+          [(ngModel)]="dataAdd.PRIVILEGE_RSTATUS">
+        <select name="campus_code" id="campus_code" class="form-select" [(ngModel)]="dataAdd.CAMPUS_CODE"
+          (change)="fetchdataCam()">
+          <option value="" *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A' || dataAdd.PRIVILEGE_RSTATUS =='1'">ทุกวิทยาเขต</option>
+          <option [value]="cam.CAMPUS_CODE" *ngFor="let cam of dataCam">{{cam.CAMPUS_TNAME}}</option>
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label for="f_code" class="form-label small fw-semibold text-secondary mb-1">
+          <i class="fa-solid fa-building-columns me-1 text-primary"></i>คณะ / หน่วยงาน
+        </label>
+        <select name="f_code" id="f_code" class="form-select" [(ngModel)]="dataAdd.FACULTY_CODE">
+          <option value="">ทุกคณะ/หน่วยงาน</option>
+          <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label for="date_start" class="form-label small fw-semibold text-secondary mb-1 text-truncate d-block"
+          title="จากวันที่ผ่านรายการเบิก">
+          <i class="fa-regular fa-calendar-days me-1 text-primary"></i>จากวันที่ผ่านรายการเบิก
+        </label>
+        <div class="fpay-date-wrap">
+          <input id="date_start" placeholder="จากวันที่" type="text" class="form-control" bsDatepicker container="body"
+            #dp="bsDatepicker" [(ngModel)]="dataAdd.DATENOWS" readonly>
+          <i class="fa-solid fa-calendar-days fpay-date-icon" (click)="dp.toggle()"></i>
         </div>
-        <div class="row justify-content-center center-screen" *ngIf="loading">
-            <div class="spinner-border " role="status" id="loading"></div>
+      </div>
+      <div class="col-md-2">
+        <label for="date_end" class="form-label small fw-semibold text-secondary mb-1">
+          <i class="fa-regular fa-calendar-days me-1 text-primary"></i>ถึงวันที่
+        </label>
+        <div class="fpay-date-wrap">
+          <input id="date_end" placeholder="ถึงวันที่" type="text" class="form-control" bsDatepicker container="body"
+            #dp2="bsDatepicker" [(ngModel)]="dataAdd.DATENOWT" readonly>
+          <i class="fa-solid fa-calendar-days fpay-date-icon" (click)="dp2.toggle()"></i>
         </div>
-        <div *ngIf="rownum" class="shadow alert alert-secondary" role="alert">
-            <div class="row align-items-center g-2">
-                <div class="col-auto">
-                    <button *ngIf="datalistapp && datalistapp.length > 0" type="button" class="btn btn-success" (click)="exportexcel()">
-                        <i class="fa-sharp fa-solid fa-file-excel"></i>&nbsp;Export Excel
-                    </button>
-                </div>
-                <div class="col"></div>
-                <div class="col-auto">
-                    <div class="input-group" style="min-width: 250px;">
-                        <input class="form-control border-end-0 border" type="search" placeholder="ค้นหา"
-                            id="example-search-input" [(ngModel)]="searchTerm">
-                        <span class="input-group-append">
-                            <button
-                                class="btn btn-outline-secondary bg-white border-start-0 border-bottom-0 border ms-n5"
-                                type="button">
-                                <i class="fa fa-search"></i>
-                            </button>
-                        </span>
-                    </div>
-                </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row justify-content-center center-screen" *ngIf="loading">
+    <div class="spinner-border" role="status" id="loading"></div>
+  </div>
+
+  <!-- Mode B Toolbar (รายการจ่ายชำระเงิน) -->
+  <div *ngIf="rownum" class="fpay-toolbar">
+    <div class="fpay-toolbar-left">
+      <span class="toolbar-range-badge">
+        <i class="fa-solid fa-list-ol me-1 text-secondary"></i>ทั้งหมด {{ filteredAppList.length | number }} รายการ
+      </span>
+      <button *ngIf="datalistapp && datalistapp.length > 0" type="button"
+        class="btn btn-success rounded-pill px-3 fw-semibold shadow-sm" (click)="exportexcel()">
+        <i class="fa-sharp fa-solid fa-file-excel me-1"></i>Export Excel
+      </button>
+    </div>
+    <div class="fpay-toolbar-right">
+      <div class="fpay-toolbar-search">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input class="form-control toolbar-search-input" type="text" placeholder="ค้นหาข้อมูล..."
+          id="app-search-input" [(ngModel)]="searchTerm">
+        <button *ngIf="searchTerm" type="button" class="search-clear-btn" (click)="clearAppSearch()" title="ล้างคำค้นหา">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mode A Toolbar (บันทึกรายการจ่าย) -->
+  <div *ngIf="rownum1" class="fpay-toolbar">
+    <div class="fpay-toolbar-left">
+      <span class="toolbar-range-badge">
+        <i class="fa-solid fa-list-ol me-1 text-secondary"></i>ทั้งหมด {{ sortedPayList.length | number }} รายการ
+      </span>
+      <span *ngIf="selectedCount > 0" class="selected-summary-badge">
+        <i class="fa-solid fa-circle-check me-1"></i>เลือก {{ selectedCount }} รายการ | รวม {{ totalAmount | number : '1.2-2' }} บาท
+      </span>
+    </div>
+    <div class="fpay-toolbar-right">
+      <div class="fpay-toolbar-search">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input class="form-control toolbar-search-input" type="text" placeholder="ค้นหาเลข 3 ดี / เลขฎีกา..."
+          id="pay-search-input" [(ngModel)]="dataAdd.FNEXPENSES_STEP" (ngModelChange)="onPaySearchChange()"
+          (keyup.enter)="fetchdatalist()">
+        <button *ngIf="dataAdd.FNEXPENSES_STEP" type="button" class="search-clear-btn" (click)="clearPaySearch()" title="ล้างคำค้นหา">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <button *ngIf="datalist && datalist.length > 0" type="submit"
+        class="btn btn-success rounded-pill px-4 fw-semibold shadow-sm" id="submitupdate" data-bs-toggle="modal"
+        data-bs-target="#modalEdit" (click)="showinput(); setshowbti()">
+        <i class="fa-regular fa-calendar-check me-1"></i>ลงวันที่จ่าย<span *ngIf="selectedCount > 0" class="ms-1">({{ selectedCount }})</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Top Horizontal Scrollbar -->
+  <div *ngIf="rownum || rownum1" class="table-top-scrollbar" #topScrollContainer (scroll)="onTopScroll()"
+    title="เลื่อนตารางแนวนอน">
+    <div class="top-scrollbar-dummy" [style.width.px]="tableScrollWidth"></div>
+  </div>
+
+  <div class="custom-table-container" #tableContainer (scroll)="onTableScroll()">
+    <!-- Mode B Table (รายการจ่ายชำระเงิน) -->
+    <table *ngIf="rownum" id="excel-table" class="table custom-regis-table table-app-list">
+      <thead>
+        <tr>
+          <th class="sticky-col-first" style="width: 50px;">#</th>
+          <th class="sticky-col-second sortable" style="width: 180px; min-width: 180px; max-width: 180px;"
+            (click)="sortByApp('FACULTY_TNAME')">
+            คณะ/หน่วยงาน <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('FACULTY_TNAME')"></i>
+          </th>
+          <th class="sticky-col-third sortable" style="min-width: 280px;" (click)="sortByApp('FNEXPENSES_TITLE')">
+            ชื่อโครงการ/ชื่อเรื่อง <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('FNEXPENSES_TITLE')"></i>
+          </th>
+          <th class="sortable" style="min-width: 110px;" (click)="sortByApp('PLINCOME_NAME')">
+            เงิน <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('PLINCOME_NAME')"></i>
+          </th>
+          <th class="sortable" style="min-width: 110px;" (click)="sortByApp('CRPART_TNAME')">
+            ภาค <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('CRPART_TNAME')"></i>
+          </th>
+          <th class="sortable" style="min-width: 140px;" (click)="sortByApp('PLMONEYPAY_NAME')">
+            หมวดรายจ่าย <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('PLMONEYPAY_NAME')"></i>
+          </th>
+          <th class="sortable" style="min-width: 220px;" (click)="sortByApp('PLSUBMONEYPAY_NAME')">
+            หมวดรายจ่ายย่อย <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('PLSUBMONEYPAY_NAME')"></i>
+          </th>
+          <th class="sortable" style="min-width: 120px;" (click)="sortByApp('PLGPRODUCT_SHORTNAME')">
+            ผลผลิต <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('PLGPRODUCT_SHORTNAME')"></i>
+          </th>
+          <th class="sortable" style="min-width: 135px;" (click)="sortByApp('FRACC_CODE')">
+            รหัสบัญชีแยกประเภท <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('FRACC_CODE')"></i>
+          </th>
+          <th class="sortable" style="min-width: 180px;" (click)="sortByApp('FRACC_TNAME')">
+            ชื่อบัญชีแยกประเภท <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('FRACC_TNAME')"></i>
+          </th>
+          <th class="sortable" style="min-width: 110px;" (click)="sortByApp('FNEXPENSES_STEP')">
+            เลข3ดี <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('FNEXPENSES_STEP')"></i>
+          </th>
+          <th class="sortable" style="min-width: 135px;" (click)="sortByApp('FNEXPENSES_MDATE1')">
+            วันที่ผ่านรายการเบิก <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('FNEXPENSES_MDATE1')"></i>
+          </th>
+          <th class="sortable" style="min-width: 110px;" (click)="sortByApp('FNEXACC_DEKA')">
+            เลขฎีกา <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('FNEXACC_DEKA')"></i>
+          </th>
+          <th class="sortable" style="min-width: 100px;" (click)="sortByApp('FNEXACC_TYPE')">
+            ประเภทเอกสาร <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('FNEXACC_TYPE')"></i>
+          </th>
+          <th class="sortable" style="min-width: 130px;" (click)="sortByApp('FNEXACC_NUMBER')">
+            เลขเอกสารเบิก <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('FNEXACC_NUMBER')"></i>
+          </th>
+          <th class="sortable" style="min-width: 130px;" (click)="sortByApp('FNEXACCPAYDATE_DATEPD1')">
+            วันที่จ่าย <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('FNEXACCPAYDATE_DATEPD1')"></i>
+          </th>
+          <th class="sortable" style="min-width: 100px;" (click)="sortByApp('FNEXACCPAYDATE_TYPE')">
+            ประเภทเอกสาร <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('FNEXACCPAYDATE_TYPE')"></i>
+          </th>
+          <th class="sortable" style="min-width: 120px;" (click)="sortByApp('FNEXACCPAYDATE_NUMBER')">
+            เลขเอกสารจ่าย <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('FNEXACCPAYDATE_NUMBER')"></i>
+          </th>
+          <th class="sortable text-end" style="min-width: 140px;" (click)="sortByApp('FNEXACCPAYDATE_MONEY')">
+            จำนวนเงิน <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('FNEXACCPAYDATE_MONEY')"></i>
+          </th>
+          <th class="sortable" style="min-width: 160px;" (click)="sortByApp('FNEXACCPAYDATE_NOTE')">
+            หมายเหตุ <i class="fa-solid ms-1" [ngClass]="getAppSortIcon('FNEXACCPAYDATE_NOTE')"></i>
+          </th>
+          <th style="min-width: 110px;">จัดการข้อมูล</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of filteredAppList; let i = index">
+          <td class="text-center sticky-col-first">
+            <span class="row-index-badge">{{i+1}}</span>
+          </td>
+          <td class="fw-semibold text-dark sticky-col-second" style="width: 180px; min-width: 180px; max-width: 180px;">
+            {{p.FACULTY_TNAME || '—'}}
+          </td>
+          <td class="text-dark sticky-col-third" style="min-width: 280px;">{{p.FNEXPENSES_TITLE || '—'}}</td>
+          <td class="text-center text-nowrap">{{p.PLINCOME_NAME || '—'}}</td>
+          <td class="text-center text-nowrap">{{p.CRPART_TNAME || '—'}}</td>
+          <td class="text-center text-nowrap">{{p.PLMONEYPAY_NAME || '—'}}</td>
+          <td>{{p.PLSUBMONEYPAY_NAME || '—'}}</td>
+          <td class="text-center text-nowrap">{{p.PLGPRODUCT_SHORTNAME || '—'}}</td>
+          <td class="text-center text-nowrap font-monospace fw-semibold text-secondary">{{p.FRACC_CODE || '—'}}</td>
+          <td>{{p.FRACC_TNAME || '—'}}</td>
+          <td class="text-center text-nowrap">
+            <span class="step-badge" *ngIf="p.FNEXPENSES_STEP; else emptyCell">{{p.FNEXPENSES_STEP}}</span>
+          </td>
+          <td class="text-center text-nowrap">{{p.FNEXPENSES_MDATE1 || '—'}}</td>
+          <td class="text-center text-nowrap font-monospace">{{p.FNEXACC_DEKA || '—'}}</td>
+          <td class="text-center text-nowrap">
+            <span *ngIf="p.FNEXACC_TYPE; else emptyCell" class="badge-doc-type"
+              [class.type-kg]="p.FNEXACC_TYPE === 'KG'">{{p.FNEXACC_TYPE}}</span>
+          </td>
+          <td class="text-center text-nowrap font-monospace">{{p.FNEXACC_NUMBER || '—'}}</td>
+          <td class="text-center text-nowrap">{{p.FNEXACCPAYDATE_DATEPD1 || '—'}}</td>
+          <td class="text-center text-nowrap">
+            <span *ngIf="p.FNEXACCPAYDATE_TYPE; else emptyCell" class="badge-doc-type"
+              [class.type-kg]="p.FNEXACCPAYDATE_TYPE === 'KG'">{{p.FNEXACCPAYDATE_TYPE}}</span>
+          </td>
+          <td class="text-center text-nowrap font-monospace">{{p.FNEXACCPAYDATE_NUMBER || '—'}}</td>
+          <td class="text-end fw-bold text-success text-nowrap money-cell">
+            {{p.FNEXACCPAYDATE_MONEY | number : '1.2-2'}}
+          </td>
+          <td class="text-secondary">{{p.FNEXACCPAYDATE_NOTE || '—'}}</td>
+          <td class="text-center text-nowrap">
+            <div class="action-btn-group">
+              <a *ngIf="p.FNEXACCPAYDATE_RSTATUS==0 || p.FNEXACCPAYDATE_RSTATUS==2 || dataAdd.PRIVILEGE_RSTATUS =='A'"
+                role="button" title="แก้ไข" data-bs-toggle="modal" data-bs-target="#modalEdit" class="act-btn act-edit"
+                (click)="editdata(p.FNEXACCPAYDATE_CODE, p.FNEXACCPAYDATE_NUMBER)">
+                <i class="fa fa-edit"></i>
+              </a>
+              <a *ngIf="p.FNEXACCPAYDATE_RSTATUS==0" role="button" title="ลบข้อมูล" class="act-btn act-delete"
+                (click)="deleteData(p.FNEXACCPAYDATE_CODE)">
+                <i class="fa fa-trash"></i>
+              </a>
             </div>
+          </td>
+        </tr>
+        <tr *ngIf="filteredAppList.length === 0">
+          <td colspan="21" class="text-center py-5 text-muted">
+            <i class="fa-solid fa-folder-open me-2 fs-5"></i>ไม่มีข้อมูลรายการ
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Mode A Table (บันทึกรายการจ่าย) -->
+    <table *ngIf="rownum1" id="excel-table" class="table custom-regis-table table-pay-list">
+      <thead>
+        <tr>
+          <th class="sticky-col-first" style="width: 50px;">#</th>
+          <th class="sticky-col-second sortable" style="width: 180px; min-width: 180px; max-width: 180px;"
+            (click)="sortByPay('FACULTY_TNAME')">
+            คณะ/หน่วยงาน <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('FACULTY_TNAME')"></i>
+          </th>
+          <th class="sticky-col-third sortable" style="min-width: 280px;" (click)="sortByPay('FNEXPENSES_TITLE')">
+            ชื่อโครงการ/ชื่อเรื่อง <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('FNEXPENSES_TITLE')"></i>
+          </th>
+          <th class="sortable" style="min-width: 110px;" (click)="sortByPay('PLINCOME_NAME')">
+            เงิน <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('PLINCOME_NAME')"></i>
+          </th>
+          <th class="sortable" style="min-width: 110px;" (click)="sortByPay('CRPART_TNAME')">
+            ภาค <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('CRPART_TNAME')"></i>
+          </th>
+          <th class="sortable" style="min-width: 140px;" (click)="sortByPay('PLMONEYPAY_NAME')">
+            หมวดรายจ่าย <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('PLMONEYPAY_NAME')"></i>
+          </th>
+          <th class="sortable" style="min-width: 220px;" (click)="sortByPay('PLSUBMONEYPAY_NAME')">
+            หมวดรายจ่ายย่อย <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('PLSUBMONEYPAY_NAME')"></i>
+          </th>
+          <th class="sortable" style="min-width: 120px;" (click)="sortByPay('PLGPRODUCT_SHORTNAME')">
+            ผลผลิต <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('PLGPRODUCT_SHORTNAME')"></i>
+          </th>
+          <th class="sortable text-end" style="min-width: 130px;" (click)="sortByPay('FNEXPENSES_RMONEY')">
+            จำนวนเงิน <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('FNEXPENSES_RMONEY')"></i>
+          </th>
+          <th class="sortable" style="min-width: 135px;" (click)="sortByPay('FRACC_CODE')">
+            รหัสบัญชีแยกประเภท <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('FRACC_CODE')"></i>
+          </th>
+          <th class="sortable" style="min-width: 180px;" (click)="sortByPay('FRACC_TNAME')">
+            ชื่อบัญชีแยกประเภท <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('FRACC_TNAME')"></i>
+          </th>
+          <th class="sortable" style="min-width: 135px;" (click)="sortByPay('FNEXPENSES_MDATE1')">
+            วันที่ผ่านรายการเบิก <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('FNEXPENSES_MDATE1')"></i>
+          </th>
+          <th class="sortable" style="min-width: 110px;" (click)="sortByPay('FNEXPENSES_STEP')">
+            เลข3ดี <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('FNEXPENSES_STEP')"></i>
+          </th>
+          <th class="sortable" style="min-width: 110px;" (click)="sortByPay('FNEXACC_DEKA')">
+            เลขฎีกา <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('FNEXACC_DEKA')"></i>
+          </th>
+          <th class="sortable" style="min-width: 100px;" (click)="sortByPay('FNEXACC_TYPE')">
+            ประเภทเอกสาร <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('FNEXACC_TYPE')"></i>
+          </th>
+          <th class="sortable" style="min-width: 130px;" (click)="sortByPay('FNEXACC_NUMBER')">
+            เลขเอกสารเบิก <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('FNEXACC_NUMBER')"></i>
+          </th>
+          <th class="sortable" style="min-width: 160px;" (click)="sortByPay('STF_FNAME')">
+            ชื่อผู้ทำรายการ <i class="fa-solid ms-1" [ngClass]="getPaySortIcon('STF_FNAME')"></i>
+          </th>
+          <th style="min-width: 80px;" class="text-center">
+            <div class="d-flex flex-column align-items-center">
+              <span>เลือก</span>
+              <input type="checkbox" class="form-check-input table-checkbox head-checkbox mt-1" [checked]="isAllChecked()"
+                (change)="toggleCheckAll($event)" title="เลือกทั้งหมด">
+            </div>
+          </th>
+          <th style="min-width: 165px;">จำนวนเงินลงจ่าย</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of sortedPayList; let i = index" [class.row-selected]="dataAdd.check[p._origIdx]">
+          <td class="text-center sticky-col-first">
+            <span class="row-index-badge">{{i+1}}</span>
+          </td>
+          <td class="fw-semibold text-dark sticky-col-second" style="width: 180px; min-width: 180px; max-width: 180px;">
+            {{p.FACULTY_TNAME || '—'}}
+          </td>
+          <td class="text-dark sticky-col-third" style="min-width: 280px;">{{p.FNEXPENSES_TITLE || '—'}}</td>
+          <td class="text-center text-nowrap">{{p.PLINCOME_NAME || '—'}}</td>
+          <td class="text-center text-nowrap">{{p.CRPART_TNAME || '—'}}</td>
+          <td class="text-center text-nowrap">{{p.PLMONEYPAY_NAME || '—'}}</td>
+          <td>{{p.PLSUBMONEYPAY_NAME || '—'}}</td>
+          <td class="text-center text-nowrap">{{p.PLGPRODUCT_SHORTNAME || '—'}}</td>
+          <td class="text-end fw-bold text-success text-nowrap money-cell">
+            {{p.FNEXPENSES_RMONEY | number : '1.2-2'}}
+          </td>
+          <td class="text-center text-nowrap font-monospace fw-semibold text-secondary">{{p.FRACC_CODE || '—'}}</td>
+          <td>{{p.FRACC_TNAME || '—'}}</td>
+          <td class="text-center text-nowrap">{{p.FNEXPENSES_MDATE1 || '—'}}</td>
+          <td class="text-center text-nowrap">
+            <span class="step-badge" *ngIf="p.FNEXPENSES_STEP; else emptyCell">{{p.FNEXPENSES_STEP}}</span>
+          </td>
+          <td class="text-center text-nowrap font-monospace">{{p.FNEXACC_DEKA || '—'}}</td>
+          <td class="text-center text-nowrap">
+            <span *ngIf="p.FNEXACC_TYPE; else emptyCell" class="badge-doc-type"
+              [class.type-kg]="p.FNEXACC_TYPE === 'KG'">{{p.FNEXACC_TYPE}}</span>
+          </td>
+          <td class="text-center text-nowrap font-monospace">{{p.FNEXACC_NUMBER || '—'}}</td>
+          <td>{{p.STF_FNAME || '—'}}</td>
+          <td class="text-center">
+            <input class="form-check-input table-checkbox" [name]="'cnk_code_' + p._origIdx"
+              [id]="'cnk_code4_' + p._origIdx" type="checkbox" [(ngModel)]="dataAdd.check[p._origIdx]">
+            <input [name]="'VMREQUEST_CODE_' + p._origIdx" type="hidden" [id]="'VMREQUEST_CODE_' + p._origIdx"
+              [(ngModel)]="dataAdd.FNEXACC_CODE[p._origIdx]" />
+            <input [name]="'FNEXACC_DETAIL_' + p._origIdx" type="hidden" [id]="'FNEXACC_DETAIL_' + p._origIdx"
+              [(ngModel)]="dataAdd.FNEXACC_DETAIL[p._origIdx]" />
+            <input [name]="'USERNAME_CISCO_' + p._origIdx" type="hidden" [id]="'USERNAME_CISCO_' + p._origIdx"
+              [(ngModel)]="dataAdd.USERNAME_CISCO[p._origIdx]" />
+          </td>
+          <td style="min-width: 165px;" class="text-end">
+            <input [name]="'OMONEY_' + p._origIdx" type="text" [id]="'OMONEY_' + p._origIdx"
+              class="form-control fpay-money-input" [(ngModel)]="dataAdd.MONEY[p._origIdx]" placeholder="0.00" />
+          </td>
+        </tr>
+        <tr *ngIf="sortedPayList.length === 0">
+          <td colspan="19" class="text-center py-5 text-muted">
+            <i class="fa-solid fa-folder-open me-2 fs-5"></i>ไม่มีข้อมูลรายการ
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #emptyCell><span class="cell-empty">—</span></ng-template>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" data-bs-focus="false" id="modalEdit" data-bs-backdrop="static" data-bs-keyboard="false"
+  tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content fpay-modal-content">
+      <div class="modal-header fpay-modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <div class="modal-header-icon">
+            <i class="fa-solid fa-calendar-check"></i>
+          </div>
+          <div>
+            <h5 class="modal-title text-white fw-bold mb-0" id="staticBackdropLabel">ลงวันที่จ่าย</h5>
+            <div class="modal-subtitle">
+              {{ rowpbu ? 'แก้ไขรายละเอียดการลงวันที่จ่าย' : 'บันทึกวันที่จ่ายสำหรับรายการที่เลือก' }}
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body fpay-modal-body">
+        <div class="row justify-content-center center-screen mb-3" *ngIf="loadingdetail">
+          <div class="spinner-border text-primary" role="status" id="loadingdetail"></div>
         </div>
 
-        <div *ngIf="rownum1" class="shadow alert alert-secondary" role="alert">
-            <div class="row align-items-center g-2">
-                <div class="col-auto">
-                </div>
-                <div class="col">
-                    <h4 *ngIf="totalAmount > 0" class="text-danger mb-0" style="font-weight: bold;">
-                        รวมยอดเงินที่เลือก: {{ totalAmount | number : '1.2-2' }} บาท
-                    </h4>
-                </div>
-                <div class="col-auto">
-                    <div class="input-group" style="min-width: 250px;">
-                        <input class="form-control border-end-0 border" type="search"
-                            placeholder="ค้นหาเลข3ดี/เลขฎีกา" id="example-search-input"
-                            [(ngModel)]="dataAdd.FNEXPENSES_STEP" (keyup.enter)="fetchdatalist()">
-                        <span class="input-group-append">
-                            <button (click)="fetchdatalist()"
-                                class="btn btn-outline-secondary bg-white border-start-0 border-bottom-0 border ms-n5"
-                                type="button">
-                                <i class="fa fa-search"></i>
-                            </button>
-                        </span>
-                    </div>
-                </div>
-                <div class="col-auto" *ngIf="datalist && datalist.length > 0">
-                    <button type="submit" class="btn btn-success" id="submitupdate" data-bs-toggle="modal"
-                        data-bs-target="#modalEdit" (click)="showinput()" (click)="setshowbti()"><i
-                            class="fa fa-edit"></i>&nbsp;ลงวันที่จ่าย</button>
-                </div>
-            </div>
-        </div>
+        <div class="form-section-card">
+          <input type="hidden" name="FNEXACCPAYDATE_CODE" id="FNEXACCPAYDATE_CODE"
+            [(ngModel)]="dataAdd.FNEXACCPAYDATE_CODE">
 
-        <!-- แถบเลื่อนหัวตาราง (Top Horizontal Scrollbar) -->
-        <div *ngIf="rownum || rownum1" class="table-top-scrollbar" #topScrollContainer (scroll)="onTopScroll()" title="เลื่อนตารางแนวนอน">
-            <div class="top-scrollbar-dummy" [style.width.px]="tableScrollWidth"></div>
-        </div>
-        <div class="custom-table-container" #tableContainer (scroll)="onTableScroll()">
-            <table *ngIf="rownum" id="excel-table"
-                class="table custom-regis-table table-app-list">
-                <thead>
-                    <tr>
-                        <th class="sticky-col-first" style="width: 50px;">ที่</th>
-                        <th class="sticky-col-second" style="width: 180px; min-width: 180px; max-width: 180px;">คณะ/หน่วยงาน</th>
-                        <th class="sticky-col-third" style="min-width: 280px;">ชื่อโครงการ/ชื่อเรื่อง</th>
-                        <th style="min-width: 110px;">เงิน</th>
-                        <th style="min-width: 110px;">ภาค</th>
-                        <th style="min-width: 130px;">หมวดรายจ่าย</th>
-                        <th style="min-width: 220px;">หมวดรายจ่ายย่อย</th>
-                        <th style="min-width: 110px;">ผลผลิต</th>
-                        <th style="min-width: 130px;">รหัสบัญชีแยกประเภท</th>
-                        <th style="min-width: 180px;">ชื่อบัญชีแยกประเภท</th>
-                        <th style="min-width: 105px;">เลข3ดี</th>
-                        <th style="min-width: 130px;">วันที่ผ่านรายการเบิก</th>
-                        <th style="min-width: 105px;">เลขฎีกา</th>
-                        <th style="min-width: 90px;">ประเภทเอกสาร</th>
-                        <th style="min-width: 130px;">เลขเอกสารเบิก</th>
-                        <th style="min-width: 130px;">วันที่จ่าย</th>
-                        <th style="min-width: 90px;">ประเภทเอกสาร</th>
-                        <th style="min-width: 120px;">เลขเอกสารจ่าย</th>
-                        <th style="min-width: 140px;">จำนวนเงิน</th>
-                        <th style="min-width: 160px;">หมายเหตุ</th>
-                        <th style="min-width: 110px;">จัดการข้อมูล</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr *ngFor="let p of datalistapp|filter:searchTerm; let i = index">
-                        <td class="text-center sticky-col-first">{{+i+1}}</td>
-                        <td class="fw-semibold text-dark sticky-col-second" style="width: 180px; min-width: 180px; max-width: 180px;">{{p.FACULTY_TNAME}}</td>
-                        <td class="text-secondary-emphasis sticky-col-third" style="min-width: 280px;">{{p.FNEXPENSES_TITLE}}</td>
-                        <td class="text-center text-nowrap">{{p.PLINCOME_NAME}}</td>
-                        <td class="text-center text-nowrap">{{p.CRPART_TNAME}}</td>
-                        <td class="text-center text-nowrap">{{p.PLMONEYPAY_NAME}}</td>
-                        <td>{{p.PLSUBMONEYPAY_NAME}}</td>
-                        <td class="text-center text-nowrap">{{p.PLGPRODUCT_SHORTNAME}}</td>
-                        <td class="text-center text-nowrap font-monospace fw-semibold text-secondary">{{p.FRACC_CODE}}</td>
-                        <td>{{p.FRACC_TNAME}}</td>
-                        <td class="text-center text-nowrap fw-bold text-primary">{{p.FNEXPENSES_STEP}}</td>
-                        <td class="text-center text-nowrap">{{p.FNEXPENSES_MDATE1}}</td>
-                        <td class="text-center text-nowrap font-monospace">{{p.FNEXACC_DEKA}}</td>
-                        <td class="text-center text-nowrap">
-                            <span *ngIf="p.FNEXACC_TYPE" class="badge-doc-type" [class.type-kg]="p.FNEXACC_TYPE === 'KG'">{{p.FNEXACC_TYPE}}</span>
-                        </td>
-                        <td class="text-center text-nowrap font-monospace">{{p.FNEXACC_NUMBER}}</td>
-                        <td class="text-center text-nowrap">{{p.FNEXACCPAYDATE_DATEPD1}}</td>
-                        <td class="text-center text-nowrap">
-                            <span *ngIf="p.FNEXACCPAYDATE_TYPE" class="badge-doc-type" [class.type-kg]="p.FNEXACCPAYDATE_TYPE === 'KG'">{{p.FNEXACCPAYDATE_TYPE}}</span>
-                        </td>
-                        <td class="text-center text-nowrap font-monospace">{{p.FNEXACCPAYDATE_NUMBER}}</td>
-                        <td class="text-end fw-bold text-success text-nowrap">{{p.FNEXACCPAYDATE_MONEY| number : '1.2-2'}}</td>
-                        <td class="text-secondary">{{p.FNEXACCPAYDATE_NOTE}}</td>
-                        <td class="text-center text-nowrap">
-                            <a *ngIf="p.FNEXACCPAYDATE_RSTATUS==0" role="button" title="ลบข้อมูล"
-                                class="btn btn-sm btn-outline-danger shadow-sm" (click)="deleteData(p.FNEXACCPAYDATE_CODE)">
-                                <i class="fa fa-trash"></i>
-                            </a>
-                            &nbsp;
-                            <a *ngIf="p.FNEXACCPAYDATE_RSTATUS==0 || p.FNEXACCPAYDATE_RSTATUS==2 || this.dataAdd.PRIVILEGE_RSTATUS =='A'"
-                                role="button" title="แก้ไข" data-bs-toggle="modal" data-bs-target="#modalEdit"
-                                class="btn btn-sm btn-outline-warning shadow-sm"
-                                (click)="editdata(p.FNEXACCPAYDATE_CODE,p.FNEXACCPAYDATE_NUMBER)">
-                                <i class="fa fa-edit"></i>
-                            </a>
-                        </td>
-                    </tr>
-                    <tr *ngIf="!datalistapp || datalistapp.length === 0">
-                        <td colspan="21" class="text-center py-4 text-muted">
-                            <i class="fa-solid fa-folder-open me-2 fs-5"></i>ไม่มีข้อมูลรายการ
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <table *ngIf="rownum1" id="excel-table"
-                class="table custom-regis-table table-pay-list">
-                <thead>
-                    <tr>
-                        <th class="sticky-col-first" style="width: 50px;">ที่</th>
-                        <th class="sticky-col-second" style="width: 180px; min-width: 180px; max-width: 180px;">คณะ/หน่วยงาน</th>
-                        <th class="sticky-col-third" style="min-width: 280px;">ชื่อโครงการ/ชื่อเรื่อง</th>
-                        <th style="min-width: 110px;">เงิน</th>
-                        <th style="min-width: 110px;">ภาค</th>
-                        <th style="min-width: 130px;">หมวดรายจ่าย</th>
-                        <th style="min-width: 220px;">หมวดรายจ่ายย่อย</th>
-                        <th style="min-width: 110px;">ผลผลิต</th>
-                        <th style="min-width: 130px;">จำนวนเงิน</th>
-                        <th style="min-width: 130px;">รหัสบัญชีแยกประเภท</th>
-                        <th style="min-width: 180px;">ชื่อบัญชีแยกประเภท</th>
-                        <th style="min-width: 130px;">วันที่ผ่านรายการเบิก</th>
-                        <th style="min-width: 105px;">เลข3ดี</th>
-                        <th style="min-width: 105px;">เลขฎีกา</th>
-                        <th style="min-width: 90px;">ประเภทเอกสาร</th>
-                        <th style="min-width: 130px;">เลขเอกสารเบิก</th>
-                        <th style="min-width: 160px;">ชื่อผู้ทำรายการ</th>
-                        <th style="min-width: 75px;" class="text-center">
-                            <div>เลือก</div>
-                            <input type="checkbox" class="form-check-input table-checkbox mt-1" [checked]="isAllChecked()" (change)="toggleCheckAll($event)" title="เลือกทั้งหมด">
-                        </th>
-                        <th style="min-width: 160px;">จำนวนเงิน</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr *ngFor="let p of datalist; let i = index" [class.row-selected]="dataAdd.check[i]">
-                        <td class="text-center sticky-col-first">{{+i+1}}</td>
-                        <td class="fw-semibold text-dark sticky-col-second" style="width: 180px; min-width: 180px; max-width: 180px;">{{p.FACULTY_TNAME}}</td>
-                        <td class="text-secondary-emphasis sticky-col-third" style="min-width: 280px;">{{p.FNEXPENSES_TITLE}}</td>
-                        <td class="text-center text-nowrap">{{p.PLINCOME_NAME}}</td>
-                        <td class="text-center text-nowrap">{{p.CRPART_TNAME}}</td>
-                        <td class="text-center text-nowrap">{{p.PLMONEYPAY_NAME}}</td>
-                        <td>{{p.PLSUBMONEYPAY_NAME}}</td>
-                        <td class="text-center text-nowrap">{{p.PLGPRODUCT_SHORTNAME}}</td>
-                        <td class="text-end fw-bold text-success text-nowrap">{{p.FNEXPENSES_RMONEY| number : '1.2-2'}}</td>
-                        <td class="text-center text-nowrap font-monospace fw-semibold text-secondary">{{p.FRACC_CODE}}</td>
-                        <td>{{p.FRACC_TNAME}}</td>
-                        <td class="text-center text-nowrap">{{p.FNEXPENSES_MDATE1}}</td>
-                        <td class="text-center text-nowrap fw-bold text-primary">{{p.FNEXPENSES_STEP}}</td>
-                        <td class="text-center text-nowrap font-monospace">{{p.FNEXACC_DEKA}}</td>
-                        <td class="text-center text-nowrap">
-                            <span *ngIf="p.FNEXACC_TYPE" class="badge-doc-type" [class.type-kg]="p.FNEXACC_TYPE === 'KG'">{{p.FNEXACC_TYPE}}</span>
-                        </td>
-                        <td class="text-center text-nowrap font-monospace">{{p.FNEXACC_NUMBER}}</td>
-                        <td>{{p.STF_FNAME}}</td>
-                        <td class="text-center">
-                            <input class="form-check-input table-checkbox" name="cnk_code_{{i}}" id="cnk_code4_{{i}}" type="checkbox"
-                                [(ngModel)]="dataAdd.check[i]">
-                            <input name="VMREQUEST_CODE_{{i}}" type="hidden" id="VMREQUEST_CODE_{{i}}"
-                                [(ngModel)]="dataAdd.FNEXACC_CODE[i]" />
-                            <input name="FNEXACC_DETAIL_{{i}}" type="hidden" id="FNEXACC_DETAIL_{{i}}"
-                                [(ngModel)]="dataAdd.FNEXACC_DETAIL[i]" />
-                            <input name="USERNAME_CISCO_{{i}}" type="hidden" id="USERNAME_CISCO_{{i}}"
-                                [(ngModel)]="dataAdd.USERNAME_CISCO[i]" />
-                        </td>
-                        <td style="min-width: 160px;" class="text-end">
-                            <input name="OMONEY_{{i}}" type="text" id="OMONEY_{{i}}"
-                                class="form-control form-control-sm text-end fw-bold text-success border-success-subtle shadow-sm"
-                                style="font-size: 13.5px;" [(ngModel)]="dataAdd.MONEY[i]" placeholder="0.00" />
-                        </td>
-                    </tr>
-                    <tr *ngIf="!datalist || datalist.length === 0">
-                        <td colspan="19" class="text-center py-4 text-muted">
-                            <i class="fa-solid fa-folder-open me-2 fs-5"></i>ไม่มีข้อมูลรายการ
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-    <!-- Modal -->
-    <div class="modal fade" data-bs-focus="false" id="modalEdit" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
-        aria-labelledby="staticBackdropLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header bg-primary text-white border-0 shadow-sm" style="border-radius: 0.3rem 0.3rem 0 0;">
-                    <h5 class="modal-title fs-5 fw-bold" id="staticBackdropLabel">
-                        <i class="fa-solid fa-calendar-check me-2"></i>ลงวันที่จ่าย
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                        aria-label="Close"></button>
-                </div>
-                <div class="modal-body p-4 bg-light">
-                    <div class="row justify-content-center center-screen mb-3" *ngIf="loadingdetail">
-                        <div class="spinner-border text-primary" role="status" id="loadingdetail"></div>
-                    </div>
-                    
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-body p-4">
-                            <input type="hidden" name="FNEXACCPAYDATE_CODE" id="FNEXACCPAYDATE_CODE"
-                                [(ngModel)]="dataAdd.FNEXACCPAYDATE_CODE">
-                            
-                            <div class="mb-3">
-                                <label class="form-label fw-bold text-secondary">วันที่จ่าย:</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-white"><i class="fa-solid fa-calendar-day text-primary"></i></span>
-                                    <input placeholder="เลือกวันที่จ่าย" type="text" class="form-control" bsDatepicker #dp3="bsDatepicker"
-                                        [(ngModel)]="dataAdd.DATENOWP" readonly>
-                                    <button class="btn btn-outline-primary" type="button" (click)="dp3.toggle()">
-                                        <i class="fa-solid fa-calendar-days"></i>
-                                    </button>
-                                </div>
-                            </div>
-                            
-                            <div class="mb-3">
-                                <label for="FNEXACCPAYDATE_TYPE" class="form-label fw-bold text-secondary">ประเภทเอกสาร:</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-white"><i class="fa-solid fa-file-invoice text-primary"></i></span>
-                                    <select name="FNEXACCPAYDATE_TYPE" id="FNEXACCPAYDATE_TYPE" class="form-select"
-                                        [(ngModel)]="dataAdd.FNEXACCPAYDATE_TYPE">
-                                        <option value="PM">PM</option>
-                                    </select>
-                                </div>
-                            </div>
-                            
-                            <div class="mb-3">
-                                <label for="FNEXACCPAYDATE_NUMBER" class="form-label fw-bold text-secondary">เลขเอกสาร:</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-white"><i class="fa-solid fa-hashtag text-primary"></i></span>
-                                    <input type="text" name="FNEXACCPAYDATE_NUMBER" id="FNEXACCPAYDATE_NUMBER" class="form-control"
-                                        placeholder="ระบุเลขเอกสาร" [(ngModel)]="dataAdd.FNEXACCPAYDATE_NUMBER">
-                                </div>
-                            </div>
-                            
-                            <div class="mb-3" *ngIf="rowpbu">
-                                <label for="FNEXACCPAYDATE_MONEY" class="form-label fw-bold text-secondary">จำนวนเงิน:</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-white"><i class="fa-solid fa-coins text-warning"></i></span>
-                                    <input type="text" name="FNEXACCPAYDATE_MONEY" id="FNEXACCPAYDATE_MONEY" class="form-control"
-                                        placeholder="ระบุจำนวนเงิน" [(ngModel)]="dataAdd.FNEXACCPAYDATE_MONEY"
-                                        (keypress)="CheckNum($event)">
-                                    <span class="input-group-text bg-white">บาท</span>
-                                </div>
-                            </div>
-                            
-                            <div class="mb-3">
-                                <label for="FNEXACCPAYDATE_NOTE" class="form-label fw-bold text-secondary">หมายเหตุ:</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-white"><i class="fa-solid fa-comment-dots text-primary"></i></span>
-                                    <textarea id="FNEXACCPAYDATE_NOTE" name="FNEXACCPAYDATE_NOTE"
-                                        [(ngModel)]="dataAdd.FNEXACCPAYDATE_NOTE" rows="3" class="form-control" placeholder="ระบุหมายเหตุเพิ่มเติม (ถ้ามี)"></textarea>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer bg-light border-0 pb-4 pe-4" style="border-radius: 0 0 0.3rem 0.3rem;">
-                    <button id="ModalClose" type="button" class="btn btn-outline-secondary px-4 rounded-pill" data-bs-dismiss="modal">
-                        <i class="fa-solid fa-xmark me-1"></i> ปิด
-                    </button>
-                    <button *ngIf="rowpbi" type="button" class="btn btn-primary px-4 rounded-pill shadow-sm" (click)="insertdata()">
-                        <i class="fa-solid fa-floppy-disk me-1"></i> บันทึกข้อมูล
-                    </button>
-                    <button *ngIf="rowpbu" type="button" class="btn btn-warning text-white px-4 rounded-pill shadow-sm" (click)="updatedata()">
-                        <i class="fa-solid fa-pen-to-square me-1"></i> แก้ไขข้อมูล
-                    </button>
-                </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-secondary mb-1">
+              วันที่จ่าย <span class="text-danger">*</span>
+            </label>
+            <div class="input-group fpay-input-group">
+              <span class="input-group-text"><i class="fa-solid fa-calendar-day text-primary"></i></span>
+              <input placeholder="เลือกวันที่จ่าย" type="text" class="form-control fpay-form-control" bsDatepicker
+                container="body" #dp3="bsDatepicker" [(ngModel)]="dataAdd.DATENOWP" readonly>
+              <button class="btn btn-outline-primary" type="button" (click)="dp3.toggle()">
+                <i class="fa-solid fa-calendar-days"></i>
+              </button>
             </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="FNEXACCPAYDATE_TYPE" class="form-label small fw-semibold text-secondary mb-1">ประเภทเอกสาร</label>
+            <div class="input-group fpay-input-group">
+              <span class="input-group-text"><i class="fa-solid fa-file-invoice text-primary"></i></span>
+              <select name="FNEXACCPAYDATE_TYPE" id="FNEXACCPAYDATE_TYPE" class="form-select fpay-form-select"
+                [(ngModel)]="dataAdd.FNEXACCPAYDATE_TYPE">
+                <option value="PM">PM</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="FNEXACCPAYDATE_NUMBER" class="form-label small fw-semibold text-secondary mb-1">
+              เลขเอกสาร <span class="text-danger">*</span>
+            </label>
+            <div class="input-group fpay-input-group">
+              <span class="input-group-text"><i class="fa-solid fa-hashtag text-primary"></i></span>
+              <input type="text" name="FNEXACCPAYDATE_NUMBER" id="FNEXACCPAYDATE_NUMBER"
+                class="form-control fpay-form-control" placeholder="ระบุเลขเอกสาร"
+                [(ngModel)]="dataAdd.FNEXACCPAYDATE_NUMBER">
+            </div>
+          </div>
+
+          <div class="mb-3" *ngIf="rowpbu">
+            <label for="FNEXACCPAYDATE_MONEY" class="form-label small fw-semibold text-secondary mb-1">
+              จำนวนเงิน <span class="text-danger">*</span>
+            </label>
+            <div class="input-group fpay-input-group">
+              <span class="input-group-text"><i class="fa-solid fa-coins text-warning"></i></span>
+              <input type="text" name="FNEXACCPAYDATE_MONEY" id="FNEXACCPAYDATE_MONEY"
+                class="form-control fpay-form-control fpay-modal-money-input" placeholder="0.00"
+                [(ngModel)]="dataAdd.FNEXACCPAYDATE_MONEY" (keypress)="CheckNum($event)">
+              <span class="input-group-text fw-semibold text-secondary">บาท</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="FNEXACCPAYDATE_NOTE" class="form-label small fw-semibold text-secondary mb-1">หมายเหตุ</label>
+            <textarea id="FNEXACCPAYDATE_NOTE" name="FNEXACCPAYDATE_NOTE" [(ngModel)]="dataAdd.FNEXACCPAYDATE_NOTE"
+              rows="3" class="form-control fpay-form-control" placeholder="ระบุหมายเหตุเพิ่มเติม (ถ้ามี)"></textarea>
+          </div>
         </div>
+      </div>
+
+      <div class="modal-footer fpay-modal-footer justify-content-between">
+        <span class="text-muted small"><span class="text-danger">*</span> จำเป็นต้องกรอก</span>
+        <div class="d-flex gap-2">
+          <button id="ModalClose" type="button" class="btn btn-light border rounded-pill px-4 fw-semibold"
+            data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark me-1"></i>ปิด
+          </button>
+          <button *ngIf="rowpbi" type="button" class="btn btn-primary btn-save-gradient rounded-pill px-4 fw-semibold"
+            (click)="insertdata()">
+            <i class="fa-solid fa-floppy-disk me-1"></i>บันทึกข้อมูล
+          </button>
+          <button *ngIf="rowpbu" type="button" class="btn btn-warning text-white rounded-pill px-4 fw-semibold shadow-sm"
+            (click)="updatedata()">
+            <i class="fa-solid fa-pen-to-square me-1"></i>แก้ไขข้อมูล
+          </button>
+        </div>
+      </div>
     </div>
+  </div>
 </div>

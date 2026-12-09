@@ -1,4 +1,4 @@
-import { Component, OnInit, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, ElementRef, HostListener, ViewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApiPdoService } from '../../../../_services/api-pui.service';
 import { TokenStorageService } from '../../../../_services/token-storage.service';
@@ -18,7 +18,7 @@ import * as XLSX from 'xlsx';
   templateUrl: './daily.component.html',
   styleUrls: ['./daily.component.scss']
 })
-export class DailyComponent implements OnInit {
+export class DailyComponent implements OnInit, OnDestroy {
   title = 'angular-app';
   fileName = 'report.xlsx';
   userList = [{}]
@@ -62,6 +62,9 @@ export class DailyComponent implements OnInit {
   url1 = "/acc3d/budget/userpermission.php";
   previewPdfUrl: string = '';
   safePdfUrl: SafeResourceUrl = '';
+  sortColumn = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  private searchTimer: any = null;
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
@@ -83,6 +86,12 @@ export class DailyComponent implements OnInit {
     this.dataAdd.DATENOWT = new Date();
     this.dataAdd.FNEXPENSES_STEP = '';
     this.dataAdd.FACULTY_CODE = '';
+  }
+
+  ngOnDestroy(): void {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+    }
   }
   fetchdata() {
     var varP = {
@@ -181,8 +190,10 @@ export class DailyComponent implements OnInit {
     return yyyy + '-' + mm + '-' + dd;
   }
   fetchdatalist() {
+    this.dataAdd.checkall = false;
     this.dataAdd.check = [];
     this.dataAdd.FNEXACC_CODE = [];
+    this.dataAdd.FNANNALSMAP_CODE = [];
     this.dataAdd.USERNAME_CISCO = [];
     this.applyLocale('thBeLocale');
     this.dataAdd.DATENOWS1 = this.datenow(this.dataAdd.DATENOWS);
@@ -199,15 +210,14 @@ export class DailyComponent implements OnInit {
       .pipe(first())
       .subscribe((data: any) => {
         if (data.status == '1') {
-          this.datalist = data.data;
+          this.datalist = data.data || [];
           this.dataAdd.CAMPUS_NAME = data.CAMPUS_NAME;
           this.dataAdd.PLINCOME_NAME = data.PLINCOME_NAME;
 
           this.loading = null;
           this.rownum = 1;
-          //this.fetchdataSubplmoneypay();
-          //this.showdata();  
           for (let i = 0; i < this.datalist.length; i++) {
+            this.datalist[i]._origIdx = i;
             this.dataAdd.FNEXACC_CODE[i] = this.datalist[i].FNEXACC_CODE;
             this.dataAdd.FNANNALSMAP_CODE[i] = this.datalist[i].FNANNALSMAP_CODE;
             this.dataAdd.USERNAME_CISCO[i] = this.datalist[i].USERNAME_CISCO;
@@ -216,9 +226,13 @@ export class DailyComponent implements OnInit {
         } else {
           this.rownum = null;
           this.loading = null;
-          this.datalist = data.data;
+          this.datalist = Array.isArray(data.data) ? data.data : [];
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
+      }, () => {
+        this.rownum = null;
+        this.loading = null;
+        this.datalist = [];
       });
   }
   submitData(status: any) {
@@ -229,11 +243,10 @@ export class DailyComponent implements OnInit {
     for (let i = 0; i < this.dataAdd.check.length; i++) {
       if (this.dataAdd.check[i] == true) {
         num = 1;
-        //console.log(this.dataAdd.check[i]);
       }
     }
-    //console.log(this.dataAdd.check);
     if (num == 0) {
+      this.loading = null;
       this.toastr.warning("แจ้งเตือน:ยังไม่ได้เลือกข้อมูลรายการที่อนุมัติ");
     } else {
       this.apiService
@@ -241,15 +254,20 @@ export class DailyComponent implements OnInit {
         .pipe(first())
         .subscribe(
           (data: any) => {
+            this.loading = null;
             if (data.status == '1') {
-              this.loading = null;
               this.toastr.success("แจ้งเตือน:อนุมัติข้อมูลเรียบร้อย ");
               this.fetchdatalist();
             }
+          }, () => {
+            this.loading = null;
           });
     }
   }
   checkall() {
+    if (!Array.isArray(this.datalist)) {
+      return;
+    }
     if (this.dataAdd.checkall == true) {
       for (let i = 0; i < this.datalist.length; i++) {
         this.dataAdd.check[i] = false;
@@ -259,6 +277,70 @@ export class DailyComponent implements OnInit {
         this.dataAdd.check[i] = true;
       }
     }
+  }
+
+  onSearchChange(): void {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+    }
+    this.searchTimer = setTimeout(() => {
+      this.fetchdatalist();
+    }, 300);
+  }
+
+  clearSearch(): void {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+    }
+    this.dataAdd.FNEXPENSES_STEP = '';
+    this.fetchdatalist();
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc' ? 'fa-sort-up sort-icon-active' : 'fa-sort-down sort-icon-active';
+  }
+
+  get sortedList(): any[] {
+    if (!Array.isArray(this.datalist)) {
+      return [];
+    }
+    if (!this.sortColumn) {
+      return this.datalist;
+    }
+    const dir = this.sortDirection === 'asc' ? 1 : -1;
+    return [...this.datalist].sort((a: any, b: any) => {
+      const av = a?.[this.sortColumn] ?? '';
+      const bv = b?.[this.sortColumn] ?? '';
+      if (this.sortColumn === 'FNEXPENSES_RMONEY') {
+        const an = Number(String(av).replace(/,/g, '')) || 0;
+        const bn = Number(String(bv).replace(/,/g, '')) || 0;
+        return (an - bn) * dir;
+      }
+      return String(av).localeCompare(String(bv), 'th') * dir;
+    });
+  }
+
+  get totalRows(): number {
+    return Array.isArray(this.datalist) ? this.datalist.length : 0;
+  }
+
+  get selectedCount(): number {
+    if (!Array.isArray(this.dataAdd.check)) {
+      return 0;
+    }
+    return this.dataAdd.check.filter(Boolean).length;
   }
     clearvalue(){
     this.dataAdd.FNEXACCTD_NOTE = '';

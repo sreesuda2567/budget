@@ -1,0 +1,572 @@
+<div class="ap-dashboard container-fluid py-3 px-4">
+  <div *ngIf="noPermission" class="alert alert-danger shadow-sm my-4 text-center py-4">
+    <i class="fas fa-user-lock fa-2x mb-2 d-block"></i>
+    <h5 class="fw-bold mb-1">ไม่มีสิทธิ์เข้าใช้งานหน้านี้</h5>
+    <p class="mb-0 small">{{ permissionMessage }}</p>
+  </div>
+
+  <ng-container *ngIf="!noPermission">
+  <!-- Header & Filter Card -->
+  <div class="dashboard-header-card shadow-sm mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div class="d-flex align-items-center gap-2">
+        <div class="header-icon-badge">
+          <i class="fas fa-money-check-alt"></i>
+        </div>
+        <div>
+          <h4 class="fw-bold mb-0 text-dark">
+            ภาพรวมระบบขออนุมัติเงินและเงินทดรองจ่าย
+            <span class="badge bg-primary-subtle text-primary ms-2 fs-6" *ngIf="filters.PLYEARBUDGET_CODE">
+              ปีงบประมาณ {{ filters.PLYEARBUDGET_CODE }}
+            </span>
+            <span class="badge bg-info-subtle text-info-emphasis ms-1 fw-normal" *ngIf="roleName">
+              <i class="fas fa-user-shield me-1"></i>{{ roleName }} ({{ scopeLabel }})
+            </span>
+          </h4>
+          <small class="text-secondary">
+            {{ isFacultyAdvanceOnly ? 'ภาพรวมการยืม-ล้างหนี้เงินทดรองจ่าย และการติดตามลูกหนี้เงินยืม' : 'ภาพรวมการอนุมัติเงิน การเบิกจ่าย KTB การติดตามลูกหนี้เงินยืม และรายงานประจำวัน' }}
+          </small>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" (click)="loadDashboard()" [disabled]="loading">
+          <i class="fas fa-sync-alt me-1" [class.fa-spin]="loading"></i> รีเฟรช
+        </button>
+        <button type="button" class="btn btn-success btn-sm rounded-pill px-3" (click)="exportExcel()" [disabled]="loading">
+          <i class="fas fa-file-excel me-1"></i> ส่งออก Excel
+        </button>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-bar">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-2 col-sm-6">
+          <label class="form-label fw-semibold small text-secondary mb-1">ปีงบประมาณ</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filters.PLYEARBUDGET_CODE" (change)="loadDashboard()">
+            <option *ngFor="let y of dataYears" [value]="y.PLYEARBUDGET_CODE">{{ y.PLYEARBUDGET_CODE }}</option>
+          </select>
+        </div>
+
+        <div class="col-md-3 col-sm-6">
+          <label class="form-label fw-semibold small text-secondary mb-1">วิทยาเขต</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filters.CAMPUS_CODE" (change)="onCampusChange()"
+            [disabled]="scope === 'FACULTY' && dataCampuses.length <= 1">
+            <option value="" *ngIf="scope === 'ALL' || dataCampuses.length > 1">ทุกวิทยาเขต</option>
+            <option *ngFor="let c of dataCampuses" [value]="c.CAMPUS_CODE">{{ c.CAMPUS_TNAME }}</option>
+          </select>
+        </div>
+
+        <div class="col-md-4 col-sm-6">
+          <label class="form-label fw-semibold small text-secondary mb-1">คณะ / หน่วยงาน</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filters.FACULTY_CODE" (change)="loadDashboard()"
+            [disabled]="scope === 'FACULTY' && dataFaculties.length <= 1">
+            <option value="" *ngIf="scope !== 'FACULTY' || dataFaculties.length > 1">ทุกคณะ/หน่วยงาน</option>
+            <option *ngFor="let f of filteredFacultiesDropdown" [value]="f.FACULTY_CODE">{{ f.FACULTY_TNAME }}</option>
+          </select>
+        </div>
+
+        <div class="col-md-3 col-sm-6">
+          <label class="form-label fw-semibold small text-secondary mb-1">กลุ่มรายการ</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filters.groupType" (change)="loadDashboard()"
+            [disabled]="isFacultyAdvanceOnly">
+            <option value="all" *ngIf="!isFacultyAdvanceOnly">ทั้งหมด (ทดรองจ่าย + เงินอื่นๆ)</option>
+            <option value="advance">เฉพาะเงินทดรองจ่าย</option>
+            <option value="other" *ngIf="!isFacultyAdvanceOnly">เฉพาะเงินอื่นๆ / ไปราชการ / สวัสดิการ</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Bar -->
+  <div class="text-center py-2" *ngIf="loading">
+    <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+    <span class="text-secondary small">กำลังประมวลผลข้อมูลแดชบอร์ด...</span>
+  </div>
+
+  <!-- KPI Cards (6 Cards in 2x3 Grid) -->
+  <div class="row g-3 mb-3" [class.opacity-50]="loading">
+    <div class="col-xl-4 col-md-6">
+      <div class="kpi-card kpi-blue shadow-sm h-100">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="kpi-label">รายการขออนุมัติทั้งหมด</div>
+            <div class="kpi-value">{{ kpi.total_money | number:'1.2-2' }} <span class="fs-6 fw-normal text-secondary">บาท</span></div>
+            <div class="kpi-sub">
+              จำนวน <strong class="text-dark">{{ kpi.total_cnt | number }}</strong> รายการ
+              <span *ngIf="!isFacultyAdvanceOnly" class="kpi-pill bg-primary-subtle text-primary ms-1">โหลด KTB {{ kpi.ktb_cnt | number }} รายการ</span>
+            </div>
+          </div>
+          <div class="kpi-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6">
+      <div class="kpi-card kpi-emerald shadow-sm h-100">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="kpi-label">จ่ายเงิน / ล้างหนี้เสร็จสิ้น</div>
+            <div class="kpi-value text-success">{{ kpi.paid_money | number:'1.2-2' }} <span class="fs-6 fw-normal text-secondary">บาท</span></div>
+            <div class="kpi-sub">
+              <strong class="text-dark">{{ kpi.paid_cnt | number }}</strong> รายการ
+              <span class="kpi-pill bg-success-subtle text-success ms-1">สำเร็จ {{ kpi.paid_pct }}%</span>
+            </div>
+          </div>
+          <div class="kpi-icon"><i class="fas fa-check-circle"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6">
+      <div class="kpi-card kpi-indigo shadow-sm h-100">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="kpi-label">งานค้างดำเนินการในขั้นตอน</div>
+            <div class="kpi-value">{{ kpi.pending_money | number:'1.2-2' }} <span class="fs-6 fw-normal text-secondary">บาท</span></div>
+            <div class="kpi-sub">
+              ค้างอยู่ <strong class="text-dark">{{ kpi.pending_cnt | number }}</strong> รายการ
+              <span class="kpi-pill bg-danger-subtle text-danger ms-1" *ngIf="kpi.returned_cnt > 0">
+                ส่งแก้ไข {{ kpi.returned_cnt }}
+              </span>
+              <a *ngIf="kpi.pending_cnt > 0" role="button" class="ms-2 text-primary text-decoration-underline small"
+                (click)="openDetailTab('pending', { stage: '' })">
+                ดูรายการ &rarr;
+              </a>
+            </div>
+            <div class="d-flex flex-wrap gap-1 mt-2" *ngIf="pendingStageBadges.length > 0">
+              <a *ngFor="let st of pendingStageBadges" role="button"
+                class="badge bg-light text-dark border text-decoration-none fw-normal"
+                (click)="openDetailTab('pending', { stage: st.stage_key })">
+                {{ st.stage_label }}: <strong>{{ st.cnt }}</strong>
+              </a>
+            </div>
+          </div>
+          <div class="kpi-icon"><i class="fas fa-tasks"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6">
+      <div class="kpi-card kpi-amber shadow-sm h-100">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="kpi-label">ลูกหนี้เงินยืมคงค้าง (รอส่งใช้)</div>
+            <div class="kpi-value text-warning-emphasis">{{ kpi.loan_outstanding_money | number:'1.2-2' }} <span class="fs-6 fw-normal text-secondary">บาท</span></div>
+            <div class="kpi-sub">
+              คงค้าง <strong class="text-dark">{{ kpi.loan_outstanding_cnt | number }}</strong> จาก {{ kpi.loan_total_cnt | number }} สัญญา
+              <span class="kpi-pill bg-warning-subtle text-dark ms-1">ล้างหนี้ {{ kpi.loan_clearance_pct }}%</span>
+              <a *ngIf="kpi.loan_outstanding_cnt > 0" role="button" class="ms-2 text-warning-emphasis text-decoration-underline small"
+                (click)="openDetailTab('loans', { onlyOverdue: false })">
+                ดูรายการ &rarr;
+              </a>
+            </div>
+          </div>
+          <div class="kpi-icon"><i class="fas fa-hand-holding-usd"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6">
+      <div class="kpi-card kpi-rose shadow-sm h-100">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="kpi-label">แจ้งเตือนลูกหนี้เกินกำหนดส่งใช้</div>
+            <div class="kpi-value text-danger">{{ kpi.loan_overdue_money | number:'1.2-2' }} <span class="fs-6 fw-normal text-secondary">บาท</span></div>
+            <div class="kpi-sub">
+              เกินกำหนด <strong class="text-danger">{{ kpi.loan_overdue_cnt | number }}</strong> สัญญา
+              <a role="button" class="ms-2 text-danger text-decoration-underline small" (click)="openDetailTab('loans', { onlyOverdue: true })">
+                ดูรายชื่อ &rarr;
+              </a>
+            </div>
+          </div>
+          <div class="kpi-icon"><i class="fas fa-exclamation-triangle"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6">
+      <div class="kpi-card kpi-cyan shadow-sm h-100">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="kpi-label">รายงานประจำวัน &amp; ใบสำคัญค้างจ่าย</div>
+            <div class="kpi-value">{{ reportSummary.total_reports | number }} <span class="fs-6 fw-normal text-secondary">รายงาน</span></div>
+            <div class="kpi-sub">
+              ใบเสร็จค้างรับ <strong>{{ unreceivedReceiptTotal | number }}</strong>
+              <span class="kpi-pill bg-info-subtle text-info-emphasis ms-1">ส่งใบสำคัญ {{ mapSendSummary.total | number }}</span>
+            </div>
+          </div>
+          <div class="kpi-icon"><i class="fas fa-clipboard-list"></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Row 1 -->
+  <div class="row g-3 mb-3" [class.opacity-50]="loading">
+    <div class="col-lg-7">
+      <div class="chart-card shadow-sm h-100">
+        <div class="chart-card-header">
+          <h6 class="fw-bold mb-0"><i class="fas fa-chart-line text-primary me-2"></i>แนวโน้มการขออนุมัติและเบิกจ่ายรายเดือน (ต.ค. - ก.ย.)</h6>
+        </div>
+        <div class="chart-body">
+          <canvas #monthlyChartCanvas></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="chart-card shadow-sm h-100">
+        <div class="chart-card-header">
+          <h6 class="fw-bold mb-0"><i class="fas fa-chart-pie text-success me-2"></i>สัดส่วนรายการแยกตามประเภทคำขอ</h6>
+        </div>
+        <div class="chart-body">
+          <canvas #typeChartCanvas></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Row 2 -->
+  <div class="row g-3 mb-3" [class.opacity-50]="loading">
+    <div class="col-lg-6">
+      <div class="chart-card shadow-sm h-100">
+        <div class="chart-card-header">
+          <h6 class="fw-bold mb-0"><i class="fas fa-stream text-indigo me-2"></i>สถานะความคืบหน้าตามขั้นตอน (Workflow Pipeline)</h6>
+        </div>
+        <div class="chart-body">
+          <canvas #workflowChartCanvas></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="chart-card shadow-sm h-100">
+        <div class="chart-card-header">
+          <h6 class="fw-bold mb-0"><i class="fas fa-university text-warning me-2"></i>เปรียบเทียบยอดขออนุมัติ vs ลูกหนี้คงค้าง รายวิทยาเขต</h6>
+        </div>
+        <div class="chart-body">
+          <canvas #campusChartCanvas></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Receipt & MapSend Status Strip -->
+  <div class="row g-3 mb-3" *ngIf="receiptSummary.length > 0 || mapSendSummary.byStatus.length > 0">
+    <div class="col-lg-6">
+      <div class="chart-card shadow-sm h-100">
+        <div class="chart-card-header d-flex justify-content-between align-items-center">
+          <h6 class="fw-bold mb-0"><i class="fas fa-receipt text-info me-2"></i>สรุปสถานะใบเสร็จในรายงานประจำวัน</h6>
+          <small class="text-secondary">รายงาน {{ reportSummary.total_reports | number }} ฉบับ (ทดรอง {{ reportSummary.advance_reports }} / อื่นๆ {{ reportSummary.other_reports }})</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2 pt-2">
+          <span *ngFor="let r of receiptSummary" class="badge rounded-pill px-3 py-2 fw-normal"
+            [ngClass]="{
+              'bg-success-subtle text-success-emphasis': r.code === '2',
+              'bg-danger-subtle text-danger-emphasis': r.code === '0' || r.code === '1',
+              'bg-secondary-subtle text-secondary-emphasis': r.code !== '0' && r.code !== '1' && r.code !== '2'
+            }">
+            {{ r.name }}: <strong>{{ r.cnt | number }}</strong>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="chart-card shadow-sm h-100">
+        <div class="chart-card-header d-flex justify-content-between align-items-center">
+          <h6 class="fw-bold mb-0"><i class="fas fa-paper-plane text-primary me-2"></i>สรุปสถานะใบสำคัญค้างจ่าย </h6>
+          <small class="text-secondary">รวม {{ mapSendSummary.total | number }} รายการ</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2 pt-2">
+          <span *ngFor="let s of mapSendSummary.byStatus" class="badge rounded-pill bg-light text-dark border px-3 py-2 fw-normal">
+            {{ s.status_name }}: <strong class="text-primary">{{ s.cnt | number }}</strong>
+          </span>
+          <span *ngIf="mapSendSummary.byStatus.length === 0" class="text-secondary small">ไม่มีรายการในปีงบประมาณที่เลือก</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabbed Detail Tables -->
+  <div #detailSection class="chart-card shadow-sm">
+    <ul class="nav nav-tabs mb-3">
+      <li class="nav-item">
+        <a class="nav-link" [class.active]="activeTab === 'faculty'" role="button" (click)="activeTab = 'faculty'">
+          <i class="fas fa-building me-1"></i> สรุปตามคณะ/หน่วยงาน
+          <span class="badge bg-secondary ms-1">{{ byFaculty.length }}</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" [class.active]="activeTab === 'loans'" role="button" (click)="activeTab = 'loans'">
+          <i class="fas fa-clock text-danger me-1"></i> ลูกหนี้คงค้าง / เกินกำหนดส่งใช้
+          <span class="badge bg-danger ms-1">{{ overdueLoans.length }}</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" [class.active]="activeTab === 'pending'" role="button" (click)="activeTab = 'pending'">
+          <i class="fas fa-hourglass-half text-warning me-1"></i> งานค้างตามขั้นตอน &amp; ใบสำคัญค้างจ่าย
+          <span class="badge bg-warning text-dark ms-1">{{ pendingItems.length }}</span>
+        </a>
+      </li>
+    </ul>
+
+    <!-- TAB 1: BY FACULTY -->
+    <div *ngIf="activeTab === 'faculty'">
+      <div class="row g-2 mb-2 align-items-center">
+        <div class="col-md-4">
+          <input type="text" class="form-control form-control-sm" placeholder="ค้นหาชื่อคณะ/หน่วยงาน..."
+            [(ngModel)]="facultySearch">
+        </div>
+        <div class="col-md-8 text-end small text-secondary">
+          แสดง {{ filteredFacultyRows.length }} หน่วยงาน (คลิกหัวตารางเพื่อเรียงลำดับ)
+        </div>
+      </div>
+
+      <div class="table-responsive table-scroll">
+        <table class="table table-sm table-hover table-bordered align-middle mb-0">
+          <thead class="table-primary sticky-top">
+            <tr>
+              <th class="text-center" style="width: 50px;">ที่</th>
+              <th>คณะ / หน่วยงาน</th>
+              <th class="text-end sortable" (click)="sortBy('total_cnt')">
+                จำนวนรายการ <i class="fas fa-sort ms-1"></i>
+              </th>
+              <th class="text-end sortable" (click)="sortBy('total_money')">
+                ยอดเงินรวม (บาท) <i class="fas fa-sort ms-1"></i>
+              </th>
+              <th class="text-center" style="width: 150px;">จ่ายแล้ว (%)</th>
+              <th class="text-end">ค้างดำเนินการ</th>
+              <th class="text-end sortable" (click)="sortBy('outstanding_money')">
+                ลูกหนี้คงค้าง (บาท) <i class="fas fa-sort ms-1"></i>
+              </th>
+              <th class="text-center sortable" (click)="sortBy('overdue_cnt')">
+                เกินกำหนด <i class="fas fa-sort ms-1"></i>
+              </th>
+              <th class="text-center">ใบเสร็จค้างรับ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let f of filteredFacultyRows; let i = index">
+              <td class="text-center">{{ i + 1 }}</td>
+              <td>
+                {{ f.FACULTY_TNAME }}
+              </td>
+              <td class="text-end">{{ f.total_cnt | number }}</td>
+              <td class="text-end fw-semibold">{{ f.total_money | number:'1.2-2' }}</td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="progress flex-grow-1" style="height: 8px;">
+                    <div class="progress-bar bg-success" [style.width.%]="f.done_pct"></div>
+                  </div>
+                  <small class="text-nowrap">{{ f.done_pct }}%</small>
+                </div>
+              </td>
+              <td class="text-end">{{ f.pending_cnt | number }}</td>
+              <td class="text-end" [class.text-danger]="f.outstanding_money > 0" [class.fw-semibold]="f.outstanding_money > 0">
+                {{ f.outstanding_money | number:'1.2-2' }}
+                <small class="text-secondary" *ngIf="f.outstanding_cnt > 0">({{ f.outstanding_cnt }})</small>
+              </td>
+              <td class="text-center">
+                <span *ngIf="f.overdue_cnt > 0" class="badge bg-danger">{{ f.overdue_cnt }}</span>
+                <span *ngIf="!f.overdue_cnt || f.overdue_cnt == 0" class="text-muted">-</span>
+              </td>
+              <td class="text-center">
+                <span *ngIf="f.unreceived_receipt_cnt > 0" class="badge bg-warning text-dark">{{ f.unreceived_receipt_cnt }}</span>
+                <span *ngIf="!f.unreceived_receipt_cnt || f.unreceived_receipt_cnt == 0" class="text-muted">-</span>
+              </td>
+            </tr>
+            <tr *ngIf="filteredFacultyRows.length === 0">
+              <td colspan="9" class="text-center text-secondary py-3">ไม่พบข้อมูลหน่วยงาน</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: OVERDUE / OUTSTANDING LOANS -->
+    <div *ngIf="activeTab === 'loans'">
+      <div class="row g-2 mb-2 align-items-center">
+        <div class="col-md-4">
+          <input type="text" class="form-control form-control-sm" placeholder="ค้นหาเลขสัญญา, ชื่อผู้ยืม, คณะ..."
+            [(ngModel)]="loanSearch">
+        </div>
+        <div class="col-md-4">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="onlyOverdueSwitch" [(ngModel)]="onlyOverdue">
+            <label class="form-check-label small fw-semibold text-danger" for="onlyOverdueSwitch">
+              แสดงเฉพาะรายการเกินกำหนดส่งใช้ ({{ kpi.loan_overdue_cnt }} รายการ)
+            </label>
+          </div>
+        </div>
+        <div class="col-md-4 text-end small text-secondary">
+          แสดง {{ filteredLoans.length }} รายการ
+        </div>
+      </div>
+
+      <div class="table-responsive table-scroll">
+        <table class="table table-sm table-hover table-bordered align-middle mb-0">
+          <thead class="table-danger sticky-top">
+            <tr>
+              <th class="text-center" style="width: 50px;">ที่</th>
+              <th>เลขสัญญา</th>
+              <th>ประเภท</th>
+              <th>ผู้ยืม / ผู้ขอเบิก</th>
+              <th>หน่วยงาน</th>
+              <th class="text-end">จำนวนเงิน (บาท)</th>
+              <th class="text-center">วันครบกำหนด</th>
+              <th class="text-center">สถานะกำหนดส่ง</th>
+              <th class="text-center">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let l of filteredLoans; let i = index">
+              <td class="text-center">{{ i + 1 }}</td>
+              <td class="fw-semibold">{{ l.FNANNALS_NUMBER || '-' }}</td>
+              <td><span class="badge bg-info-subtle text-dark">{{ l.TYPE_NAME }}</span></td>
+              <td>{{ l.BORROWER_NAME }}</td>
+              <td>{{ l.FACULTY_TNAME }}</td>
+              <td class="text-end fw-semibold">{{ l.AMOUNT | number:'1.2-2' }}</td>
+              <td class="text-center">{{ l.DUE_DATE || '-' }}</td>
+              <td class="text-center">
+                <span *ngIf="l.IS_OVERDUE == 1 && l.OVERDUE_DAYS > 30" class="badge bg-danger">
+                  เกิน {{ l.OVERDUE_DAYS }} วัน
+                </span>
+                <span *ngIf="l.IS_OVERDUE == 1 && l.OVERDUE_DAYS <= 30" class="badge bg-warning text-dark">
+                  เกิน {{ l.OVERDUE_DAYS }} วัน
+                </span>
+                <span *ngIf="l.IS_OVERDUE != 1 && l.DUE_DATE" class="badge bg-success-subtle text-success-emphasis">
+                  ยังไม่ครบกำหนด
+                </span>
+                <span *ngIf="!l.DUE_DATE" class="badge bg-secondary-subtle text-dark">รอวันครบกำหนด</span>
+              </td>
+              <td class="text-center">
+                <button *ngIf="canClearLoan(l.FNANNALSMAP_STATUS); else noClearPerm" type="button" class="btn btn-outline-primary btn-xs"
+                  (click)="navigateToRoute(l.FNANNALSMAP_STATUS == 4 ? 'clearother' : 'clearcheck')">
+                  ล้างหนี้
+                </button>
+                <ng-template #noClearPerm><span class="text-muted">-</span></ng-template>
+              </td>
+            </tr>
+            <tr *ngIf="filteredLoans.length === 0">
+              <td colspan="9" class="text-center text-secondary py-3">ไม่พบรายการลูกหนี้คงค้าง</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: PENDING ITEMS & MAPSEND -->
+    <div *ngIf="activeTab === 'pending'">
+      <div class="d-flex flex-wrap gap-2 mb-2 align-items-center justify-content-between">
+        <div class="d-flex flex-wrap gap-1">
+          <button type="button" class="btn btn-sm rounded-pill"
+            [ngClass]="stageFilter === '' ? 'btn-primary' : 'btn-outline-secondary'"
+            (click)="stageFilter = ''">ทั้งหมด</button>
+          <button *ngFor="let st of workflowStages" type="button" class="btn btn-sm rounded-pill"
+            [hidden]="st.stage_key === 'paid' || st.stage_key === 'cleared'"
+            [ngClass]="stageFilter === st.stage_key ? 'btn-primary' : 'btn-outline-secondary'"
+            (click)="setStageFilter(st.stage_key)">
+            {{ st.stage_label }} ({{ st.cnt }})
+          </button>
+        </div>
+        <div style="min-width: 240px;">
+          <input type="text" class="form-control form-control-sm" placeholder="ค้นหาเลขสัญญา, ฎีกา, ชื่อ, คณะ..."
+            [(ngModel)]="pendingSearch">
+        </div>
+      </div>
+
+      <div class="table-responsive table-scroll mb-4">
+        <table class="table table-sm table-hover table-bordered align-middle mb-0">
+          <thead class="table-warning sticky-top">
+            <tr>
+              <th class="text-center" style="width: 50px;">ที่</th>
+              <th>วันที่รายการ</th>
+              <th>เลขสัญญา / ฎีกา</th>
+              <th>ประเภท</th>
+              <th>ขั้นตอนปัจจุบัน</th>
+              <th>ผู้ขอเบิก</th>
+              <th>หน่วยงาน</th>
+              <th class="text-end">จำนวนเงิน (บาท)</th>
+              <th class="text-center">ค้าง (วัน)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of filteredPendingItems; let i = index">
+              <td class="text-center">{{ i + 1 }}</td>
+              <td class="text-nowrap">{{ p.MAP_DATE }}</td>
+              <td>
+                <div *ngIf="p.FNANNALS_NUMBER">{{ p.FNANNALS_NUMBER }}</div>
+                <div *ngIf="p.FNANNALSMAP_DEKA" class="text-primary fw-semibold">{{ p.FNANNALSMAP_DEKA }}</div>
+                <span *ngIf="!p.FNANNALS_NUMBER && !p.FNANNALSMAP_DEKA" class="text-muted">-</span>
+              </td>
+              <td>
+                <div>{{ p.TYPE_NAME }}</div>
+                <small class="text-secondary d-block" *ngIf="p.SUBJECT_TITLE">{{ p.SUBJECT_TITLE }}</small>
+              </td>
+              <td>
+                <span class="badge"
+                  [ngClass]="{
+                    'bg-danger': p.STAGE_KEY === 'returned',
+                    'bg-indigo text-white': p.STAGE_KEY === 'ktb' || p.STAGE_KEY === 'wait_paydate',
+                    'bg-warning text-dark': p.STAGE_KEY === 'wait_clear' || p.STAGE_KEY === 'wait_cheque',
+                    'bg-info text-dark': p.STAGE_KEY !== 'returned' && p.STAGE_KEY !== 'ktb' && p.STAGE_KEY !== 'wait_paydate' && p.STAGE_KEY !== 'wait_clear' && p.STAGE_KEY !== 'wait_cheque'
+                  }">
+                  {{ p.STAGE_LABEL }}
+                </span>
+              </td>
+              <td>{{ p.BORROWER_NAME }}</td>
+              <td>{{ p.FACULTY_TNAME }}</td>
+              <td class="text-end fw-semibold">{{ p.AMOUNT | number:'1.2-2' }}</td>
+              <td class="text-center">
+                <span class="badge" [ngClass]="p.AGE_DAYS > 30 ? 'bg-danger' : 'bg-light text-dark border'">
+                  {{ p.AGE_DAYS }} วัน
+                </span>
+              </td>
+            </tr>
+            <tr *ngIf="filteredPendingItems.length === 0">
+              <td colspan="9" class="text-center text-secondary py-3">ไม่พบรายการค้างดำเนินการ</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Recent MAPSEND Table -->
+      <div *ngIf="mapSendItems.length > 0">
+        <h6 class="fw-bold text-secondary mb-2">
+          <i class="fas fa-paper-plane me-1 text-primary"></i> รายการส่งหนังสือ / ใบสำคัญค้างจ่ายล่าสุด ({{ mapSendItems.length }} รายการ)
+        </h6>
+        <div class="table-responsive table-scroll" style="max-height: 260px;">
+          <table class="table table-sm table-bordered table-hover align-middle mb-0">
+            <thead class="table-light sticky-top">
+              <tr>
+                <th class="text-center" style="width: 50px;">ที่</th>
+                <th>วันที่ส่ง</th>
+                <th>รหัสส่ง</th>
+                <th>หน่วยงาน</th>
+                <th>ผู้ส่ง</th>
+                <th>สถานะเอกสาร</th>
+                <th>สถานะใบเสร็จ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of mapSendItems; let i = index">
+                <td class="text-center">{{ i + 1 }}</td>
+                <td>{{ m.MAPSEND_DATE }}</td>
+                <td>{{ m.FNANNALSMAPS_CODE }}</td>
+                <td>{{ m.FACULTY_TNAME }}</td>
+                <td>{{ m.FNANNALSMAPR_NAME }}</td>
+                <td><span class="badge bg-primary-subtle text-primary-emphasis">{{ m.FNANNALSSTATUS_NAME }}</span></td>
+                <td>{{ m.FNRESTATUS_NAME }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  </ng-container>
+</div>

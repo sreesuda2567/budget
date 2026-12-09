@@ -60,6 +60,7 @@ import { AppnomoneyComponent } from './check/appnomoney/appnomoney.component';
 import { Load3dappComponent } from './check/load3dapp/load3dapp.component';
 import { Load3dfappComponent } from './check/load3dfapp/load3dfapp.component';
 import { AnnalsendckComponent } from './check/annalsendck/annalsendck.component';
+import { ApdashboardComponent } from './apdashboard/apdashboard.component';
 
 @NgModule({
   declarations: [
@@ -112,7 +113,8 @@ import { AnnalsendckComponent } from './check/annalsendck/annalsendck.component'
     AppnomoneyComponent,
     Load3dappComponent,
     Load3dfappComponent,
-    AnnalsendckComponent
+    AnnalsendckComponent,
+    ApdashboardComponent
   ],
   imports: [
         CommonModule,

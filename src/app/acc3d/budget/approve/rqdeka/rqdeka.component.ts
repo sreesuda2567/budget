@@ -31,7 +31,9 @@ export class RqdekaComponent implements OnInit {
   dataAdd: any = { List: [] };
   clickshow: any;
   datalistdetailmoney: any;
-  searchTerm: any;
+  searchTerm: any = '';
+  sortColumn = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
   show: any;
   dataFac: any;
   dataCrpart: any;
@@ -197,10 +199,12 @@ export class RqdekaComponent implements OnInit {
       .getdata(this.dataAdd, this.url1)
       .pipe(first())
       .subscribe((data: any) => {
-        this.data3d = data.data;
-        this.dataAdd.FNDEKA_REMARK = data.data[0].FNEXPENSES_TITLE;
-        this.dataAdd.FNDEKA_MONEY = this.numberWithCommas(Number(data.data[0].FNPAYMENT_MONEY).toFixed(2));
-        this.dataAdd.FNPAYMENT_CODE = data.data[0].FNPAYMENT_CODE;
+        this.data3d = data?.data;
+        if (data?.data?.length > 0) {
+          this.dataAdd.FNDEKA_REMARK = data.data[0].FNEXPENSES_TITLE;
+          this.dataAdd.FNDEKA_MONEY = this.numberWithCommas(Number(data.data[0].FNPAYMENT_MONEY).toFixed(2));
+          this.dataAdd.FNPAYMENT_CODE = data.data[0].FNPAYMENT_CODE;
+        }
         //console.log(this.dataSub);
       });
   }
@@ -270,6 +274,7 @@ export class RqdekaComponent implements OnInit {
       this.dataAdd.DATENOWT2 = '';
       //console.log(this.dataAdd.DATENOWS);  
     }
+    this.page = 1;
     this.loading = true;
     this.datalist = null;
     this.dataAdd.opt = "readAll";
@@ -399,13 +404,17 @@ export class RqdekaComponent implements OnInit {
       this.removeItemsById(this.data3d2, selectedId);
 
       // ลบออกจาก List
-      const listIndex = this.dataAdd.List.indexOf(selectedId);
-      if (listIndex > -1) {
-        this.dataAdd.List.splice(listIndex, 1);
+      if (Array.isArray(this.dataAdd.List)) {
+        const listIndex = this.dataAdd.List.indexOf(selectedId);
+        if (listIndex > -1) {
+          this.dataAdd.List.splice(listIndex, 1);
+        }
       }
-      const list1Index = this.dataAdd.List1.indexOf(selectedId);
-      if (list1Index > -1) {
-        this.dataAdd.List1.splice(list1Index, 1);
+      if (Array.isArray(this.dataAdd.List1)) {
+        const list1Index = this.dataAdd.List1.indexOf(selectedId);
+        if (list1Index > -1) {
+          this.dataAdd.List1.splice(list1Index, 1);
+        }
       }
 
       // ดึงข้อมูลและเพิ่มกลับเข้า dataPerson
@@ -437,14 +446,113 @@ export class RqdekaComponent implements OnInit {
   // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
   onTableDataChange(event: any) {
     this.page = event;
-    this.fetchdatalist();
   }
 
-
-  onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+  onTableSizeChange(sizeOrEvent: any): void {
+    const val = sizeOrEvent?.target ? sizeOrEvent.target.value : sizeOrEvent;
+    this.tableSize = Number(val) || 20;
     this.page = 1;
-    this.fetchdatalist();
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.page = 1;
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc' ? 'fa-sort-up sort-icon-active' : 'fa-sort-down sort-icon-active';
+  }
+
+  getNetMoney(p: any): number {
+    return (Number(p?.FNDEKA_MONEY) || 0) - (Number(p?.FNDEKA_TAX) || 0) - (Number(p?.FNDEKA_FINE) || 0);
+  }
+
+  get filteredList(): any[] {
+    if (!Array.isArray(this.datalist)) {
+      return [];
+    }
+    const q = String(this.searchTerm || '').trim().toLowerCase();
+    let result = q
+      ? this.datalist.filter((item: any) => {
+          const dekaCode = `${item?.FNDEKA_DEKA || ''}/${item?.PLYEARBUDGET_CODE || ''}`;
+          return [
+            item?.FNDEKA_DATE1,
+            dekaCode,
+            item?.FNEXPENSES_STEP_LIST,
+            item?.FNDEKA_REMARK,
+            item?.FNDEKA_NAME,
+            item?.FNDEKA_REMARKD,
+            item?.FNDEKA_MONEY,
+            item?.FNDEKA_TAX,
+            item?.FNDEKA_FINE,
+            item?.DEKASTATUS_NAME
+          ].some((v) => String(v ?? '').toLowerCase().includes(q));
+        })
+      : this.datalist;
+
+    if (!this.sortColumn) {
+      return result;
+    }
+
+    const dir = this.sortDirection === 'asc' ? 1 : -1;
+    return [...result].sort((a: any, b: any) => {
+      if (this.sortColumn === 'NET_MONEY') {
+        return (this.getNetMoney(a) - this.getNetMoney(b)) * dir;
+      }
+      if (
+        this.sortColumn === 'FNDEKA_MONEY' ||
+        this.sortColumn === 'FNDEKA_TAX' ||
+        this.sortColumn === 'FNDEKA_FINE'
+      ) {
+        const an = Number(a?.[this.sortColumn]) || 0;
+        const bn = Number(b?.[this.sortColumn]) || 0;
+        return (an - bn) * dir;
+      }
+      const av = a?.[this.sortColumn] ?? '';
+      const bv = b?.[this.sortColumn] ?? '';
+      return String(av).localeCompare(String(bv), 'th') * dir;
+    });
+  }
+
+  get filteredTotal(): number {
+    return this.filteredList.length;
+  }
+
+  get displayStart(): number {
+    return this.filteredTotal === 0 ? 0 : (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    return Math.min(this.page * this.tableSize, this.filteredTotal);
+  }
+
+  getStatusClass(status: string): string {
+    const text = String(status || '');
+    if (text.includes('ยกเลิก') || text.includes('ไม่อนุมัติ')) {
+      return 'status-danger';
+    }
+    if (text.includes('จ่าย') || text.includes('เสร็จ') || text.includes('อนุมัติ')) {
+      return 'status-success';
+    }
+    if (text.includes('รอ') || text.includes('ตรวจ')) {
+      return 'status-warning';
+    }
+    if (text.includes('ส่ง') || text.includes('ดำเนิน')) {
+      return 'status-info';
+    }
+    return 'status-neutral';
   }
 
   get sumSelectedMoney(): number {

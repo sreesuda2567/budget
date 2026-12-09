@@ -13,6 +13,10 @@
                                         <a class="nav-link active" aria-current="page" routerLink="../"><i
                                                         class="fas fa-home text-primary me-1"></i>หน้าหลัก</a>
                                 </li>
+                                <li *ngIf="datastatus" class="nav-item">
+                                        <a class="nav-link" routerLink="apdashboard" routerLinkActive="active"><i
+                                                        class="fas fa-chart-pie text-primary me-1"></i>แดชบอร์ด</a>
+                                </li>
 
                                 <li *ngIf="datastatus=='A' || datastatus=='1' || datastatus=='2'  || datastatus=='3'"
                                         class="nav-item dropdown">

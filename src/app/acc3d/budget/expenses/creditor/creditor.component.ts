@@ -1,4 +1,4 @@
-import { Component, OnInit,ElementRef, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, ElementRef, HostListener } from '@angular/core';
 import { ApiPdoService } from '../../../../_services/api-pui.service';
 import { TokenStorageService } from '../../../../_services/token-storage.service';
 import { first, map, startWith } from 'rxjs/operators';
@@ -13,7 +13,7 @@ import Swal from 'sweetalert2';
   templateUrl: './creditor.component.html',
   styleUrls: ['./creditor.component.scss']
 })
-export class CreditorComponent implements OnInit {
+export class CreditorComponent implements OnInit, OnDestroy {
   citizen: any;
   user: any;
   key:any;
@@ -35,9 +35,12 @@ export class CreditorComponent implements OnInit {
   page = 1;
   count = 0;
   tableSize = 20;
-  tableSizes = [20,30,40];
+  tableSizes = [10, 20, 30, 40, 50];
 
-  rownum:any;
+  rownum: any;
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  private searchTimer: any = null;
 
   constructor(
     private tokenStorage: TokenStorageService,
@@ -109,25 +112,54 @@ setshowbti(){
   this.dataAdd.FNCREDITOR_EXTFAX = '';
   this.dataAdd.FNCREDITOR_EMAIL = '';
 } 
-  fetchdata(){ 
-    this.dataAdd.FNCREDITOR_NAME= this.searchTerm;
-    this.dataAdd.opt = "readAll"; 
-    this.loading=true;
-    this.apiService
-    .getdata(this.dataAdd,this.url)
-    .pipe(first())
-    .subscribe((data: any) => {
-      if(data.status==1){
-        this.datalist = data.data; 
-        this.loading=null;  
-        this.rownum=1; 
-       }else{
-         this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
-         this.loading=null;  
-         //console.log('1');
-       }
-    }); 
+  ngOnDestroy(): void {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = null;
+    }
+  }
 
+  onSearchInput() {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+    }
+    this.searchTimer = setTimeout(() => {
+      this.fetchdata();
+    }, 300);
+  }
+
+  clearSearch() {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = null;
+    }
+    this.searchTerm = '';
+    this.datalist = [];
+    this.rownum = null;
+    this.page = 1;
+  }
+
+  fetchdata() {
+    this.dataAdd.FNCREDITOR_NAME = this.searchTerm;
+    this.dataAdd.opt = "readAll";
+    this.page = 1;
+    this.sortColumn = '';
+    this.loading = true;
+    this.apiService
+      .getdata(this.dataAdd, this.url)
+      .pipe(first())
+      .subscribe((data: any) => {
+        if (data && data.status == 1) {
+          this.datalist = data.data || [];
+          this.rownum = this.datalist.length > 0 ? 1 : null;
+          this.loading = null;
+        } else {
+          this.datalist = [];
+          this.rownum = null;
+          this.loading = null;
+          this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
+        }
+      });
   } 
 
    // ฟังก์ขันสำหรับการนำข้อมูลมาแสดงเพื่อแก้ไข
@@ -248,17 +280,86 @@ setshowbti(){
 }  
 
 // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
-onTableDataChange(event: any){
-  this.page = event;
-  this.fetchdata();
-  } 
-   
-  
-  onTableSizeChange(event: any): void {
-  this.tableSize = event.target.value;
+onTableDataChange(event: any) {
+  this.page = Number(event) || 1;
+}
+
+onTableSizeChange(size: any): void {
+  const nextSize = size && size.target ? size.target.value : size;
+  this.tableSize = Number(nextSize) || 20;
   this.page = 1;
-  this.fetchdata();
-  } 
+}
+
+sortBy(column: string) {
+  if (this.sortColumn === column) {
+    this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+  } else {
+    this.sortColumn = column;
+    this.sortDirection = 'asc';
+  }
+
+  if (!Array.isArray(this.datalist) || this.datalist.length === 0) {
+    return;
+  }
+
+  const dir = this.sortDirection === 'asc' ? 1 : -1;
+  this.datalist = [...this.datalist].sort((a: any, b: any) => {
+    let valA = '';
+    let valB = '';
+    if (column === 'FNCREDITOR_NAME') {
+      valA = `${a?.GCPRECOMPANY_NAME || ''}${a?.FNCREDITOR_NAME || ''}`.trim();
+      valB = `${b?.GCPRECOMPANY_NAME || ''}${b?.FNCREDITOR_NAME || ''}`.trim();
+    } else if (column === 'ADDRESS') {
+      valA = this.formatAddress(a);
+      valB = this.formatAddress(b);
+    } else {
+      valA = a?.[column] === null || a?.[column] === undefined ? '' : String(a[column]).trim();
+      valB = b?.[column] === null || b?.[column] === undefined ? '' : String(b[column]).trim();
+    }
+    return valA.localeCompare(valB, 'th', { numeric: true, sensitivity: 'base' }) * dir;
+  });
+
+  this.page = 1;
+}
+
+getSortIcon(column: string): string {
+  if (this.sortColumn !== column) {
+    return 'fa-sort sort-icon-idle';
+  }
+  return this.sortDirection === 'asc' ? 'fa-sort-up sort-icon-active' : 'fa-sort-down sort-icon-active';
+}
+
+formatAddress(p: any): string {
+  if (!p) {
+    return '';
+  }
+  const parts: string[] = [];
+  const d = (p.FNCREDITOR_DISTRICT || '').toString().trim();
+  const c = (p.FNCREDITOR_CITY || '').toString().trim();
+  const pr = (p.PROVINCE_TNAME || '').toString().trim();
+  if (d) parts.push(`ตำบล${d}`);
+  if (c) parts.push(`อำเภอ${c}`);
+  if (pr) parts.push(`จังหวัด${pr}`);
+  return parts.join(' ');
+}
+
+get totalItems(): number {
+  return Array.isArray(this.datalist) ? this.datalist.length : 0;
+}
+
+get displayStart(): number {
+  if (this.totalItems === 0) {
+    return 0;
+  }
+  return (this.page - 1) * Number(this.tableSize) + 1;
+}
+
+get displayEnd(): number {
+  if (this.totalItems === 0) {
+    return 0;
+  }
+  return Math.min(this.page * Number(this.tableSize), this.totalItems);
+} 
    fixedEncode(str: any) {
     return encodeURIComponent(str).replace(/[!'()*]/g, function(c) {
       return '%' + c.charCodeAt(0).toString(16).toUpperCase();
