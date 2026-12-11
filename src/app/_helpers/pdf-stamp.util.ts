@@ -1,4 +1,4 @@
-import { BlendMode, PDFDocument, PDFPage } from 'pdf-lib';
+import { BlendMode, degrees, PDFDocument, PDFPage } from 'pdf-lib';
 import * as qrEnc from 'pdfmake/src/qrEnc';
 
 /**
@@ -165,13 +165,21 @@ export async function stampReportPages(
     const wmPngBytes = generateWatermarkPngBytes(options.watermarkText);
     const wmImage = await pdfDoc.embedPng(wmPngBytes);
     for (const page of pages) {
-      const { width, height } = page.getSize();
-      const wmSize = Math.min(width, height) * 0.92;
+      const box = page.getCropBox();
+      const wmSize = Math.min(box.width, box.height) * 0.92;
+      const rot = ((page.getRotation().angle % 360) + 360) % 360;
+      const rad = (rot * Math.PI) / 180;
+      const half = wmSize / 2;
+      const cx = box.x + box.width / 2;
+      const cy = box.y + box.height / 2;
+      const dx = half * Math.cos(rad) - half * Math.sin(rad);
+      const dy = half * Math.sin(rad) + half * Math.cos(rad);
       page.drawImage(wmImage, {
-        x: (width - wmSize) / 2,
-        y: (height - wmSize) / 2,
+        x: cx - dx,
+        y: cy - dy,
         width: wmSize,
         height: wmSize,
+        rotate: degrees(rot),
         opacity: 0.14,
         blendMode: BlendMode.Multiply
       });

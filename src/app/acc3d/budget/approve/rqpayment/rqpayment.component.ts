@@ -35,7 +35,7 @@ export class RqpaymentComponent implements OnInit, OnDestroy {
   dataCrpart: any;
   dataPro: any;
   datarstatus: any;
-  dataIncome: any;
+  dataIncome: any[] = [];
   dataSubplmoneypay: any;
   dataPlmoneypay: any;
   numrow: any;
@@ -59,6 +59,7 @@ export class RqpaymentComponent implements OnInit, OnDestroy {
 
   private campusLoaded = false;
   private yearLoaded = false;
+  private loadingIncome = false;
   private searchTimer: any = null;
   private expenseSearchTimer: any = null;
   sortColumn = '';
@@ -145,13 +146,31 @@ export class RqpaymentComponent implements OnInit, OnDestroy {
         this.tryInitialLoad();
       });
 
+    this.fetchIncome();
+  }
+
+  fetchIncome(retry: boolean = true): void {
+    if (this.loadingIncome) {
+      return;
+    }
+    this.loadingIncome = true;
     this.apiService
       .getdata({ opt: 'viewIncome' }, this.url)
       .pipe(first())
       .subscribe((data: any) => {
-        this.dataIncome = data;
-        if (data?.length > 0) {
-          this.dataAdd.PLINCOME_CODE = data[0].PLINCOME_CODE;
+        this.loadingIncome = false;
+        if (Array.isArray(data) && data.length > 0) {
+          this.dataIncome = data;
+          if (!this.dataAdd.PLINCOME_CODE) {
+            this.dataAdd.PLINCOME_CODE = this.dataAdd.PLINCOME_CODE2 == '1' ? '01' : '02';
+          }
+        } else if (retry) {
+          setTimeout(() => this.fetchIncome(false), 500);
+        }
+      }, () => {
+        this.loadingIncome = false;
+        if (retry) {
+          setTimeout(() => this.fetchIncome(false), 500);
         }
       });
   }
@@ -326,6 +345,9 @@ export class RqpaymentComponent implements OnInit, OnDestroy {
   }
 
   setshowbti() {
+    if (!Array.isArray(this.dataIncome) || this.dataIncome.length === 0) {
+      this.fetchIncome();
+    }
     this.data3d = null;
     this.data3d2 = null;
     this.dataAdd.List = [];

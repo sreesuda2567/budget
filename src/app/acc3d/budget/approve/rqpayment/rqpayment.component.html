@@ -237,23 +237,23 @@
           <div class="row g-2 mb-3">
             <div class="col-md-3">
               <label for="modal_y_code" class="form-label small fw-semibold text-secondary mb-1">ปีงบประมาณ</label>
-              <select name="y_code" id="modal_y_code" class="form-select rqpay-form-select"
-                [(ngModel)]="dataAdd.PLYEARBUDGET_CODE2">
+              <select name="modal_y_code" id="modal_y_code" class="form-select rqpay-form-select"
+                (change)="Passetsearch()" [(ngModel)]="dataAdd.PLYEARBUDGET_CODE2">
                 <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">{{year.PLYEARBUDGET_CODE}}</option>
               </select>
             </div>
             <div class="col-md-3">
               <label for="modal_in_come" class="form-label small fw-semibold text-secondary mb-1">แหล่งเงิน</label>
-              <select name="in_come" id="modal_in_come" class="form-select rqpay-form-select" (change)="fetchdatalistcr()"
-                [(ngModel)]="dataAdd.PLINCOME_CODE">
+              <select name="modal_in_come" id="modal_in_come" class="form-select rqpay-form-select"
+                (change)="fetchdatalistcr(); Passetsearch()" [(ngModel)]="dataAdd.PLINCOME_CODE">
                 <option value="">ทั้งหมด</option>
                 <option [value]="inc.PLINCOME_CODE" *ngFor="let inc of dataIncome">{{inc.PLINCOME_NAME}}</option>
               </select>
             </div>
             <div class="col-md-6">
               <label for="modal_f_code" class="form-label small fw-semibold text-secondary mb-1">คณะ / หน่วยงาน</label>
-              <select name="f_code" id="modal_f_code" class="form-select rqpay-form-select"
-                [(ngModel)]="dataAdd.FACULTY_CODE">
+              <select name="modal_f_code" id="modal_f_code" class="form-select rqpay-form-select"
+                (change)="Passetsearch()" [(ngModel)]="dataAdd.FACULTY_CODE">
                 <option value="" *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A' || dataAdd.PRIVILEGE_RSTATUS!='1'">ทุกคณะ/หน่วยงาน</option>
                 <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}</option>
               </select>

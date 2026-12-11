@@ -870,7 +870,7 @@ export class AppprojectComponent implements OnInit, OnDestroy {
   }
   // ฟังก์ขันสำหรับการเพิ่มข้อมูลประมาณการ
   insertdatadt() {
-    if (this.dataAdd.PLPROJECTGROUPDT_CODE == '' || this.dataAdd.PLPROJECTGROUPDT_NUMA == '' || this.dataAdd.PLPROJECTGROUPDT_MONEY == '') {
+    if (this.dataAdd.PLPROJECTGROUPDT_CODE == '' ||  this.dataAdd.PLPROJECTGROUPDT_MONEY == '') {
 
       this.toastr.warning("แจ้งเตือน:กรุณากรอกข้อมูลประมาณการให้ครบถ้วน");
 

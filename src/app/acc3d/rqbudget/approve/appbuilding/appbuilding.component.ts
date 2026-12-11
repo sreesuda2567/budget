@@ -1499,7 +1499,7 @@ export class AppbuildingComponent implements OnInit, OnDestroy {
     }
   }
 
-  async previewPdf(url: string, embedQr: boolean = false, item?: any) {
+  async previewPdf(url: string, embedQr: boolean = false, item?: any, isBlob: boolean = false) {
     if (!url) {
       return;
     }
@@ -1507,12 +1507,15 @@ export class AppbuildingComponent implements OnInit, OnDestroy {
     const watermarkText = resolveAllocationWatermark(item);
     const reqId = ++this.pdfRequestSeq;
 
-    if (this.currentBlobUrl) {
+    if (this.currentBlobUrl && this.currentBlobUrl !== cleanUrl) {
       URL.revokeObjectURL(this.currentBlobUrl);
       this.currentBlobUrl = '';
     }
 
-    if (!embedQr) {
+    if (isBlob || !embedQr) {
+      if (isBlob) {
+        this.currentBlobUrl = cleanUrl;
+      }
       this.loadingPdf = false;
       this.previewPdfUrl = cleanUrl;
       this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(cleanUrl + '#navpanes=0');
@@ -1572,5 +1575,104 @@ export class AppbuildingComponent implements OnInit, OnDestroy {
     this.safePdfUrl = '';
     this.safePdfOpenUrl = '';
     this.loadingPdf = false;
+  }
+
+  async mergeAndPreviewPdf(p: any) {
+    // ลำดับการรวมไฟล์: 1. รายงาน -> 2. แบบเสนอ -> 3. ราคากลาง -> 4. แบบรูป
+    const files: { label: string; url: string }[] = [];
+    if (p.link) {
+      files.push({ label: 'รายงาน', url: p.link });
+    }
+    if (p.PRBUILDING_SLINK) {
+      files.push({ label: 'แบบเสนอ', url: p.PRBUILDING_SLINK });
+    }
+    if (p.PRBUILDING_PRICE) {
+      files.push({ label: 'ราคากลาง', url: p.PRBUILDING_PRICE });
+    }
+    if (p.PRBUILDING_PAT) {
+      files.push({ label: 'แบบรูป', url: p.PRBUILDING_PAT });
+    }
+
+    if (files.length === 0) {
+      this.toastr.warning('ไม่มีไฟล์เอกสารสำหรับรวมไฟล์');
+      return;
+    }
+
+    Swal.fire({
+      title: 'กำลังรวมไฟล์เอกสาร...',
+      text: 'กรุณารอสักครู่',
+      allowOutsideClick: false,
+      didOpen: () => {
+        Swal.showLoading();
+      }
+    });
+
+    try {
+      const mergedPdf = await PDFDocument.create();
+      let mergedCount = 0;
+      const failedFiles: string[] = [];
+      const watermarkText = resolveAllocationWatermark(p);
+      let reportPages: ReturnType<typeof mergedPdf.getPages> = [];
+      let reportUrl = '';
+
+      for (const file of files) {
+        try {
+          const url = String(file.url).trim();
+          const res = await fetch(url);
+          if (!res.ok) {
+            failedFiles.push(file.label);
+            continue;
+          }
+          const pdfBytes = await res.arrayBuffer();
+          const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+          const copiedPages = await mergedPdf.copyPages(pdfDoc, pdfDoc.getPageIndices());
+          copiedPages.forEach((page) => mergedPdf.addPage(page));
+          if (file.label === 'รายงาน') {
+            reportPages = copiedPages;
+            reportUrl = url;
+          }
+          mergedCount++;
+        } catch (err) {
+          console.error(`Error loading PDF (${file.label}):`, file.url, err);
+          failedFiles.push(file.label);
+        }
+      }
+
+      Swal.close();
+
+      if (mergedCount === 0) {
+        Swal.fire('ข้อผิดพลาด', 'ไม่สามารถโหลดไฟล์เอกสารเพื่อรวมไฟล์ได้', 'error');
+        return;
+      }
+
+      if (failedFiles.length > 0) {
+        this.toastr.warning('ไม่สามารถรวมไฟล์บางรายการได้: ' + failedFiles.join(', '));
+      }
+
+      if (watermarkText) {
+        try {
+          await stampReportPages(mergedPdf, mergedPdf.getPages(), { watermarkText });
+        } catch (wmErr) {
+          console.warn('ไม่สามารถฝังลายน้ำในไฟล์รวมได้:', wmErr);
+        }
+      }
+
+      if (reportUrl && reportPages.length > 0) {
+        try {
+          await stampReportPages(mergedPdf, reportPages, { qrUrl: reportUrl });
+        } catch (qrErr) {
+          console.warn('ไม่สามารถฝัง QR Code ในหน้ารายงานระหว่างรวมไฟล์ได้:', qrErr);
+        }
+      }
+
+      const mergedPdfBytes = await mergedPdf.save();
+      const blob = new Blob([mergedPdfBytes as any], { type: 'application/pdf' });
+      const blobUrl = URL.createObjectURL(blob);
+      this.previewPdf(blobUrl, false, undefined, true);
+    } catch (error) {
+      Swal.close();
+      console.error('Error merging PDFs:', error);
+      Swal.fire('ข้อผิดพลาด', 'เกิดข้อผิดพลาดในการรวมไฟล์เอกสาร', 'error');
+    }
   }
 }

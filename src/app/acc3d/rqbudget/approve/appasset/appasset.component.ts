@@ -1962,6 +1962,8 @@ export class AppassetComponent implements OnInit, OnDestroy {
       let mergedCount = 0;
       const failedFiles: string[] = [];
       const watermarkText = resolveAllocationWatermark(p);
+      let reportPages: ReturnType<typeof mergedPdf.getPages> = [];
+      let reportUrl = '';
 
       for (const file of files) {
         try {
@@ -1976,11 +1978,8 @@ export class AppassetComponent implements OnInit, OnDestroy {
           const copiedPages = await mergedPdf.copyPages(pdfDoc, pdfDoc.getPageIndices());
           copiedPages.forEach((page) => mergedPdf.addPage(page));
           if (file.label === 'รายงาน') {
-            try {
-              await stampReportPages(mergedPdf, copiedPages, { qrUrl: url, watermarkText });
-            } catch (qrErr) {
-              console.warn('ไม่สามารถฝัง QR Code ในหน้ารายงานระหว่างรวมไฟล์ได้:', qrErr);
-            }
+            reportPages = copiedPages;
+            reportUrl = url;
           }
           mergedCount++;
         } catch (err) {
@@ -1998,6 +1997,22 @@ export class AppassetComponent implements OnInit, OnDestroy {
 
       if (failedFiles.length > 0) {
         this.toastr.warning('ไม่สามารถรวมไฟล์บางรายการได้: ' + failedFiles.join(', '));
+      }
+
+      if (watermarkText) {
+        try {
+          await stampReportPages(mergedPdf, mergedPdf.getPages(), { watermarkText });
+        } catch (wmErr) {
+          console.warn('ไม่สามารถฝังลายน้ำในไฟล์รวมได้:', wmErr);
+        }
+      }
+
+      if (reportUrl && reportPages.length > 0) {
+        try {
+          await stampReportPages(mergedPdf, reportPages, { qrUrl: reportUrl });
+        } catch (qrErr) {
+          console.warn('ไม่สามารถฝัง QR Code ในหน้ารายงานระหว่างรวมไฟล์ได้:', qrErr);
+        }
       }
 
       const mergedPdfBytes = await mergedPdf.save();
