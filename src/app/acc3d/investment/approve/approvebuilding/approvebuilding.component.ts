@@ -84,7 +84,10 @@ export class ApprovebuildingComponent implements OnInit {
   page = 1;
   count = 0;
   tableSize = 20;
-  tableSizes = [20, 30, 40];
+  tableSizes = [10, 20, 30, 50];
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
   tablemonth = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 
   rownum: any;
@@ -272,6 +275,7 @@ export class ApprovebuildingComponent implements OnInit {
     this.dataAdd.opt = "readAll";
     this.loading = true;
     this.datalist = null;
+    this.filteredList = [];
     this.dataAdd.code = null;
     this.apiService
       .getdata(this.dataAdd, this.url)
@@ -282,11 +286,15 @@ export class ApprovebuildingComponent implements OnInit {
           this.dataAdd.code = data.FACULTY_CODE;
           this.rownum = 'true';
           this.loading = null;
+          this.page = 1;
+          this.updateFilteredList();
           // console.log('1');
         } else {
           this.datalist = data.data;
           this.loading = null;
           this.rownum = null;
+          this.page = 1;
+          this.updateFilteredList();
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
       });
@@ -864,14 +872,92 @@ export class ApprovebuildingComponent implements OnInit {
   // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
   onTableDataChange(event: any) {
     this.page = event;
-    this.fetchdatalist();
   }
 
-
-  onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+  onTableSizeChange(sizeOrEvent: any): void {
+    const value = typeof sizeOrEvent === 'object' ? sizeOrEvent?.target?.value : sizeOrEvent;
+    const parsed = Number(value);
+    this.tableSize = parsed > 0 ? parsed : 20;
     this.page = 1;
-    this.fetchdatalist();
+  }
+
+  onSearchChange(): void {
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc'
+      ? 'fa-sort-up sort-icon-active'
+      : 'fa-sort-down sort-icon-active';
+  }
+
+  updateFilteredList(): void {
+    let rows = Array.isArray(this.datalist) ? [...this.datalist] : [];
+    const term = (this.searchTerm ?? '').toString().trim().toLowerCase();
+    const numericColumns = new Set(['PRBUILDING_MONEY']);
+
+    if (term) {
+      rows = rows.filter((row: any) => {
+        if (!row || typeof row !== 'object') {
+          return false;
+        }
+        return Object.values(row).some(
+          (val: any) => val !== null && val !== undefined && String(val).toLowerCase().includes(term)
+        );
+      });
+    }
+
+    if (this.sortColumn) {
+      const dir = this.sortDirection === 'asc' ? 1 : -1;
+      const col = this.sortColumn;
+      rows.sort((a: any, b: any) => {
+        const va = a?.[col];
+        const vb = b?.[col];
+        if (numericColumns.has(col)) {
+          const na = parseFloat(String(va ?? '0').replace(/,/g, '')) || 0;
+          const nb = parseFloat(String(vb ?? '0').replace(/,/g, '')) || 0;
+          return (na - nb) * dir;
+        }
+        const sa = (va ?? '').toString().trim();
+        const sb = (vb ?? '').toString().trim();
+        return sa.localeCompare(sb, 'th', { numeric: true, sensitivity: 'base' }) * dir;
+      });
+    }
+
+    this.filteredList = rows;
+  }
+
+  get filteredTotal(): number {
+    return this.filteredList.length;
+  }
+
+  get displayStart(): number {
+    return this.filteredTotal === 0 ? 0 : (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    return Math.min(this.page * this.tableSize, this.filteredTotal);
   }
   previewPdf(pdfUrl: string) {
     this.previewPdfUrl = pdfUrl;

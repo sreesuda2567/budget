@@ -1,0 +1,3014 @@
+<div class="shadow alert border bg-white mx-4 mt-4" role="alert">
+  <div class="row mb-3">
+    <div class="col-md-7">
+      <h5 class="fw-bold"><i
+          class="fa-solid fa-folder-tree me-2 text-primary"></i>พิจารณารายการโครงการทั่วไป/โครงการวิจัย</h5>
+    </div>
+    <div class="col-md-5" align="right">
+      <div class="btn-group shadow-sm rounded-3" role="group">
+        <a class="btn btn-warning text-white" (click)="fetchdatalist()">
+          <i class="fa-solid fa-plus-circle me-1"></i> พิจารณา</a>
+        <button type="submit" class="btn btn-success" id="submitinsert" (click)="fetchdatalistapp()"><i
+            class="fa-solid fa-search me-1"></i> รายการพิจารณา</button>
+        <a class="btn btn-primary text-white" data-bs-toggle="modal" data-bs-target="#modalEditregister"
+          (click)="setshowbti()" (click)="onChangerister()">
+          <i class="fa fa-plus-circle"></i> เพิ่มข้อมูล</a>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="row">
+      <div class="col">
+        <!-- BASIC TABLE -->
+        <div class="panel">
+          <div class="panel-heading">
+            <div class="shadow alert alert-info" role="alert">
+              <div class="row">
+                <div class="col-md-4">
+                  <label for="name"><strong>คณะ /หน่วยงาน</strong> </label>
+                  <select name="f_code" id="f_code" class="form-select" [(ngModel)]="dataAdd.FACULTY_CODE"
+                    (change)="dataAdd.FACULTY_CODE1 = dataAdd.FACULTY_CODE; fetchDataByTab()">>
+                    <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}</option>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <label for="name"><strong>แหล่งเงิน</strong> </label>
+                  <select name="in_come" id="in_come" class="form-select" [(ngModel)]="dataAdd.RPLINCOME_CODE1"
+                    (change)="fetchDataByTab()" (change)="onChangecrpartrister()">
+                    <option value="">ทุกประเภท</option>
+                    <option [value]="inc.PLINCOME_CODE" *ngFor="let inc of dataIncome">{{inc.PLINCOME_NAME}}
+                    </option>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <label for="name"><strong>ภาค</strong> </label>
+                  <select name="cr_code" id="cr_code" class="form-select" [(ngModel)]="dataAdd.RCRPART_ID1"
+                    (change)="fetchDataByTab()">
+                    <option value="">ทุกภาค</option>
+                    <option [value]="crp.CRPART_ID" *ngFor="let crp of dataCrpartregis">{{crp.CRPART_TNAME}}
+                    </option>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <label for="name"><strong>ปีงบประมาณ</strong> </label>
+                  <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PLYEARBUDGET_CODE"
+                    (change)="fetchDataByTab()">
+                    <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">{{year.PLYEARBUDGET_CODE}}
+                    </option>
+                  </select>
+                </div>
+
+                <div class="col-md-2">
+                  <label for="name"><strong>ประเภทโครงการ </strong> </label>
+                  <select name="cr_code" id="cr_code" class="form-select" [(ngModel)]="dataAdd.PLPROJECTTYPE"
+                    (change)="fetchDataByTab()">
+                    <option [value]="1">โครงการทั่วไป</option>
+                    <option [value]="2">โครงการวิจัย</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="row justify-content-center center-screen" *ngIf="loading">
+            <div class="spinner-border " role="status" id="loading"></div>
+          </div>
+
+          <div class="shadow alert alert-secondary p-2" role="alert">
+            <div class="row align-items-center">
+              <div class="col-md-9 px-4">
+                <h6 class="mb-0 fw-bold text-primary" *ngIf="activeTab === 1">
+                  <i class="fa-solid fa-list me-2"></i>พิจารณา
+                </h6>
+                <h6 class="mb-0 fw-bold text-success" *ngIf="activeTab === 2">
+                  <i class="fa-solid fa-list-check me-2"></i>รายการพิจารณา
+                </h6>
+              </div>
+              <div class="col-md-3">
+                <div class="input-group">
+                  <input class="form-control border-end-0 border" type="search" placeholder="ค้นหาข้อมูล"
+                    id="example-search-input" [(ngModel)]="searchTerm">
+                  <span class="input-group-append">
+                    <button class="btn btn-outline-secondary bg-white border-start-0 border-bottom-0 border ms-n5"
+                      type="button">
+                      <i class="fa fa-search"></i>
+                    </button>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <table *ngIf="rownum" width="100%" id="example"
+            class="shadow-lg table table-bordered  table-striped table-hover tableFixHead btn-font3">
+            <thead>
+              <tr class="bg-primary text-white">
+                <th>
+                  <div align="center">ที่</div>
+                </th>
+                <th>
+                  <div align="center"></div>วันที่เพิ่มรายการ
+                </th>
+                <th *ngIf="dataAdd.PLINCOME_CODE ==''">
+                  <div align="center">แหล่งเงิน</div>
+                </th>
+                <th>
+                  <div align="center">ชื่อโครงการ</div>
+                </th>
+                <th>
+                  <div align="center">จำนวนเงิน</div>
+                </th>
+                <th class="text-nowrap">
+                  <div align="center">ประเภท</div>
+                </th>
+                <th class="text-nowrap">
+                  <div align="center">สถานะ</div>
+                </th>
+                <th>
+                  <div align="center">รายงาน</div>
+                </th>
+                <th>
+                  <div align="center">จัดการข้อมูล</div>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
+              <tr style="background-color:rgb(131, 187, 243);">
+                <td colspan="9">โครงการทั่วไป</td>
+              </tr>
+              <tr *ngFor="let p of datalist|filter:searchTerm ; let i = index">
+                <td width="5%" align="center">{{i+1}}</td>
+                <td align="center">{{p.PRPLPROJECT_DATE1}}
+                <td *ngIf="dataAdd.PLINCOME_CODE ==''">{{p.PLINCOME_NAME}}</td>
+                <td (click)="showstep(p.PRSTATUS_PSTATUS)" data-bs-toggle="modal" data-bs-target="#exampleModal"
+                  onmouseover="this.style.backgroundColor='#FFFFCC';" onmouseout="this.style.backgroundColor=''"
+                  style="cursor:pointer">
+                  {{p.PRREGISPROJECT_NAME}}
+                  <br>
+                  <i class="text-secondary">[{{p.STF_FNAME}}]</i>
+                  <div *ngIf="p.PRASSET_NOTE" class="text-danger">
+                    <br>
+                    ({{p.PRASSET_NOTE}} :{{p.PRASSETFAC_DATE}})
+                  </div>
+                  <span *ngIf="p.PRREGISPROJECT_CODE !=p.PRREGISPROJECT_CODEA && p.PRREGISPROJECT_CODEA!=null"
+                    class="text-danger">
+                    <br>
+                    เปลี่ยนแปลง:{{p.PRREGISPROJECT_NAMEC}}
+                  </span>
+                </td>
+                <td align="right">{{p.PLPROJECT_MONEY| number : '1.2-2'}}
+                  <span *ngIf="p.PRPLPROJECT_MONEY !=p.PRPLPROJECT_MONEYA && p.PRPLPROJECT_MONEYA!=null"
+                    class="text-danger">
+                    <br>
+                    เปลี่ยนแปลง:{{p.PRPLPROJECT_MONEYA| number : '1.2-2'}}
+                  </span>
+                </td>
+                <td align="center">
+                  <span *ngIf="p.PLPROJECTST_NAME" class="badge text-nowrap"
+                    [ngClass]="{
+                      'bg-info text-dark': p.PLPROJECTST_NAME?.indexOf('ประจำปี') !== -1,
+                      'bg-warning text-dark': p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') !== -1,
+                      'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1
+                    }"
+                    style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
+                    {{p.PLPROJECTST_NAME}}
+                  </span>
+                </td>
+                <td align="center">
+                  <span *ngIf="p.PRSTATUS_NAME" class="badge text-nowrap"
+                    [ngClass]="{
+                      'bg-success text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') !== -1,
+                      'bg-danger text-white': p.PRSTATUS_NAME?.indexOf('รอจัดสรร') !== -1,
+                      'bg-secondary text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') === -1 && p.PRSTATUS_NAME?.indexOf('รอจัดสรร') === -1
+                    }"
+                    style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
+                    {{p.PRSTATUS_NAME}}
+                  </span>
+                </td>
+                <td>
+                  <a role="button" title="รายงาน" class="btn btn-success text-white" (click)="previewPdf(p.link, p)"><i
+                      class="fas fa-file-alt"></i></a>
+                </td>
+                <td align="center">
+                  <button class="btn btn-warning text-white" type="button"
+                    (click)="showapp(p.PRPLPROJECT_CODE,p.PRREGISPROJECT_NAME)" data-bs-toggle="modal"
+                    data-bs-target="#modalEdit">
+                    <i class="fa-solid fa-clipboard-check text-white me-1"></i> พิจารณา
+                  </button>
+                </td>
+              </tr>
+              <tr style="background-color:rgb(225, 248, 163);">
+                <td colspan="9">โครงการวิจัย</td>
+              </tr>
+              <tr *ngFor="let p of datalistresearch|filter:searchTerm ; let i = index">
+                <td width="5%" align="center">{{i+1}}</td>
+                <td>{{p.PRPLPROJECT_DATE1}}
+                <td>{{p.PRREGISPROJECT_NAME}}</td>
+                <td align="right">{{p.PLPROJECT_MONEY| number : '1.2-2'}}</td>
+                <td align="center">
+                  <span *ngIf="p.PLPROJECTST_NAME" class="badge text-nowrap"
+                    [ngClass]="{
+                      'bg-info text-dark': p.PLPROJECTST_NAME?.indexOf('ประจำปี') !== -1,
+                      'bg-warning text-dark': p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') !== -1,
+                      'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1
+                    }"
+                    style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
+                    {{p.PLPROJECTST_NAME}}
+                  </span>
+                </td>
+                <td align="center">
+                  <span *ngIf="p.PRSTATUS_NAME" class="badge text-nowrap"
+                    [ngClass]="{
+                      'bg-success text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') !== -1,
+                      'bg-danger text-white': p.PRSTATUS_NAME?.indexOf('รอจัดสรร') !== -1,
+                      'bg-secondary text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') === -1 && p.PRSTATUS_NAME?.indexOf('รอจัดสรร') === -1
+                    }"
+                    style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
+                    {{p.PRSTATUS_NAME}}
+                  </span>
+                </td>
+                <td align="center">
+
+                  <a role="button" title="รายงาน" class="btn btn-success text-white" (click)="previewPdf(p.link, p)"><i
+                      class="fas fa-file-alt"></i></a>
+                </td>
+                <td align="center">
+                  <button class="btn btn-warning text-white" type="button"
+                    (click)="showapp(p.PRPLPROJECT_CODE,p.PRREGISPROJECT_NAME)" data-bs-toggle="modal"
+                    data-bs-target="#modalEdit">
+                    <i class="fa-solid fa-clipboard-check text-white me-1"></i> พิจารณา
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <table *ngIf="rownum1" width="100%" id="example"
+            class="shadow-lg table table-bordered  table-striped table-hover tableFixHead btn-font3">
+            <thead>
+              <tr class="bg-primary text-white">
+                <th>
+                  <div align="center">ที่</div>
+                </th>
+                <th>
+                  <div align="center"></div>วันที่เพิ่มรายการ
+                </th>
+                <th *ngIf="dataAdd.PLINCOME_CODE ==''">
+                  <div align="center">แหล่งเงิน</div>
+                </th>
+                <th>
+                  <div align="center">ชื่อโครงการ</div>
+                </th>
+                <th>
+                  <div align="center">จำนวนเงิน</div>
+                </th>
+                 <th class="text-nowrap">
+                  <div align="center">ประเภท</div>
+                </th>
+                <th class="text-nowrap">
+                  <div align="center">สถานะ</div>
+                </th>
+                <th>
+                  <div align="center">รายงาน</div>
+                </th>
+                <th>
+                  <div align="center">จัดการข้อมูล</div>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
+              <tr style="background-color:rgb(131, 187, 243);">
+                <td colspan="9">โครงการทั่วไป</td>
+              </tr>
+              <tr *ngFor="let p of datalistapp|filter:searchTerm ; let i = index">
+                <td width="5%" align="center">{{i+1}}</td>
+                <td align="center">{{p.PRPLPROJECT_DATE1}}
+                <td *ngIf="dataAdd.PLINCOME_CODE ==''">{{p.PLINCOME_NAME}}</td>
+                <td (click)="showstep(p.PRSTATUS_PSTATUS)" data-bs-toggle="modal" data-bs-target="#exampleModal"
+                  onmouseover="this.style.backgroundColor='#FFFFCC';" onmouseout="this.style.backgroundColor=''"
+                  style="cursor:pointer">
+                  {{p.PRREGISPROJECT_NAME}}
+                  <br>
+                  <i class="text-secondary">[{{p.STF_FNAME}}]</i>
+                  <div *ngIf="p.PRASSET_NOTE" class="text-danger">
+                    <br>
+                    ({{p.PRASSET_NOTE}} :{{p.PRASSETFAC_DATE}})
+                  </div>
+                  <span *ngIf="p.PRREGISPROJECT_CODE !=p.PRREGISPROJECT_CODEA && p.PRREGISPROJECT_CODEA!=null"
+                    class="text-danger">
+                    <br>
+                    เปลี่ยนแปลง:{{p.PRREGISPROJECT_NAMEC}}
+                  </span>
+                </td>
+                <td align="right">{{p.PLPROJECT_MONEY| number : '1.2-2'}}
+                  <span *ngIf="p.PRPLPROJECT_MONEY !=p.PRPLPROJECT_MONEYA && p.PRPLPROJECT_MONEYA!=null"
+                    class="text-danger">
+                    <br>
+                    เปลี่ยนแปลง:{{p.PRPLPROJECT_MONEYA| number : '1.2-2'}}
+                  </span>
+                </td>
+                <td align="center">
+                  <span *ngIf="p.PLPROJECTST_NAME" class="badge text-nowrap"
+                    [ngClass]="{
+                      'bg-info text-dark': p.PLPROJECTST_NAME?.indexOf('ประจำปี') !== -1,
+                      'bg-warning text-dark': p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') !== -1,
+                      'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1
+                    }"
+                    style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
+                    {{p.PLPROJECTST_NAME}}
+                  </span>
+                </td>
+                <td align="center">
+                  <span *ngIf="p.PRSTATUS_NAME" class="badge text-nowrap"
+                    [ngClass]="{
+                      'bg-success text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') !== -1,
+                      'bg-danger text-white': p.PRSTATUS_NAME?.indexOf('รอจัดสรร') !== -1,
+                      'bg-secondary text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') === -1 && p.PRSTATUS_NAME?.indexOf('รอจัดสรร') === -1
+                    }"
+                    style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
+                    {{p.PRSTATUS_NAME}}
+                  </span>
+                </td>
+                <td>
+                  <a role="button" title="รายงาน" class="btn btn-success text-white" (click)="previewPdf(p.link, p)"><i
+                      class="fas fa-file-alt"></i></a>
+                </td>
+                <td align="center">
+                  <div class="dropdown">
+                    <button class="btn btn-secondary dropdown-toggle text-white" type="button" data-bs-toggle="dropdown"
+                      aria-expanded="false">
+                      <i class="fa-solid fa-gear me-1"></i> จัดการ
+                    </button>
+                    <ul class="dropdown-menu shadow-sm">
+                      <li>
+                        <a class="dropdown-item text-danger" role="button" (click)="deleteData(p.PRPLPROJECT_CODE)">
+                          <i class="fa fa-trash me-2"></i>ลบข้อมูล
+                        </a>
+                      </li>
+                      <li>
+                        <a class="dropdown-item" role="button" data-bs-toggle="modal"
+                          data-bs-target="#modalEditlistexpen" (click)="editdata(p.PRPLPROJECT_CODE)">
+                          <i class="fa fa-edit text-warning me-2"></i>แก้ไข
+                        </a>
+                      </li>
+                      <li>
+                        <hr class="dropdown-divider">
+                      </li>
+                      <li>
+                        <a class="dropdown-item" role="button" data-bs-toggle="modal" data-bs-target="#modalimport"
+                          (click)="editdataimport(p.PRPLPROJECT_CODE,'1')">
+                          <i  class="fa fa-file-import text-primary me-2"></i>{{p.PLPROJECTST_INPUT}}
+                        </a>
+                      </li>
+                    </ul>
+                  </div>
+                </td>
+              </tr>
+              <tr style="background-color:rgb(225, 248, 163);">
+                <td colspan="9">โครงการวิจัย</td>
+              </tr>
+              <tr *ngFor="let p of datalistresearch|filter:searchTerm ; let i = index">
+                <td width="5%" align="center">{{i+1}}</td>
+                <td>{{p.PRPLPROJECT_DATE1}}
+                <td>{{p.PRREGISPROJECT_NAME}}</td>
+                <td align="right">{{p.PLPROJECT_MONEY| number : '1.2-2'}}</td>
+                <td align="center">
+                  <span *ngIf="p.PLPROJECTST_NAME" class="badge text-nowrap"
+                    [ngClass]="{
+                      'bg-info text-dark': p.PLPROJECTST_NAME?.indexOf('ประจำปี') !== -1,
+                      'bg-warning text-dark': p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') !== -1,
+                      'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1
+                    }"
+                    style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
+                    {{p.PLPROJECTST_NAME}}
+                  </span>
+                </td>
+                <td align="center">
+                  <span *ngIf="p.PRSTATUS_NAME" class="badge text-nowrap"
+                    [ngClass]="{
+                      'bg-success text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') !== -1,
+                      'bg-danger text-white': p.PRSTATUS_NAME?.indexOf('รอจัดสรร') !== -1,
+                      'bg-secondary text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') === -1 && p.PRSTATUS_NAME?.indexOf('รอจัดสรร') === -1
+                    }"
+                    style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
+                    {{p.PRSTATUS_NAME}}
+                  </span>
+                </td>
+                <td align="center">
+
+                  <a role="button" title="รายงาน" class="btn btn-success text-white" (click)="previewPdf(p.link, p)"><i
+                      class="fas fa-file-alt"></i></a>
+                </td>
+                <td align="center">
+                  <div class="dropdown">
+                    <button class="btn btn-secondary dropdown-toggle text-white" type="button" data-bs-toggle="dropdown"
+                      aria-expanded="false">
+                      <i class="fa-solid fa-gear me-1"></i> จัดการ
+                    </button>
+                    <ul class="dropdown-menu shadow-sm">
+                      <li>
+                        <a class="dropdown-item text-danger" role="button" (click)="deleteData(p.PRPLPROJECT_CODE)">
+                          <i class="fa fa-trash me-2"></i>ลบข้อมูล
+                        </a>
+                      </li>
+                      <li>
+                        <a class="dropdown-item" role="button" data-bs-toggle="modal"
+                          data-bs-target="#modalEditlistexpen" (click)="editdata(p.PRPLPROJECT_CODE)">
+                          <i class="fa fa-edit text-warning me-2"></i>แก้ไข
+                        </a>
+                      </li>
+                      <li>
+                        <hr class="dropdown-divider">
+                      </li>
+                      <li>
+                        <a class="dropdown-item" role="button" data-bs-toggle="modal" data-bs-target="#modalimport"
+                          (click)="editdataimport(p.PRPLPROJECT_CODE,'2')">
+                          <i class="fa fa-file-import text-primary me-2"></i>นำเข้าโครงการ
+                        </a>
+
+                      </li>
+                    </ul>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Modal -->
+
+<div class="modal fade" data-bs-focus="false" id="modalEdit" data-bs-backdrop="static" data-bs-keyboard="false"
+  aria-hidden="true" aria-labelledby="exampleModalToggleLabel" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content shadow-lg border-0 rounded-3">
+      <div class="modal-header bg-primary text-white border-bottom-0 pb-3">
+        <h5 class="modal-title fw-bold" id="exampleModalToggleLabel"><i
+            class="fa-solid fa-clipboard-check me-2"></i>รายละเอียดผลผลิต/โครงการ</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4 bg-light">
+
+        <!-- Project Name Display -->
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-body bg-white rounded-3">
+            <div class="d-flex align-items-center">
+              <div class="flex-shrink-0">
+                <div
+                  class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center"
+                  style="width: 48px; height: 48px;">
+                  <i class="fa-solid fa-box-open fs-4"></i>
+                </div>
+              </div>
+              <div class="flex-grow-1 ms-3">
+                <div class="fs-6 fw-bold text-dark" [innerHTML]="dataAdd.htmlStringd"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body bg-white rounded-3 p-4">
+            <div class="row g-4">
+
+              <div class="col-md-6">
+                <label for="name" class="form-label fw-bold text-secondary mb-2 d-block"><i
+                    class="fa-solid fa-stamp me-1"></i>สถานะการอนุมัติ</label>
+                <div class="form-check form-check-inline mt-1" *ngFor="let status of datastatus; let i = index">
+                  <input class="form-check-input" type="radio" name="PRSTATUS_CODE" [id]="'PRSTATUS_CODE_' + i"
+                    [value]="status.PRSTATUS_CODE" [(ngModel)]="dataAdd.PRSTATUS_CODE">
+                  <label class="form-check-label" [for]="'PRSTATUS_CODE_' + i">
+                    {{status.PRSTATUS_NAME}}
+                  </label>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label for="name" class="form-label fw-bold text-secondary mb-2 d-block"><i
+                    class="fa-solid fa-list-check me-1"></i>สถานะ</label>
+                <div class="mt-1">
+                  <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="PRASSET_PSTATUS" id="PRASSET_PSTATUS_0" value="0"
+                      [(ngModel)]="dataAdd.PRASSET_PSTATUS">
+                    <label class="form-check-label" for="PRASSET_PSTATUS_0">อยู่ในแผน</label>
+                  </div>
+                  <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="PRASSET_PSTATUS" id="PRASSET_PSTATUS_1" value="1"
+                      [(ngModel)]="dataAdd.PRASSET_PSTATUS">
+                    <label class="form-check-label" for="PRASSET_PSTATUS_1">ไม่อยู่ในแผน</label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-12">
+                <label for="name" class="form-label fw-bold text-secondary mb-2"><i
+                    class="fa-solid fa-comment-dots me-1"></i>หมายเหตุ</label>
+                <textarea id="PRASSETFAC_NOTE" name="PRASSETFAC_NOTE" [(ngModel)]="dataAdd.PRASSETFAC_NOTE" rows="3"
+                  class="form-control bg-light" placeholder="ระบุหมายเหตุเพิ่มเติม (ถ้ามี)..."></textarea>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer border-top-0 pt-0 pb-4 px-4 bg-light">
+        <button id="ModalClose" type="button" class="btn btn-outline-secondary px-4 fw-bold rounded-pill"
+          data-bs-dismiss="modal">
+          <i class="fa-solid fa-times me-1"></i> ปิด
+        </button>
+        <button type="button" class="btn btn-primary px-4 fw-bold rounded-pill shadow-sm" (click)="insertappfac()">
+          <i class="fa-solid fa-save me-1"></i> บันทึกข้อมูล
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Modal -->
+
+<div class="modal fade" data-bs-focus="false" id="modalEditlistexpen" aria-hidden="true"
+  aria-labelledby="exampleModalToggleLabel" tabindex="-1">
+  <div class="modal-dialog modal-fullscreen">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white border-bottom-0 pb-3">
+        <h5 class="modal-title fw-bold" id="exampleModalToggleLabel">
+          <i class="fa-solid fa-diagram-project me-2"></i>รายละเอียดโครงการทั่วไป/โครงการวิจัย
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <ul class="nav nav-tabs nav-pills" id="myTab" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="home-tab" data-bs-toggle="tab" data-bs-target="#money" type="button"
+              role="tab" aria-controls="home" aria-selected="true">
+              <i class="fa-solid fa-coins me-2"></i>ส่วนที่ 1 แหล่งงบประมาณ/ผลผลิต/โครงการ
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#policy" type="button"
+              role="tab" aria-controls="profile" aria-selected="false">
+              <i class="fa-solid fa-list me-2"></i>ส่วนที่ 2 รายละเอียดโครงการ
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#ydetails" type="button"
+              role="tab" aria-controls="contact" aria-selected="false" (click)="formatAllMoney()">
+              <i class="fa-solid fa-wallet me-2"></i>ส่วนที่ 3 กรอบงบประมาณ
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button (click)="updateProjectActList()" class="nav-link" id="contact-tab" data-bs-toggle="tab"
+              data-bs-target="#details" type="button" role="tab" aria-controls="contact" aria-selected="false">
+              <i class="fa-solid fa-file-invoice-dollar me-2"></i>ส่วนที่ 4 ประมาณการค่าใช้จ่าย
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#spec" type="button"
+              role="tab" aria-controls="contact" aria-selected="false">
+              <i class="fa-solid fa-link me-2"></i>ส่วนที่ 5 ความเชื่อมโยงโครงการกับแผนยุทธศาสตร์
+            </button>
+          </li>
+        </ul>
+        <div class="tab-content" id="myTabContent">
+          <div class="tab-pane fade show active" id="money" role="tabpanel" aria-labelledby="home-tab">
+            <div class="card-body">
+              <div class="card">
+                <div class="card-header bg-info">
+                  <i class="fa-solid fa-coins me-2"></i>แหล่งงบประมาณ/ผลผลิต/โครงการ
+                </div>
+                <div class="card-body">
+                  <div class="row">
+                    <div class="col-md-12">
+                      <label for="name"><strong><i
+                            class="fa-solid fa-money-bill-wave me-2 text-danger"></i>แหล่งเงิน/ภาค</strong> </label>
+                      <div class="row">
+                        <div class="col-md-4 text-secondary" style="font-size: 10pt">แหล่งเงิน: </div>
+                        <div class="col-md-4 text-secondary" style="font-size: 10pt">ภาค: </div>
+                      </div>
+                      <div class="row">
+                        <div class="col-md-4">
+                          <select name="in_come" id="in_come" class="form-select" [(ngModel)]="dataAdd.RPLINCOME_CODE"
+                            (change)="onChangecrpartrister()">
+                            <option [value]="inc.PLINCOME_CODE" *ngFor="let inc of dataIncome">{{inc.PLINCOME_NAME}}
+                            </option>
+                          </select>
+                        </div>
+                        <div class="col-md-4">
+                          <select name="cr_code" id="cr_code" class="form-select" [(ngModel)]="dataAdd.RCRPART_ID">
+
+                            <option [value]="crp.CRPART_ID" *ngFor="let crp of dataCrpartregis">{{crp.CRPART_TNAME}}
+                            </option>
+                          </select>
+                        </div>
+                      </div>
+                      <label for="name"><strong><i
+                            class="fa-solid fa-diagram-project me-2 text-danger"></i>ผลผลิต/โครงการ</strong> </label>
+                      <table width="100%" border="0">
+                        <tr *ngFor="let product of filteredProductList;let i = index">
+                          <td width="2%" align="left" valign="top">
+                            <input class="form-check-input filled-in" name="p_radio" id="radio" type="radio"
+                              value="{{product.PLGPRODUCT_CODE}}" [(ngModel)]="dataAdd.PLGPRODUCT_CODE">
+                          </td>
+                          <td>{{product.PLGPRODUCT_NAME}}
+                            <div class="row" *ngIf="product.PLGPRODUCT_CODE==127">
+                              <div class="col-md-12"><input type="text" name="p_name" id="p_name" class="form-control"
+                                  placeholder="โครงการ" [(ngModel)]="dataAdd.PRPLPROJECT_T2">
+                              </div>
+                            </div>
+                            <div class="row" *ngIf="product.PLGPRODUCT_CODE==101">
+                              <div class="col-md-12"><input class="form-check-input filled-in" name="p_radio1"
+                                  id="radio1" type="radio" value="2M1F" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                โครงการพัฒนาคุณภาพการจัดการศึกษา</div>
+
+                              <div class="col-md-12">
+                                <input class="form-check-input filled-in" name="p_radio1" id="radio1" type="radio"
+                                  value="2M1G" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                โครงการตามภารกิจยุทธศาสตร์
+                              </div>
+                              <div class="col-md-12">
+                                <input class="form-check-input filled-in" name="p_radio1" id="radio1" type="radio"
+                                  value="2M19" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                โครงการอนุรักษ์พันธุกรรมพืช
+                              </div>
+                            </div>
+                            <div class="row" *ngIf="product.PLGPRODUCT_CODE==103">
+                              <div class="col-md-12"><input class="form-check-input filled-in" name="p_radio1"
+                                  id="radio1" type="radio" value="2M1F1" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                โครงการพัฒนาคุณภาพการจัดการศึกษา</div>
+
+                              <div class="col-md-12">
+                                <input class="form-check-input filled-in" name="p_radio1" id="radio1" type="radio"
+                                  value="2M1G1" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                โครงการตามภารกิจยุทธศาสตร์
+                              </div>
+                            </div>
+                            <div class="row" *ngIf="product.PLGPRODUCT_CODE==133">
+                              <div class="col-md-12"><input class="form-check-input filled-in" name="p_radio1"
+                                  id="radio1" type="radio" value="2M1C" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                โครงการผลิตกำลังคนด้านขนส่งทางน้ำ</div>
+
+                              <div class="col-md-12">
+                                <input class="form-check-input filled-in" name="p_radio1" id="radio1" type="radio"
+                                  value="2M1D" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                โครงการจัดตั้งศูนย์วิจัยและฝึกอบรมระบบขนส่งทางรางศรีวิชัย
+                              </div>
+                              <div class="col-md-12">
+                                <input class="form-check-input filled-in" name="p_radio1" id="radio1" type="radio"
+                                  value="2M1ช" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                โครงการพัฒนาเมืองต้นแบบด้านศิลปวัฒนธรรม : เมืองเก่าสงขลา (Culture Smart City : Songkhla
+                                Old Town)
+                              </div>
+                              <div class="row">
+                                <div class="col-md-12"><input type="text" name="p_name" id="p_name" class="form-control"
+                                    placeholder="โครงการ" [(ngModel)]="dataAdd.PRPLPROJECT_T1">
+                                </div>
+                              </div>
+                            </div>
+                            <div class="row" *ngIf="product.PLGPRODUCT_CODE==143">
+                              <div class="col-md-12"><input type="text" name="p_name" id="p_name" class="form-control"
+                                  placeholder="โครงการ" [(ngModel)]="dataAdd.PRPLPROJECT_PDEVELOP"></div>
+                            </div>
+                            <div class="row" *ngIf="product.PLGPRODUCT_CODE==144">
+                              <div class="col-md-12"><input type="text" name="p_name" id="p_name" class="form-control"
+                                  placeholder="โครงการ" [(ngModel)]="dataAdd.PRPLPROJECT_PEXCELL"></div>
+                            </div>
+                            <div class="row" *ngIf="product.PLGPRODUCT_CODE==145">
+                              <div class="col-md-12"><input type="text" name="p_another" id="p_another" class="form-control"
+                                  placeholder="ระบุ" [(ngModel)]="dataAdd.PRPLPROJECT_ANOTHER"></div>
+                            </div>
+                            <div class="row" *ngIf="product.PLGPRODUCT_CODE==146">
+                              <div class="col-md-12"><input type="text" name="p_name" id="p_name" class="form-control"
+                                  placeholder="ระบุ" [(ngModel)]="dataAdd.PRPLPROJECT_SUPPORT"></div>
+                            </div>
+                          </td>
+                        </tr>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="tab-pane fade" id="policy" role="tabpanel" aria-labelledby="home-tab">
+            <div class="card-body">
+              <div class="card">
+                <div class="card-header bg-info">
+                  <i class="fa-solid fa-list me-2"></i>รายละเอียดโครงการ
+                </div>
+                <div class="card-body">
+                  <div class="row">
+                    <div class="col-md-12">
+                      <label for="name"><strong><i class="fa-solid fa-folder-open me-2 text-danger"></i>ชื่อโครงการ
+                        </strong></label>
+                      <select name="u_code" id="u_code" class="form-select form-select-lg fs-6"
+                        [(ngModel)]="dataAdd.PRREGISPROJECT_CODE">
+                        <option [value]="p.PRREGISPROJECT_CODE" *ngFor="let p of datalistregister">
+                          {{p.PRREGISPROJECT_NAME}}
+                        </option>
+                      </select>
+                    </div>
+
+                    <div class="col-md-12 mb-3" *ngIf="ptype">
+                      <input type="hidden" name="PRPLPROJECT_TIME" [(ngModel)]="dataAdd.PRPLPROJECT_TIME">
+                      <input type="hidden" name="PRPLPROJECT_NUMBER" [(ngModel)]="dataAdd.PRPLPROJECT_NUMBER">
+
+                      <div class="d-flex align-items-center justify-content-between p-2 px-3 border rounded-3 bg-light flex-wrap gap-2">
+                        <div class="d-flex align-items-center flex-wrap gap-3">
+                          <!-- ตัวเลือกว่า ทำเป็นกิจกรรม หรือ ทำเป็นครั้ง -->
+                          <div class="d-flex align-items-center gap-2 border-end pe-3">
+                            <span class="fw-bold text-dark small"><i class="fa-solid fa-sliders me-1 text-primary"></i>รูปแบบ:</span>
+                            <div class="btn-group btn-group-sm" role="group" aria-label="รูปแบบการดำเนินโครงการ">
+                              <input type="radio" class="btn-check" name="appActMode" id="appActModeActivity" value="activity"
+                                [(ngModel)]="dataAdd.actMode" (change)="onActModeChange()" autocomplete="off">
+                              <label class="btn btn-outline-primary px-3" for="appActModeActivity">
+                                <i class="fa-solid fa-layer-group me-1"></i>ทำเป็นกิจกรรม
+                              </label>
+
+                              <input type="radio" class="btn-check" name="appActMode" id="appActModeTime" value="time"
+                                [(ngModel)]="dataAdd.actMode" (change)="onActModeChange()" autocomplete="off">
+                              <label class="btn btn-outline-primary px-3" for="appActModeTime">
+                                <i class="fa-solid fa-repeat me-1"></i>ทำเป็นครั้ง
+                              </label>
+                            </div>
+                          </div>
+
+                          <div class="d-flex align-items-center flex-wrap gap-2">
+                            <label class="mb-0 fw-bold">
+                              <i class="fa-solid fa-list-ol me-2 text-danger"></i>{{ dataAdd.actMode == 'time' ? 'จำนวนครั้ง:' : 'จำนวนกิจกรรมย่อย:' }}
+                            </label>
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary-subtle px-3 py-2 rounded-pill"
+                              *ngIf="!dataAdd.PRPLPROJECT_TIME || dataAdd.PRPLPROJECT_TIME <= 1">
+                              <i class="fa-solid fa-circle-check text-muted me-1"></i>{{ dataAdd.actMode == 'time' ? 'ไม่มีการแบ่งครั้ง (ดำเนินโครงการหลัก)' : 'ไม่มีกิจกรรมย่อย (ดำเนินโครงการหลัก)' }}
+                            </span>
+                            <span class="badge bg-danger px-3 py-2 rounded-pill"
+                              *ngIf="dataAdd.PRPLPROJECT_TIME > 1">
+                              <i class="fa-solid fa-layer-group me-1"></i>มี {{ dataAdd.PRPLPROJECT_TIME }} {{ dataAdd.actMode == 'time' ? 'ครั้ง' : 'กิจกรรมย่อย' }}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2">
+                          <button type="button" class="btn btn-sm btn-success text-white shadow-sm" (click)="addActivity()">
+                            <i class="fa-solid fa-plus-circle me-1"></i> เพิ่ม{{ dataAdd.actMode == 'time' ? 'ครั้ง' : 'กิจกรรมย่อย' }}
+                          </button>
+                          <button type="button" class="btn btn-sm btn-outline-danger" *ngIf="dataAdd.PRPLPROJECT_TIME > 1" (click)="resetActivity()" [title]="'ยกเลิก' + (dataAdd.actMode == 'time' ? 'การแบ่งครั้งทั้งหมด' : 'กิจกรรมย่อยทั้งหมด')">
+                            <i class="fa-solid fa-trash-can me-1"></i> ยกเลิก{{ dataAdd.actMode == 'time' ? 'การแบ่งครั้ง' : 'กิจกรรมย่อย' }}
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- รายชื่อกิจกรรมย่อยเมื่อมีกิจกรรมย่อย > 1 -->
+                      <div class="mt-3 p-3 bg-light bg-opacity-50 border rounded-3" *ngIf="dataAdd.PRPLPROJECT_TIME > 1">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                          <span class="fw-bold text-dark">
+                            <i class="fa-solid fa-bars-staggered me-2 text-danger"></i>{{ dataAdd.actMode == 'time' ? 'รายชื่อครั้งในการดำเนินโครงการ' : 'รายชื่อกิจกรรมย่อย' }}
+                            <span class="badge bg-danger ms-1">{{ dataAdd.PRPLPROJECT_TIME }} {{ dataAdd.actMode == 'time' ? 'ครั้ง' : 'กิจกรรม' }}</span>
+                          </span>
+                          <button type="button" class="btn btn-sm btn-outline-success" (click)="addActivity()">
+                            <i class="fa-solid fa-plus me-1"></i> เพิ่มอีก 1 {{ dataAdd.actMode == 'time' ? 'ครั้ง' : 'กิจกรรม' }}
+                          </button>
+                        </div>
+                        <div class="row g-2">
+                          <div class="col-md-12" *ngFor="let p of number1; let i = index">
+                            <div class="input-group">
+                              <span class="input-group-text bg-white fw-bold text-danger border-end-0" style="min-width: 125px;">
+                                <i class="fa-solid fa-cube me-2 text-primary"></i>{{ (dataAdd.actMode == 'time' ? 'ครั้งที่ ' : 'กิจกรรมที่ ') + (i + 1) }}
+                              </span>
+                              <input type="text" class="form-control" [placeholder]="'ระบุชื่อ' + (dataAdd.actMode == 'time' ? 'ครั้งที่ ' : 'กิจกรรมที่ ') + (i + 1)"
+                                [(ngModel)]="dataAdd.PRPLPROJECTACT_NAME[i]" (ngModelChange)="updateProjectActList()">
+                              <button type="button" class="btn btn-outline-danger" (click)="removeActivityAt(i)" [title]="'ลบ' + (dataAdd.actMode == 'time' ? 'ครั้งที่ ' : 'กิจกรรมที่ ') + (i + 1)">
+                                <i class="fa-solid fa-trash-can"></i>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-md-3">
+                      <label for="name"><strong><i
+                            class="fa-solid fa-tags me-2 text-danger"></i>ประเภทโครงการ</strong></label>
+                      <select name="cr_code" id="cr_code" class="form-select" (change)="projecttype()"
+                        [(ngModel)]="dataAdd.FPLPROJECTTYPE" disabled="">
+                        <option [value]="1">โครงการทั่วไป</option>
+                        <option [value]="2">โครงการวิจัย</option>
+                      </select>
+                    </div>
+                    <!--    <div class="col-md-2">
+                      <label for="name"><strong>ประเภทงบ </strong></label>
+                      <select name="PLMONEYPAY_CODE" id="PLMONEYPAY_CODE" class="form-select"
+                        (change)="fetchdatalistsubm()" [(ngModel)]="dataAdd.PLMONEYPAY_CODE">
+                        <option [value]="pl.PLMONEYPAY_CODE" *ngFor="let pl of dataPlmoneypay">{{pl.PLMONEYPAY_NAME}}
+                        </option>
+                      </select>
+                    </div>
+                     <div class="col-md-5">
+                      <label for="name"><strong>หมวดรายจ่ายย่อย</strong></label>
+                      <select name="PLSUBMONEYPAY_CODE" id="PLSUBMONEYPAY_CODE" class="form-select"
+                        [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE">
+                        <option [value]="sub.PLSUBMONEYPAY_CODE" *ngFor="let sub of dataESubplmoneypay">
+                          {{sub.PLSUBMONEYPAY_NAME}}</option>
+                      </select>
+                    </div>-->
+                    <div class="col-md-7">
+                      <label for="name"><strong><i
+                            class="fa-solid fa-clipboard-list me-2 text-danger"></i>ลักษณะโครงการ</strong></label>
+                      <select name="PLPROJECTTYPE_CODE" id="PLPROJECTTYPE_CODE" class="form-select"
+                        (change)="fetchdataPLINDICATOR()" [(ngModel)]="dataAdd.PLPROJECTTYPE_CODE" disabled="">
+                        <option [value]="sub.PLPROJECTTYPE_CODE" *ngFor="let sub of dataEProjecttype">
+                          {{sub.PLPROJECTTYPE_NAME}}</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="row" *ngIf="ptypes">
+                    <div class="col-md-12">
+                      <label for="name"><strong>ประเภทงานวิจัย </strong></label>
+                      <select name="PLRESEARCHTYPE_CODE" id="PLRESEARCHTYPE_CODE" class="form-select"
+                        [(ngModel)]="dataAdd.PLRESEARCHTYPE_CODE">
+                        <option [value]="pl.PLRESEARCHTYPE_CODE" *ngFor="let pl of dataSearchtype">
+                          {{pl.PLRESEARCHTYPE_NAME}}
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+                  <br>
+                  <div class="shadow alert " role="alert">
+                    <div class="row">
+                      <div class="col-md-3">
+                        <label for="name"><strong><i
+                              class="fa-solid fa-user-tie me-2 text-danger"></i>ผู้รับผิดชอบโครงการ </strong></label>
+                        <input name="PRPLPROJECT_HEADER" type="hidden" id="PRPLPROJECT_HEADER"
+                          [(ngModel)]="dataAdd.PRPLPROJECT_HEADER" />
+                        <input name="PRPLPROJECT_HCITIZEN" type="hidden" id="PRPLPROJECT_HCITIZEN"
+                          [(ngModel)]="dataAdd.PRPLPROJECT_HCITIZEN" />
+                        <div class="ng-autocomplete">
+                          <ng-autocomplete style="width:100%;" [(ngModel)]="dataAdd.PRPLPROJECT_HEADER1"
+                            [data]="datacomplete" [searchKeyword]="keyword" placeholder="ผู้รับผิดชอบโครงการ"
+                            (selected)='selectEvent($event)' (inputChanged)='onChangeSearch($event)'
+                            [itemTemplate]="itemTemplate" [notFoundTemplate]="notFoundTemplate">
+                          </ng-autocomplete>
+                          <ng-template #itemTemplate let-item>
+                            <a [innerHTML]="item.name"></a>
+                          </ng-template>
+                          <ng-template #notFoundTemplate let-notFound>
+                            <div [innerHTML]="notFound"></div>
+                          </ng-template>
+                        </div>
+                      </div>
+                      <div class="col-md-2">
+                        <label for="name"><strong><i
+                              class="fa-solid fa-phone me-2 text-danger"></i>เบอร์โทร</strong></label>
+                        <input type="text" name="p_number" id="p_number" class="form-control" placeholder="เบอร์โทร"
+                          [(ngModel)]="dataAdd.PRPLPROJECT_HPHONE">
+                      </div>
+                      <div class="col-md-2">
+                        <label for="name"><strong><i
+                              class="fa-solid fa-users-gear me-2 text-danger"></i>ประเภท</strong></label>
+                        <select name="PRPLPROJECTHEAD_TYPE" id="PRPLPROJECTHEAD_TYPE" class="form-select"
+                          [(ngModel)]="dataAdd.PRPLPROJECTHEAD_TYPE">
+                          <option value="1">ผู้รับผิดชอบหลัก</option>
+                          <option value="2">ผู้รับผิดชอบร่วม</option>
+                        </select>
+                      </div>
+                      <div class="col-md-2">
+                        <br>
+                        <a id="insertdt" class="btn btn-success text-white" (click)="insertdatahead()"><i
+                            class="fa fa-plus-circle"></i> เพิ่ม</a>
+
+                      </div>
+                      <div class="col-md-12">
+                        <br>
+                        <div class="row">
+                          <div *ngFor="let p of dataProjecthead; let i = index" class="col-md-12">
+                            {{i+1}}. {{p.PRPLPROJECTHEAD_NAME}} โทร : {{p.PRPLPROJECTHEAD_PHONE}}
+                            ({{p.PRPLPROJECTHEAD_TYPE}})
+                            <a role="button" title="ลบข้อมูล" class="btn btn-danger text-white"
+                              (click)="deleteDatahead(p.PRPLPROJECTHEAD_CODE)"><i class="fa fa-trash"></i> </a>
+                          </div>
+                        </div>
+
+                      </div>
+                    </div>
+                  </div>
+                  <!-- ตารางกำหนดการดำเนินโครงการและจำนวนผู้เข้าร่วม -->
+                  <div class="activity-schedule-card card border shadow-sm rounded-3 my-3">
+                    <div
+                      class="card-header bg-white py-2 px-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+                      <div class="d-flex align-items-center">
+                        <span class="activity-icon-badge me-2">
+                          <i class="fa-solid fa-calendar-days text-primary"></i>
+                        </span>
+                        <div>
+                          <strong class="text-dark"
+                            style="font-size: 15px;">ระยะเวลาดำเนินโครงการและจำนวนผู้เข้าร่วม</strong>
+                          <span
+                            class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle ms-2 rounded-pill px-2 py-1"
+                            *ngIf="dataAdd.PRPLPROJECT_TIME > 1">
+                            {{ dataAdd.PRPLPROJECT_TIME }} {{ dataAdd.actMode == 'time' ? 'ครั้ง' : 'กิจกรรม' }}
+                          </span>
+                        </div>
+                      </div>
+                      <div class="text-muted small">
+                        <i
+                          class="fa-solid fa-circle-info text-info me-1"></i>ระบุช่วงเวลาและจำนวนผู้เข้าร่วมแต่ละ{{ dataAdd.actMode == 'time' ? 'ครั้ง' : 'กิจกรรม' }}
+                      </div>
+                    </div>
+
+                    <div class="card-body p-0">
+                      <div class="table-responsive">
+                        <table class="table table-bordered table-hover align-middle mb-0 activity-schedule-table">
+                          <thead>
+                            <tr class="text-center align-middle header-main">
+                              <th rowspan="2" class="th-activity">
+                                <i class="fa-solid fa-list-ol text-primary me-1"></i> {{ dataAdd.actMode == 'time' ? 'ครั้งที่' : 'กิจกรรม' }}
+                              </th>
+                              <th colspan="2" class="th-date">
+                                <i class="fa-regular fa-calendar-days text-primary me-1"></i> ระยะเวลาดำเนินโครงการ
+                              </th>
+                              <th colspan="3" class="th-participants">
+                                <i class="fa-solid fa-users text-primary me-1"></i> จำนวนผู้เข้าร่วม (คน)
+                              </th>
+                            </tr>
+                            <tr class="text-center align-middle header-sub">
+                              <th class="th-sub-date">
+                                <i class="fa-regular fa-calendar text-danger me-1"></i> ตั้งแต่วันที่
+                              </th>
+                              <th class="th-sub-date">
+                                <i class="fa-regular fa-calendar-check text-success me-1"></i> ถึงวันที่
+                              </th>
+                              <th class="th-sub-part">
+                                <i class="fa-solid fa-user-graduate text-primary me-1"></i> นักศึกษา
+                              </th>
+                              <th class="th-sub-part">
+                                <i class="fa-solid fa-user-tie text-success me-1"></i> บุคลากร
+                              </th>
+                              <th class="th-sub-part">
+                                <i class="fa-solid fa-users text-purple me-1"></i> บุคคลภายนอก
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr *ngFor="let p of number1; let i = index">
+                              <!-- ลำดับ / ชื่อกิจกรรม -->
+                              <td class="text-center py-2 px-3 col-activity">
+                                <div class="d-flex flex-column align-items-center justify-content-center">
+                                  <span class="badge rounded-pill badge-activity" *ngIf="dataAdd.PRPLPROJECT_TIME > 1">
+                                    {{ (dataAdd.actMode == 'time' ? 'ครั้งที่ ' : 'กิจกรรมที่ ') + (i + 1) }}
+                                  </span>
+                                  <span class="badge rounded-pill badge-single-activity"
+                                    *ngIf="!(dataAdd.PRPLPROJECT_TIME > 1)">
+                                    โครงการหลัก
+                                  </span>
+                                  <span class="activity-subname text-truncate mt-1"
+                                    *ngIf="dataAdd.PRPLPROJECTACT_NAME && dataAdd.PRPLPROJECTACT_NAME[i]"
+                                    [title]="dataAdd.PRPLPROJECTACT_NAME[i]">
+                                    {{ dataAdd.PRPLPROJECTACT_NAME[i] }}
+                                  </span>
+                                </div>
+                              </td>
+
+                              <!-- ตั้งแต่วันที่ -->
+                              <td class="py-2 px-2 col-date">
+                                <div class="input-group">
+                                  <input type="text" name="p_sdate_{{i}}" id="p_sdate_{{i}}" bsDatepicker
+                                    #dp="bsDatepicker" class="form-control text-center date-input"
+                                    placeholder="วว/ดด/ปปปป" [(ngModel)]="dataAdd.PRPLPROJECT_SDATE[i]">
+                                  <button class="btn btn-outline-secondary date-btn" type="button" title="เลือกวันที่"
+                                    (click)="dp.toggle()">
+                                    <i class="fa-solid fa-calendar-days text-primary"></i>
+                                  </button>
+                                </div>
+                              </td>
+
+                              <!-- ถึงวันที่ -->
+                              <td class="py-2 px-2 col-date">
+                                <div class="input-group">
+                                  <input type="text" name="p_edate_{{i}}" id="p_edate_{{i}}" bsDatepicker
+                                    #dp2="bsDatepicker" class="form-control text-center date-input"
+                                    placeholder="วว/ดด/ปปปป" [(ngModel)]="dataAdd.PRPLPROJECT_EDATE[i]">
+                                  <button class="btn btn-outline-secondary date-btn" type="button" title="เลือกวันที่"
+                                    (click)="dp2.toggle()">
+                                    <i class="fa-solid fa-calendar-days text-primary"></i>
+                                  </button>
+                                </div>
+                              </td>
+
+                              <!-- ผู้เข้าร่วม นักศึกษา -->
+                              <td class="py-2 px-2 col-part">
+                                <div class="input-group">
+                                  <input type="text" name="p_persons_{{i}}" id="p_persons_{{i}}"
+                                    class="form-control text-end part-input" placeholder="0"
+                                    [(ngModel)]="dataAdd.PRPLPROJECT_PERSONS[i]" (keypress)="CheckNum($event)">
+                                  <span class="input-group-text bg-light text-muted part-unit">คน</span>
+                                </div>
+                              </td>
+
+                              <!-- ผู้เข้าร่วม บุคลากร -->
+                              <td class="py-2 px-2 col-part">
+                                <div class="input-group">
+                                  <input type="text" name="p_personp_{{i}}" id="p_personp_{{i}}"
+                                    class="form-control text-end part-input" placeholder="0"
+                                    [(ngModel)]="dataAdd.PRPLPROJECT_PERSONP[i]" (keypress)="CheckNum($event)">
+                                  <span class="input-group-text bg-light text-muted part-unit">คน</span>
+                                </div>
+                              </td>
+
+                              <!-- ผู้เข้าร่วม บุคคลภายนอก -->
+                              <td class="py-2 px-2 col-part">
+                                <div class="input-group">
+                                  <input type="text" name="p_persono_{{i}}" id="p_persono_{{i}}"
+                                    class="form-control text-end part-input" placeholder="0"
+                                    [(ngModel)]="dataAdd.PRPLPROJECT_PERSONO[i]" (keypress)="CheckNum($event)">
+                                  <span class="input-group-text bg-light text-muted part-unit">คน</span>
+                                </div>
+                              </td>
+                            </tr>
+                          </tbody>
+
+                          <!-- สรุปผลรวมจำนวนผู้เข้าร่วม -->
+                          <tfoot class="activity-schedule-footer">
+                            <tr class="align-middle footer-subtotal" *ngIf="number1 && number1.length > 1">
+                              <td class="text-center fw-bold text-dark py-2">
+                                รวมแต่ละกลุ่ม
+                              </td>
+                              <td colspan="2" class="text-center text-muted small py-2">
+                                ทั้งหมด {{ number1.length }} {{ dataAdd.actMode == 'time' ? 'ครั้ง' : 'กิจกรรม' }}
+                              </td>
+                              <td class="text-end fw-bold text-primary py-2 px-2">
+                                {{ getTotalPersons() | number }} <span class="text-muted small fw-normal">คน</span>
+                              </td>
+                              <td class="text-end fw-bold text-success py-2 px-2">
+                                {{ getTotalPersonp() | number }} <span class="text-muted small fw-normal">คน</span>
+                              </td>
+                              <td class="text-end fw-bold text-purple py-2 px-2">
+                                {{ getTotalPersono() | number }} <span class="text-muted small fw-normal">คน</span>
+                              </td>
+                            </tr>
+                            <tr class="align-middle footer-total">
+                              <td colspan="3" class="text-end fw-bold py-2 pe-3 text-secondary">
+                                <i class="fa-solid fa-users text-primary me-1"></i> ยอดผู้เข้าร่วมโครงการรวมทั้งหมด:
+                              </td>
+                              <td colspan="3" class="text-center fw-bold py-2 text-primary fs-6">
+                                <span class="badge bg-primary px-3 py-2 fs-6 rounded-pill">
+                                  {{ getTotalAllParticipants() | number }} คน
+                                </span>
+                              </td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+
+                                    <!-- ตารางสถานที่ดำเนินโครงการตามกิจกรรมย่อย -->
+                  <div class="activity-location-card card border shadow-sm rounded-3 my-3">
+                    <div class="card-header bg-white py-2 px-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+                      <div class="d-flex align-items-center">
+                        <span class="activity-icon-badge-location me-2">
+                          <i class="fa-solid fa-map-location-dot text-danger"></i>
+                        </span>
+                        <div>
+                          <strong class="text-dark" style="font-size: 15px;">สถานที่ดำเนินโครงการ</strong>
+                          <span class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle ms-2 rounded-pill px-2 py-1" *ngIf="dataAdd.PRPLPROJECT_TIME > 1">
+                            ตาม {{ dataAdd.PRPLPROJECT_TIME }} {{ dataAdd.actMode == 'time' ? 'ครั้ง' : 'กิจกรรมย่อย' }}
+                          </span>
+                        </div>
+                      </div>
+                      <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary" *ngIf="dataAdd.PRPLPROJECT_TIME > 1" (click)="copyLocationToAll()" [title]="'คัดลอกสถานที่จาก' + (dataAdd.actMode == 'time' ? 'ครั้งที่ ' : 'กิจกรรมที่ ') + '1 ไปยังทุก' + (dataAdd.actMode == 'time' ? 'ครั้ง' : 'กิจกรรม')">
+                          <i class="fa-solid fa-clone me-1"></i> ใช้สถานที่เดียวกันทุก{{ dataAdd.actMode == 'time' ? 'ครั้ง' : 'กิจกรรม' }}
+                        </button>
+                        <span class="text-muted small d-none d-md-inline">
+                          <i class="fa-solid fa-circle-info text-info me-1"></i>ระบุสถานที่และพื้นที่ของแต่ละ{{ dataAdd.actMode == 'time' ? 'ครั้ง' : 'กิจกรรม' }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="card-body p-0">
+                      <div class="table-responsive">
+                        <table class="table table-bordered table-hover align-middle mb-0 activity-location-table">
+                          <thead>
+                            <tr class="text-center align-middle header-location">
+                              <th style="width: 15%; min-width: 140px;">
+                                <i class="fa-solid fa-list-ol text-primary me-1"></i> {{ dataAdd.actMode == 'time' ? 'ครั้งที่' : 'กิจกรรม' }}
+                              </th>
+                              <th style="width: 12%; min-width: 110px;">
+                                <i class="fa-solid fa-building-circle-check text-secondary me-1"></i> สถานที่
+                              </th>
+                              <th style="width: 25%; min-width: 200px;">
+                                <i class="fa-solid fa-location-dot text-danger me-1"></i> ระบุสถานที่
+                              </th>
+                              <th style="width: 18%; min-width: 150px;">
+                                <i class="fa-solid fa-map-location-dot text-success me-1"></i> จังหวัด
+                              </th>
+                              <th style="width: 15%; min-width: 140px;">
+                                <i class="fa-solid fa-map-pin text-info me-1"></i> อำเภอ
+                              </th>
+                              <th style="width: 15%; min-width: 140px;">
+                                <i class="fa-solid fa-location-arrow text-warning me-1"></i> ตำบล
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr *ngFor="let p of number1; let i = index">
+                              <!-- กิจกรรม -->
+                              <td class="text-center py-2 px-3 col-activity">
+                                <div class="d-flex flex-column align-items-center justify-content-center">
+                                  <span class="badge rounded-pill badge-activity" *ngIf="dataAdd.PRPLPROJECT_TIME > 1">
+                                    {{ (dataAdd.actMode == 'time' ? 'ครั้งที่ ' : 'กิจกรรมที่ ') + (i + 1) }}
+                                  </span>
+                                  <span class="badge rounded-pill badge-single-activity" *ngIf="!(dataAdd.PRPLPROJECT_TIME > 1)">
+                                    โครงการหลัก
+                                  </span>
+                                  <span class="activity-subname text-truncate mt-1" *ngIf="dataAdd.PRPLPROJECTACT_NAME && dataAdd.PRPLPROJECTACT_NAME[i]" [title]="dataAdd.PRPLPROJECTACT_NAME[i]">
+                                    {{ dataAdd.PRPLPROJECTACT_NAME[i] }}
+                                  </span>
+                                </div>
+                              </td>
+
+                              <!-- สถานที่ (ภายใน/ภายนอก) -->
+                              <td class="py-2 px-2">
+                                <select name="PRPLPROJECT_AT_{{i}}" id="PRPLPROJECT_AT_{{i}}" class="form-select form-select-sm"
+                                  [(ngModel)]="dataAdd.PRPLPROJECT_AT[i]"
+                                  (change)="fetchdataPLPROJECTGROUPDTT(getCurrentLocationType())">
+                                  <option value="1">สถานที่ราชการ/รัฐวิสาหกิจ/หน่วยงานอื่นของรัฐ</option>
+                                  <option value="2">สถานที่เอกชน</option>
+                                </select>
+                              </td>
+
+                              <!-- ระบุสถานที่ -->
+                              <td class="py-2 px-2">
+                                <input type="text" name="PRPLPROJECT_LOCATION_{{i}}" id="PRPLPROJECT_LOCATION_{{i}}" class="form-control form-control-sm"
+                                  placeholder="ระบุสถานที่ ณ..." [(ngModel)]="dataAdd.PRPLPROJECT_LOCATION[i]">
+                              </td>
+
+                              <!-- จังหวัด -->
+                              <td class="py-2 px-2">
+                                <select name="PROVINCE_ID_{{i}}" id="PROVINCE_ID_{{i}}" class="form-select form-select-sm"
+                                  (change)="onChangedistrict(i)" [(ngModel)]="dataAdd.PROVINCE_ID[i]">
+                                  <option value="">เลือกจังหวัด</option>
+                                  <option [value]="provice.PROVINCE_ID" *ngFor="let provice of dataProvince">
+                                    {{ provice.PROVINCE_TNAME }}
+                                  </option>
+                                </select>
+                              </td>
+
+                              <!-- อำเภอ -->
+                              <td class="py-2 px-2">
+                                <select name="DISTRICT_ID_{{i}}" id="DISTRICT_ID_{{i}}" class="form-select form-select-sm"
+                                  (change)="onChangesubdistrict(i)" [(ngModel)]="dataAdd.DISTRICT_ID[i]">
+                                  <option value="">เลือกอำเภอ</option>
+                                  <option [value]="district.DISTRICT_ID" *ngFor="let district of (dataDistrictList && dataDistrictList[i] ? dataDistrictList[i] : dataDistrict)">
+                                    {{ district.DISTRICT_NAME_TH }}
+                                  </option>
+                                </select>
+                              </td>
+
+                              <!-- ตำบล -->
+                              <td class="py-2 px-2">
+                                <select name="SUB_DISTRICT_ID_{{i}}" id="SUB_DISTRICT_ID_{{i}}" class="form-select form-select-sm"
+                                  [(ngModel)]="dataAdd.SUB_DISTRICT_ID[i]">
+                                  <option value="">เลือกตำบล</option>
+                                  <option [value]="subdistrict.SUB_DISTRICT_ID" *ngFor="let subdistrict of (dataSubdistrictList && dataSubdistrictList[i] ? dataSubdistrictList[i] : dataSubdistrict)">
+                                    {{ subdistrict.SUB_DISTRICT_NAME_TH }}
+                                  </option>
+                                </select>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div class="col-md-12">
+                      <label for="name"><strong><i
+                            class="fa-solid fa-book-open me-2 text-danger"></i>หลักการและเหตุผล<span
+                            class="text-danger">(อย่างน้อย 1
+                            หน้ากระดาษ)</span> </strong></label>
+                      <!-- <angular-editor [(ngModel)]="dataAdd.PLPROJECTMORE_PRINCIPLE" [config]="config"></angular-editor>-->
+                      <ckeditor [editor]="editor" [config]="editorConfig" [(ngModel)]="dataAdd.PLPROJECTMORE_PRINCIPLE">
+                      </ckeditor>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div class="col-md-12 mb-2" *ngFor="let p of number1;let i = index">
+                      <label for="name"><strong><i
+                            class="fa-solid fa-chart-line me-2 text-danger"></i>แนวทาง/กิจกรรมในการดำเนินโครงการ <span
+                            *ngIf="dataAdd.PRPLPROJECT_TIME>1"><strong>{{ (dataAdd.actMode == 'time' ? 'ครั้งที่ ' : 'กิจกรรมที่ ') + (i + 1) }}</strong></span></strong></label>
+                      <ckeditor [editor]="editor" [config]="editorConfig" [(ngModel)]="dataAdd.PRPLPROJECTACT_ACT[i]">
+                      </ckeditor>
+                    </div>
+                    <!--  <div class="col-md-12">
+                      <label for="name"><strong>แนวทาง/กิจกรรมในการดำเนินโครงการ</strong></label>
+                       <angular-editor [(ngModel)]="dataAdd.PLPROJECTMORE_ACTIVITY" [config]="config"></angular-editor>
+                      <ckeditor [editor]="editor" [config]="editorConfig" [(ngModel)]="dataAdd.PLPROJECTMORE_ACTIVITY">
+                      </ckeditor>
+                    </div>-->
+                  </div>
+                  <div class="row">
+                    <div class="col-md-12">
+                      <label for="name"><strong><i
+                            class="fa-solid fa-bullseye me-2 text-danger"></i>วัตถุประสงค์</strong></label>
+                      <!--  <angular-editor [(ngModel)]="dataAdd.PRPLPROJECT_OBJECT" [config]="config"></angular-editor>-->
+                      <ckeditor [editor]="editor" [config]="editorConfig" [(ngModel)]="dataAdd.PRPLPROJECT_OBJECT">
+                      </ckeditor>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div class="col-md-12">
+                      <label for="name"><strong><i
+                            class="fa-solid fa-award me-2 text-danger"></i>ผลที่คาดว่าจะได้รับ</strong></label>
+                      <!--  <angular-editor [(ngModel)]="dataAdd.PLPROJECTMORE_RESULT" [config]="config"></angular-editor>-->
+                      <ckeditor [editor]="editor" [config]="editorConfig" [(ngModel)]="dataAdd.PLPROJECTMORE_RESULT">
+                      </ckeditor>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div class="col-md-12">
+                      <label for="name"><strong><i
+                            class="fa-solid fa-square-poll-vertical me-2 text-danger"></i>การประเมินผลโครงการ</strong></label>
+                      <!--<angular-editor [(ngModel)]="dataAdd.PLPROJECTMORE_ESTIMATE" [config]="config"></angular-editor>-->
+                      <ckeditor [editor]="editor" [config]="editorConfig" [(ngModel)]="dataAdd.PLPROJECTMORE_ESTIMATE">
+                      </ckeditor>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div class="col-md-12">
+                      <label for="name"><strong><i
+                            class="fa-solid fa-magnifying-glass-chart me-2 text-danger"></i>การติดตามผล(ถ้ามี)</strong></label>
+                      <!-- <angular-editor [(ngModel)]="dataAdd.PLPROJECTMORE_FOLLOW" [config]="config"></angular-editor>-->
+                      <ckeditor [editor]="editor" [config]="editorConfig" [(ngModel)]="dataAdd.PLPROJECTMORE_FOLLOW">
+                      </ckeditor>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="tab-pane fade " id="ydetails" role="tabpanel" aria-labelledby="home-tab">
+            <div class="card-body">
+              <div class="card">
+                <div class="card-header bg-info">
+                  <i class="fa-solid fa-wallet me-2"></i>กรอบงบประมาณ
+                </div>
+                <div class="card-body">
+                  <table width="100%" border="0">
+                    <tr>
+                      <td align="center">ปีที่เริ่ม พ.ศ.</td>
+                      <td>
+                        <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PRPLPROJECTM_SYEAR"
+                          (change)="showbuid()">
+                          <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYearp">
+                            {{year.PLYEARBUDGET_CODE}}</option>
+                        </select>
+                      </td>
+                      <td align="right">ปีที่สิ้นสุด พ.ศ.</td>
+                      <td>
+                        <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PRPLPROJECTM_EYEAR"
+                          (change)="showbuid()">
+                          <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYearp">
+                            {{year.PLYEARBUDGET_CODE}}</option>
+                        </select>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td align="center">ปี พ.ศ.</td>
+                      <td>
+                        <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PRPLPROJECTM_YEAR[0]"
+                          [disabled]="dataAdd.money1">
+                          <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYearp">
+                            {{year.PLYEARBUDGET_CODE}}</option>
+                        </select>
+                      </td>
+                      <td align="right">เป็นเงิน</td>
+                      <td><input type="text" name="PROBJECT_CODE2" class="form-control" placeholder=""
+                          [(ngModel)]="dataAdd.PRPLPROJECTM_MONEY[0]" style="text-align:right;"
+                          (keypress)="CheckNum($event)" (blur)="formatMoney(0)" [disabled]="dataAdd.money1"></td>
+                      <td>บาท</td>
+                    </tr>
+                    <tr>
+                      <td align="center">ปี</td>
+                      <td>
+                        <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PRPLPROJECTM_YEAR[1]"
+                          [disabled]="dataAdd.money2">
+                          <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYearp">
+                            {{year.PLYEARBUDGET_CODE}}</option>
+                        </select>
+                      </td>
+                      <td align="right">เป็นเงิน</td>
+                      <td><input type="text" name="PROBJECT_CODE8" class="form-control" placeholder=""
+                          [(ngModel)]="dataAdd.PRPLPROJECTM_MONEY[1]" style="text-align:right;"
+                          (keypress)="CheckNum($event)" (blur)="formatMoney(1)" [disabled]="dataAdd.money2">
+                      </td>
+                      <td>บาท</td>
+                    </tr>
+                    <tr>
+                      <td width="8%" align="center">ปี</td>
+                      <td width="12%">
+                        <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PRPLPROJECTM_YEAR[2]"
+                          [disabled]="dataAdd.money3">
+                          <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYearp">
+                            {{year.PLYEARBUDGET_CODE}}</option>
+                        </select>
+                      </td>
+                      <td width="6%" align="right">เป็นเงิน</td>
+                      <td width="14%"><input type="text" name="PROBJECT_CODE9" class="form-control" placeholder=""
+                          style="text-align:right;" [(ngModel)]="dataAdd.PRPLPROJECTM_MONEY[2]"
+                          (keypress)="CheckNum($event)" (blur)="formatMoney(2)" [disabled]="dataAdd.money3"></td>
+                      <td width="48%">บาท</td>
+                    </tr>
+                    <tr>
+                      <td width="8%" align="center">ปี</td>
+                      <td width="12%">
+                        <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PRPLPROJECTM_YEAR[3]"
+                          [disabled]="dataAdd.money4">
+                          <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYearp">
+                            {{year.PLYEARBUDGET_CODE}}</option>
+                        </select>
+                      </td>
+                      <td width="6%" align="right">เป็นเงิน</td>
+                      <td width="14%"><input type="text" name="PROBJECT_CODE9" class="form-control" placeholder=""
+                          style="text-align:right;" [(ngModel)]="dataAdd.PRPLPROJECTM_MONEY[3]"
+                          (keypress)="CheckNum($event)" (blur)="formatMoney(3)" [disabled]="dataAdd.money4"></td>
+                      <td width="48%">บาท</td>
+                    </tr>
+                    <tr>
+                      <td width="8%" align="center">ปี</td>
+                      <td width="12%">
+                        <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.PRPLPROJECTM_YEAR[4]"
+                          [disabled]="dataAdd.money5">
+                          <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYearp">
+                            {{year.PLYEARBUDGET_CODE}}</option>
+                        </select>
+                      </td>
+                      <td width="6%" align="right">เป็นเงิน</td>
+                      <td width="14%"><input type="text" name="PROBJECT_CODE9" class="form-control" placeholder=""
+                          style="text-align:right;" [(ngModel)]="dataAdd.PRPLPROJECTM_MONEY[4]"
+                          (keypress)="CheckNum($event)" (blur)="formatMoney(4)" [disabled]="dataAdd.money5"></td>
+                      <td width="48%">บาท</td>
+                    </tr>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="tab-pane fade " id="details" role="tabpanel" aria-labelledby="home-tab">
+            <div class="card-body">
+              <div class="card">
+                <div class="card-header bg-info">
+                  <i class="fa-solid fa-file-invoice-dollar me-2"></i>ประมาณการค่าใช้จ่าย
+                </div>
+                <div class="card-body">
+                  <div class="shadow alert " role="alert">
+                    <div class="row">
+                      <div *ngIf="dataAdd.PRPLPROJECT_TIME>1" class="col-md-12">
+                        <label for="name"><strong>{{ dataAdd.actMode == 'time' ? 'ครั้งที่' : 'กิจกรรมย่อย' }}</strong> </label>
+                        <select name="PRPLPROJECTACT_CODE" id="PRPLPROJECTACT_CODE" class="form-select"
+                          [(ngModel)]="dataAdd.PRPLPROJECTACT_CODE" (change)="fetchdataPLPROJECTGROUPDTT(getCurrentLocationType())">
+                          <option [value]="d.PRPLPROJECTM_NUMBER" *ngFor="let d of dataProjectact">
+                            {{d.PRPLPROJECTACT_NAME}}
+                          </option>
+                        </select>
+                      </div>
+                      <div class="col-md-3">
+                        <label for="name"><strong><i class="fa-solid fa-list-check me-2 text-danger"></i>ประเภทโครงการ</strong>
+                        </label>
+                        <select name="PLPROJECTGTYPE_CODE" id="PLPROJECTGTYPE_CODE" class="form-select"
+                          [(ngModel)]="dataAdd.PLPROJECTGTYPE_CODE" (change)="fetchdataPLPROJECTGROUPDTT(getCurrentLocationType())">
+                          <option [value]="d.PLPROJECTGTYPE_CODE" *ngFor="let d of dataGtype">
+                            {{d.PLPROJECTGTYPE_NAME}}
+                          </option>
+                        </select>
+                      </div>
+                      <div class="col-md-2">
+                        <label for="name"><strong><i class="fa-solid fa-list-check me-2 text-danger"></i>ประเภทอัตราเบิกจ่าย</strong>
+                        </label>
+                        <select name="PLPROJECTESTTYPE_CODE" id="PLPROJECTESTTYPE_CODE" class="form-select"
+                          [(ngModel)]="dataAdd.PLPROJECTESTTYPE_CODE" (change)="showestimate(false)">
+                          <option [value]="1">อัตราเบิกจ่ายตามระเบียบ</option>
+                          <option [value]="2" *ngIf="isEconomyRateAvailable">อัตราเบิกจ่ายตามมาตรการประหยัด</option>
+                        </select>
+                      </div>
+                      <div class="col-md-7">
+                        <label for="name"><strong><i class="fa-solid fa-list-check me-2 text-danger"></i>รายการ</strong>
+                        </label>
+                        <select name="PLPROJECTGROUPDT_CODE" id="PLPROJECTGROUPDT_CODE" class="form-select"
+                          [(ngModel)]="dataAdd.PLPROJECTGROUPDT_CODE" (change)="showestimate(true)">
+                          <option value="">-- กรุณาเลือกรายการ --</option>
+                          <option [value]="d.PLPROJECTGROUPDT_CODE" *ngFor="let d of dataProjectdt">
+                            {{d.PLPROJECTGROUPDT_NAME}}
+                          </option>
+                        </select>
+                        <div *ngIf="isMealItem(dataAdd.PLPROJECTGROUPDT_CODE) && shouldShowMealItemRule()" class="alert alert-info py-2 px-3 mt-2 mb-0 small">
+                          <div class="fw-bold">
+                            <i class="fa-solid fa-circle-info me-1 text-primary"></i>
+                            ข้อกำหนดอัตราค่าอาหาร (สถานที่ปัจจุบัน: <u>{{ getCurrentLocationType() == '2' ? 'สถานที่เอกชน' : 'สถานที่ราชการ/รัฐวิสาหกิจ' }}</u>)
+                            <span *ngIf="dataAdd.PLPROJECTGTYPE_CODE == '04' || dataAdd.PLPROJECTGTYPE_CODE == '4'" class="badge bg-primary ms-1">การฝึกอบรมประเภท ก</span>
+                          </div>
+                          <div class="mt-1">
+                            <!-- กรณี การฝึกอบรมประเภท ก (PLPROJECTGTYPE_CODE = 04) -->
+                            <ng-container *ngIf="dataAdd.PLPROJECTGTYPE_CODE == '04' || dataAdd.PLPROJECTGTYPE_CODE == '4'">
+                              <span *ngIf="getCurrentLocationType() != '2'">
+                                • <strong>สถานที่ราชการ/รัฐวิสาหกิจ/หน่วยงานอื่นภาครัฐ:</strong> จัดครบทุกมื้อ (3 มื้อ: เช้า, กลางวัน, เย็น) &le; <strong>1,100</strong> บาท/คน/วัน | จัดไม่ครบทุกมื้อ &le; <strong>750</strong> บาท/คน/วัน
+                              </span>
+                              <span *ngIf="getCurrentLocationType() == '2'">
+                                • <strong>สถานที่เอกชน:</strong> จัดครบทุกมื้อ (3 มื้อ: เช้า, กลางวัน, เย็น) &le; <strong>1,500</strong> บาท/คน/วัน | จัดไม่ครบทุกมื้อ &le; <strong>1,100</strong> บาท/คน/วัน
+                              </span>
+                            </ng-container>
+
+                            <!-- กรณี ประเภท ข หรือประเภทอื่นทั่วไป -->
+                            <ng-container *ngIf="dataAdd.PLPROJECTGTYPE_CODE != '04' && dataAdd.PLPROJECTGTYPE_CODE != '4'">
+                              <span *ngIf="getCurrentLocationType() != '2'">
+                                • <strong>สถานที่ราชการ:</strong> จัดครบทุกมื้อ (3 มื้อ: เช้า, กลางวัน, เย็น) &le; <strong>750</strong> บาท/คน/วัน | จัดไม่ครบทุกมื้อ &le; <strong>500</strong> บาท/คน/วัน
+                              </span>
+                              <span *ngIf="getCurrentLocationType() == '2'">
+                                • <strong>สถานที่เอกชน:</strong> จัดครบทุกมื้อ (3 มื้อ: เช้า, กลางวัน, เย็น) &le; <strong>1,200</strong> บาท/คน/วัน | จัดไม่ครบทุกมื้อ &le; <strong>900</strong> บาท/คน/วัน
+                              </span>
+                            </ng-container>
+                          </div>
+                        </div>
+                        <div *ngIf="isFoodExpenseItem(dataAdd.PLPROJECTGROUPDT_CODE)" class="alert alert-info py-2 px-3 mt-2 mb-0 small">
+                          <div class="fw-bold">
+                            <i class="fa-solid fa-circle-info me-1 text-primary"></i>
+                            ข้อกำหนดอัตราค่าอาหาร
+                          </div>
+                          <div class="mt-1">
+                            <div class="d-flex align-items-start">
+                              <span class="me-1">•</span>
+                              <span class="me-2">กำหนด</span>
+                              <div>
+                                <div>1. ไม่จัดอาหารให้ 3 มื้อ 240 บาท</div>
+                                <div>2. ไม่จัดอาหารให้ 2 มื้อ 80 บาท</div>
+                                <div>3. ไม่จัดอาหารให้ 1 มื้อ 160 บาท</div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div *ngIf="isAllowanceItem(dataAdd.PLPROJECTGROUPDT_CODE)" class="alert alert-info py-2 px-3 mt-2 mb-0 small">
+                          <div class="fw-bold">
+                            <i class="fa-solid fa-circle-info me-1 text-primary"></i>
+                            ข้อกำหนดอัตราค่าเบี้ยเลี้ยง
+                          </div>
+                          <div class="mt-1">
+                            • 240 บาท หักมื้อละ 80 บาท / 270 บาท หักมื้อละ 90 บาท
+                          </div>
+                        </div>
+                        <div *ngIf="isAccommodationItem(dataAdd.PLPROJECTGROUPDT_CODE) && shouldShowAccommodationRule() && (dataAdd.PLPROJECTGTYPE_CODE == '04' || dataAdd.PLPROJECTGTYPE_CODE == '4' || dataAdd.PLPROJECTGTYPE_CODE == '05' || dataAdd.PLPROJECTGTYPE_CODE == '5')" class="alert alert-info py-2 px-3 mt-2 mb-0 small">
+                          <div class="fw-bold">
+                            <i class="fa-solid fa-circle-info me-1 text-primary"></i>
+                            ข้อกำหนดอัตราค่าเช่าที่พัก{{ isSingleRoomAccommodation(dataAdd.PLPROJECTGROUPDT_CODE) ? ' (พักเดี่ยว)' : (isDoubleRoomAccommodation(dataAdd.PLPROJECTGROUPDT_CODE) ? ' (พักคู่)' : '') }}
+                            <span *ngIf="dataAdd.PLPROJECTGTYPE_CODE == '04' || dataAdd.PLPROJECTGTYPE_CODE == '4'" class="badge bg-primary ms-1">การฝึกอบรมประเภท ก</span>
+                            <span *ngIf="dataAdd.PLPROJECTGTYPE_CODE == '05' || dataAdd.PLPROJECTGTYPE_CODE == '5'" class="badge bg-success ms-1">การฝึกอบรมประเภท ข</span>
+                          </div>
+                          <div class="mt-1">
+                            <ng-container *ngIf="isSingleRoomAccommodation(dataAdd.PLPROJECTGROUPDT_CODE)">
+                              <div class="d-flex align-items-start mb-1">
+                                <span class="me-1">•</span>
+                                <div><strong>ประธานในพิธีเปิดหรือพิธีปิดการฝึกอบรม, แขกผู้มีเกียรติและผู้ติดตาม, วิทยากร:</strong> ไม่กำหนดอัตรา (เบิกจ่ายจริง)</div>
+                              </div>
+                              <div class="d-flex align-items-start">
+                                <span class="me-1">•</span>
+                                <div><strong>เจ้าหน้าที่, ผู้เข้ารับการฝึกอบรม, ผู้สังเกตการณ์:</strong> กำหนด ไม่เกิน {{ (dataAdd.PLPROJECTGTYPE_CODE == '05' || dataAdd.PLPROJECTGTYPE_CODE == '5') ? '1,600 บาท' : '2,700 บาท' }}</div>
+                              </div>
+                            </ng-container>
+                            <ng-container *ngIf="isDoubleRoomAccommodation(dataAdd.PLPROJECTGROUPDT_CODE)">
+                              <div class="d-flex align-items-start mb-1">
+                                <span class="me-1">•</span>
+                                <div><strong>ประธานในพิธีเปิดหรือพิธีปิดการฝึกอบรม, แขกผู้มีเกียรติและผู้ติดตาม, วิทยากร:</strong> ไม่กำหนดอัตรา (เบิกจ่ายจริง)</div>
+                              </div>
+                              <div class="d-flex align-items-start">
+                                <span class="me-1">•</span>
+                                <div><strong>เจ้าหน้าที่, ผู้เข้ารับการฝึกอบรม, ผู้สังเกตการณ์:</strong> กำหนด ไม่เกิน {{ (dataAdd.PLPROJECTGTYPE_CODE == '05' || dataAdd.PLPROJECTGTYPE_CODE == '5') ? '2,000 บาท (ห้อง)' : '3,000 บาท (ห้อง)' }}</div>
+                              </div>
+                            </ng-container>
+                            <ng-container *ngIf="!isSingleRoomAccommodation(dataAdd.PLPROJECTGROUPDT_CODE) && !isDoubleRoomAccommodation(dataAdd.PLPROJECTGROUPDT_CODE)">
+                              <div class="mb-1">
+                                <strong>พักเดี่ยว:</strong>
+                                <span class="ms-1">• ประธานฯ / แขกผู้มีเกียรติ / วิทยากร: ไม่กำหนดอัตรา (เบิกจ่ายจริง)</span>
+                                <span class="ms-1">| • เจ้าหน้าที่ / ผู้เข้ารับการฝึกอบรม / ผู้สังเกตการณ์: กำหนด ไม่เกิน {{ (dataAdd.PLPROJECTGTYPE_CODE == '05' || dataAdd.PLPROJECTGTYPE_CODE == '5') ? '1,600 บาท' : '2,700 บาท' }}</span>
+                              </div>
+                              <div>
+                                <strong>พักคู่:</strong>
+                                <span class="ms-1">• ประธานฯ / แขกผู้มีเกียรติ / วิทยากร: ไม่กำหนดอัตรา (เบิกจ่ายจริง)</span>
+                                <span class="ms-1">| • เจ้าหน้าที่ / ผู้เข้ารับการฝึกอบรม / ผู้สังเกตการณ์: กำหนด ไม่เกิน {{ (dataAdd.PLPROJECTGTYPE_CODE == '05' || dataAdd.PLPROJECTGTYPE_CODE == '5') ? '2,000 บาท (ห้อง)' : '3,000 บาท (ห้อง)' }}</span>
+                              </div>
+                            </ng-container>
+                          </div>
+                        </div>
+                        <div *ngIf="isMaterialItem(dataAdd.PLPROJECTGROUPDT_CODE)" class="text-primary small mt-1 fw-bold">
+                          <i class="fa-solid fa-circle-info me-1"></i>(ข้อกำหนด: ค่าวัสดุรวมต้องไม่เกินร้อยละ 20 ของงบประมาณโครงการ)
+                        </div>
+                      </div>
+
+                      <!-- แสดงส่วนกรอกข้อมูลเฉพาะเมื่อเลือกรายการแล้วเท่านั้น -->
+                      <ng-container *ngIf="dataAdd.PLPROJECTGROUPDT_CODE">
+                        <div *ngIf="dataAdd.PLPROJECTGROUPDT_CODE=='0401'" class="col-md-12">
+                          <label for="name"><strong>ครุภัณฑ์</strong> </label>
+                          <select name="PRASSET_CODE" id="PRASSET_CODE" class="form-select"
+                            [(ngModel)]="dataAdd.PRASSET_CODE" (change)="showasset()">
+                            <option [value]="d.PRASSET_CODE" *ngFor="let d of dataProjectasset">
+                              {{d.PRREGISASSET_NAME}}
+                            </option>
+                          </select>
+                        </div>
+                        <div class="col-md-12" *ngIf="dataAdd.PLPT4 || isTargetGroupItem(dataAdd.PLPROJECTGROUPDT_CODE)">
+                          <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="PLPROJECTGROUPDT_DETAIL"><strong>รายละเอียด</strong> </label>
+                            <div *ngIf="isTargetGroupItem(dataAdd.PLPROJECTGROUPDT_CODE) && targetGroupOptions.length > 0"
+                              class="d-flex align-items-center gap-2">
+                              <div class="form-check form-check-inline mb-0">
+                                <input class="form-check-input" type="checkbox" id="mealPrefixFor"
+                                  [(ngModel)]="mealDetailConfig.usePrefix" (change)="onMealTargetChange()">
+                                <label class="form-check-label small text-muted" for="mealPrefixFor">นำหน้าด้วยคำว่า
+                                  "สำหรับ"</label>
+                              </div>
+                              <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2"
+                                style="font-size: 11px;" (click)="clearMealTargets()" title="ล้างค่าที่เลือก">
+                                <i class="fa-solid fa-rotate-left me-1"></i>ล้างที่เลือก
+                              </button>
+                            </div>
+                          </div>
+
+                          <!-- ตัวเลือกกลุ่มเป้าหมาย (มีปุ่มให้ติ๊ก) สำหรับค่าอาหาร ค่าอาหารว่าง หรือ ค่าที่พัก หรือ ค่าเบี้ยเลี้ยง -->
+                          <div *ngIf="isTargetGroupItem(dataAdd.PLPROJECTGROUPDT_CODE) && targetGroupOptions.length > 0"
+                            class="p-2 mb-2 rounded border bg-light shadow-sm"
+                            style="border-left: 4px solid #0dcaf0 !important;">
+                            <div class="small fw-bold text-primary mb-2 d-flex align-items-center">
+                              <i class="fa-solid fa-square-check me-2 text-info fs-6"></i>
+                              <span>กลุ่มเป้าหมาย{{ isAccommodationItem(dataAdd.PLPROJECTGROUPDT_CODE) ? ' (ค่าเช่าที่พัก)' : (isAllowanceItem(dataAdd.PLPROJECTGROUPDT_CODE) ? ' (ค่าเบี้ยเลี้ยง)' : ' (ค่าอาหาร/อาหารว่าง)') }}</span>
+                            </div>
+                            <div class="row g-2">
+                              <div class="col-md-4 col-sm-6" *ngFor="let opt of targetGroupOptions; trackBy: trackByTargetOption">
+                                <div class="p-2 rounded border d-flex align-items-center shadow-xs target-opt-card"
+                                  [class.bg-white]="!isMealTargetSelected(opt.id)"
+                                  [class.bg-primary-subtle]="isMealTargetSelected(opt.id)"
+                                  [class.border-primary]="isMealTargetSelected(opt.id)"
+                                  [class.text-primary]="isMealTargetSelected(opt.id)"
+                                  style="cursor: pointer; user-select: none;"
+                                  (click)="toggleMealTarget(opt.id, $event)">
+                                  <input class="form-check-input ms-1 me-2 my-0" type="checkbox"
+                                    [checked]="isMealTargetSelected(opt.id)"
+                                    style="pointer-events: none; cursor: pointer;">
+                                  <span class="small flex-grow-1 my-0" [class.fw-bold]="isMealTargetSelected(opt.id)"
+                                    style="cursor: pointer;">
+                                    {{opt.title}}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <input type="text" name="PLPROJECTGROUPDT_DETAIL" id="PLPROJECTGROUPDT_DETAIL"
+                            class="form-control" placeholder="รายละเอียด" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_DETAIL"
+                            (input)="syncMealTargetsFromDetail()">
+                        </div>
+                        <div class="col-md-12">
+                          <div class="row">
+                            <div class="col-md-1" *ngIf="dataAdd.PLPDT3">
+                              <label for="name"><strong><i
+                                    class="fa-solid fa-users me-2 text-danger"></i>จำนวน{{dataAdd.PLPT1}}</strong>
+                              </label>
+                              <input type="text" name="PLPROJECTGROUPDT_NUMA" id="PLPROJECTGROUPDT_NUMA"
+                                class="form-control" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_NUMA"
+                                (keypress)="CheckNum($event)">
+                            </div>
+                            <div class="col-md-1" *ngIf="dataAdd.PLPDT3">
+                              <label for="name"><strong><i class="fa-solid fa-box me-2 text-danger"></i>หน่วยนับ</strong>
+                              </label>
+                              <select name="GCUNIT_ACODE" id="GCUNIT_ACODE" class="form-select"
+                                [(ngModel)]="dataAdd.GCUNIT_ACODE">
+                                <option [value]="unit.GCUNIT_CODE" *ngFor="let unit of dataUnit">{{unit.GCUNIT_NAME}}
+                                </option>
+                              </select>
+                            </div>
+                            <div class="col-md-1" *ngIf="dataAdd.PLPDT1">
+                              <label for="name"><strong><i
+                                    class="fa-regular fa-clock me-2 text-danger"></i>จำนวน{{dataAdd.PLPT2}}</strong>
+                              </label>
+                              <input type="text" name="PLPROJECTGROUPDT_NUMB" id="PLPROJECTGROUPDT_NUMB"
+                                class="form-control" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_NUMB"
+                                (keypress)="CheckNum($event)">
+                            </div>
+                            <div class="col-md-1" *ngIf="dataAdd.PLPDT1">
+                              <label for="name"><strong><i class="fa-solid fa-box me-2 text-danger"></i>หน่วยนับ</strong>
+                              </label>
+                              <select name="GCUNIT_BCODE" id="GCUNIT_BCODE" class="form-select"
+                                [(ngModel)]="dataAdd.GCUNIT_BCODE">
+                                <option [value]="unit.GCUNIT_CODE" *ngFor="let unit of dataUnit">{{unit.GCUNIT_NAME}}
+                                </option>
+                              </select>
+                            </div>
+                            <div class="col-md-1" *ngIf="dataAdd.PLPDT2">
+                              <label for="name"><strong><i
+                                    class="fa-solid fa-utensils me-2 text-danger"></i>จำนวน{{dataAdd.PLPT3}}</strong>
+                              </label>
+                              <input type="text" name="PLPROJECTGROUPDT_NUMC" id="PLPROJECTGROUPDT_NUMC"
+                                class="form-control" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_NUMC"
+                                (keypress)="CheckNum($event)">
+                            </div>
+                            <div class="col-md-1" *ngIf="dataAdd.PLPDT2">
+                              <label for="name"><strong><i class="fa-solid fa-box me-2 text-danger"></i>หน่วยนับ</strong>
+                              </label>
+                              <select name="GCUNIT_CCODE" id="GCUNIT_CCODE" class="form-select"
+                                [(ngModel)]="dataAdd.GCUNIT_CCODE">
+                                <option [value]="unit.GCUNIT_CODE" *ngFor="let unit of dataUnit">{{unit.GCUNIT_NAME}}
+                                </option>
+                              </select>
+                            </div>
+                            <div class="col-md-2">
+                              <label for="name"><strong><i
+                                    class="fa-solid fa-coins me-2 text-danger"></i>จำนวนเงิน</strong> </label>
+                              <input type="text" name="PLPROJECTGROUPDT_MONEY" id="PLPROJECTGROUPDT_MONEY"
+                                class="form-control" placeholder="จำนวน" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_MONEY"
+                                (keypress)="CheckNum($event)">
+                            </div>
+                            <div class="col-md-2">
+                              <br>
+                              <a *ngIf="rowpbi==1" id="insertdt" class="btn btn-success text-white"
+                                (click)="insertdatadt()"><i class="fa fa-plus-circle"></i> เพิ่ม</a>
+                              <a *ngIf="rowpbu==1" id="updatedt" role="button" title="แก้ไข"
+                                class="btn btn-warning text-white" (click)="updatedatadt()"><i class="fa fa-edit"></i>
+                                แก้ไข</a>
+                            </div>
+                          </div>
+                        </div>
+                      </ng-container>
+                    </div>
+                  </div>
+                  <div *ngIf="getMaterialPercent() > 20" class="alert alert-warning border-warning shadow-sm mt-2 mb-3 d-flex align-items-center" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation text-warning fs-3 me-3"></i>
+                    <div>
+                      <strong>แจ้งเตือน:</strong> ค่าวัสดุรวม <strong>{{getMaterialTotal() | number : '1.2-2'}} บาท</strong> คิดเป็น <strong>{{getMaterialPercent() | number : '1.2-2'}}%</strong> ของงบประมาณโครงการ ซึ่ง<strong>เกินเกณฑ์ร้อยละ 20</strong> (เกณฑ์กำหนดไม่เกิน {{getMaxMaterialAllowed() | number : '1.2-2'}} บาท)
+                    </div>
+                  </div>
+                  <table width="100%" id="example" class="table table-bordered btn-font3">
+                    <thead>
+                      <tr style="background-color:rgb(147, 193, 239);">
+                        <th>
+                          <div align="center">รายการ</div>
+                        </th>
+                        <th>
+                          <div align="center">รายละเอียด</div>
+                        </th>
+                        <th>
+                          <div align="center">รวมทั้งสิ้น</div>
+                        </th>
+                        <th>
+                          <div align="center">จัดการข้อมูล</div>
+                        </th>
+                      </tr>
+
+                    </thead>
+                    <tbody>
+                      <ng-container *ngFor="let p of dataProjectexd; let i = index">
+                        <tr *ngIf="shouldShowAct(p, i)">
+                          <td align="left" style="background-color:rgb(167, 166, 166); font-weight: bold; padding: 8px 12px;" colspan="4">
+                            <i class="fa-solid fa-cube me-1"></i>{{ getActivityDisplayName(p.PRPLPROJECTM_NUMBER) }}</td>
+                        </tr>
+                        <tr *ngIf="shouldShowGtype(p, i)">
+                          <td align="left" style="background-color:rgb(147, 193, 239); font-weight: bold; color: #000; padding: 8px 12px;" colspan="4">
+                            {{p.PLPROJECTGTYPE_NAME}}</td>
+                        </tr>
+                        <tr *ngIf="shouldShowGroup(p, i)">
+                          <td align="left" style="background-color:#dceaf7; font-weight: bold; color: #000; padding: 6px 12px 6px 1.5rem;" colspan="4">
+                            {{p.PLPROJECTGROUP_NAME}}</td>
+                        </tr>
+                        <tr *ngIf="p.PLPROJECTGROUPDT_MONEY">
+                          <td [ngStyle]="{'background-color':p.PLPROJECTGROUPDT_NUM=='1' ? '#e8fae6':''}"
+                            [style.padding-left]="p.PLPROJECTGROUPDT_NUM=='1' ? '1.5rem' : '2.5rem'">
+                            <strong *ngIf="p.PLPROJECTGROUPDT_NUM=='1'">{{p.PLPROJECTGROUPDT_NAME}}</strong>
+                            <span *ngIf="p.PLPROJECTGROUPDT_NUM!='1'">
+                              {{p.PLPROJECTGROUPDT_NAME}} {{p.PLPROJECTGROUPDT_DETAIL}}
+                              <span *ngIf="getMealBadge(p.PLPROJECTGROUPDT_CODE) as mb" [class]="'badge ms-1 ' + mb.class" style="font-size: 11px;">
+                                <i class="fa-solid fa-utensils me-1"></i>{{ mb.label }}
+                              </span>
+                            </span>
+                          </td>
+                          <td [ngStyle]="{'background-color':p.PLPROJECTGROUPDT_NUM=='1' ? '#e8fae6':''}">
+                            {{p.PLPROJECTGROUPDT_DETAILD}}
+                          </td>
+                          <td [ngStyle]="{'background-color':p.PLPROJECTGROUPDT_NUM=='1' ? '#e8fae6':''}" align="right">
+                            <strong *ngIf="p.PLPROJECTGROUPDT_NUM=='1'">{{p.PLPROJECTGROUPDT_MONEY | number : '1.2-2'}}</strong>
+                            <span *ngIf="p.PLPROJECTGROUPDT_NUM!='1'">{{p.PLPROJECTGROUPDT_MONEY | number : '1.2-2'}}</span>
+                          </td>
+                          <td [ngStyle]="{'background-color':p.PLPROJECTGROUPDT_NUM=='1' ? '#e8fae6':''}" align="center">
+                            <a *ngIf="p.PLPROJECTGROUPDT_NUM==0" role="button" title="ลบข้อมูล"
+                              class="btn btn-danger text-white btn-sm" (click)="deleteDatadt(p.PLPROJECTEXPENSES_CODE)"><i
+                                class="fa fa-trash"></i> </a>&nbsp;
+                            <a *ngIf="p.PLPROJECTGROUPDT_NUM==0" role="button" title="แก้ไข"
+                              class="btn btn-warning text-white btn-sm" (click)="editdatadt(p.PLPROJECTEXPENSES_CODE)"><i
+                                class="fa fa-edit"></i></a>
+                          </td>
+                        </tr>
+                        <!-- ถ้าเป็นแถว 'รวมทั้งสิ้น' ของกิจกรรม ให้ตรวจสอบและแสดงแถบค่าอาหารของกิจกรรมนั้นทันที -->
+                        <ng-container *ngIf="p.PLPROJECTGROUPDT_NUM=='1' && p.PLPROJECTGROUPDT_NAME=='รวมทั้งสิ้น' && p.PLPROJECTGROUPDT_MONEY && p.PLPROJECTEXPENSES_NUM">
+                          <ng-container *ngIf="getMealSummaryForAct(p.PLPROJECTEXPENSES_NUM || p._actNum) as ms">
+                            <tr *ngIf="ms && ms.estTypeCode == '1'" [style.background-color]="ms.isOver ? '#fce8e6' : (!ms.isFull ? '#fff9e6' : '#e6f4ea')">
+                              <td colspan="2" class="py-2 px-3">
+                                <div class="d-flex align-items-center flex-wrap gap-2">
+                                  <strong [class.text-danger]="ms.isOver" [class.text-success]="!ms.isOver && ms.isFull" [class.text-warning-emphasis]="!ms.isOver && !ms.isFull">
+                                    <i class="fa-solid fa-utensils me-1"></i>
+                                    ตรวจสอบค่าอาหาร{{ ms.actName ? ' (' + ms.actName + ')' : '' }}:
+                                  </strong>
+                                  <span class="badge bg-light text-dark border">
+                                    <i class="fa-solid fa-location-dot me-1 text-secondary"></i>{{ ms.locationName }}
+                                  </span>
+                                  <span *ngIf="ms.gtypeBadge" class="badge" [ngClass]="ms.gtypeBadgeClass || 'bg-primary'">
+                                    {{ ms.gtypeBadge }}
+                                  </span>
+                                  <span *ngIf="!ms.gtypeBadge && ms.isTypeA" class="badge bg-primary">
+                                    การฝึกอบรมประเภท ก
+                                  </span>
+                                  <span *ngIf="ms.isFull" class="badge bg-success">
+                                    <i class="fa-solid fa-circle-check me-1"></i>จัดครบทุกมื้อ (3 มื้อ)
+                                  </span>
+                                  <span *ngIf="!ms.isFull" class="badge bg-warning text-dark">
+                                    <i class="fa-solid fa-circle-exclamation me-1"></i>จัดไม่ครบทุกมื้อ ({{ ms.mealCount }} มื้อ: {{ ms.mealNames.join(', ') }})
+                                  </span>
+                                  <span class="badge bg-secondary">
+                                    เกณฑ์ไม่เกิน {{ ms.maxLimit | number : '1.2-2' }} บ./คน/วัน
+                                  </span>
+                                </div>
+                                <div class="small text-muted mt-1">
+                                  มื้อที่ระบุ:
+                                  <ng-container *ngFor="let m of ms.mealsDetail">
+                                    <span class="badge bg-white text-dark border me-1">{{ m.name }}: {{ m.rate | number : '1.2-2' }} บ.</span>
+                                  </ng-container>
+                                </div>
+                              </td>
+                              <td align="right" class="align-middle">
+                                <div class="fw-bold" [class.text-danger]="ms.isOver" [class.text-success]="!ms.isOver && ms.isFull">
+                                  {{ ms.totalRate | number : '1.2-2' }} <small class="text-muted">บ./คน/วัน</small>
+                                </div>
+                                <span *ngIf="!ms.isOver" class="badge bg-success mt-1">
+                                  <i class="fa-solid fa-check me-1"></i>ไม่เกินอัตราที่กำหนด
+                                </span>
+                                <span *ngIf="ms.isOver" class="badge bg-danger mt-1">
+                                  <i class="fa-solid fa-triangle-exclamation me-1"></i>เกินอัตรา {{ ms.overAmount | number : '1.2-2' }} บ.
+                                </span>
+                              </td>
+                              <td align="center" class="align-middle">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="alertMealLimit(ms)" title="ดูข้อกำหนดอัตราค่าอาหาร">
+                                  <i class="fa-solid fa-circle-question"></i>
+                                </button>
+                              </td>
+                            </tr>
+                          </ng-container>
+                        </ng-container>
+                      </ng-container>
+                      <tr *ngIf="getMaterialTotal() > 0" [class.table-warning]="getMaterialPercent() > 20">
+                        <td align="right" colspan="2">
+                          <strong>รวมค่าวัสดุ</strong>
+                          <span *ngIf="getMaterialPercent() > 20" class="badge bg-danger ms-2">เกิน 20%</span>
+                        </td>
+                        <td align="right" [class.text-danger]="getMaterialPercent() > 20" class="fw-bold">
+                          {{getMaterialTotal() | number : '1.2-2'}}
+                          <small class="d-block text-muted">({{getMaterialPercent() | number : '1.2-2'}}% ของงบประมาณ)</small>
+                        </td>
+                        <td align="right"></td>
+                      </tr>
+                      <tr>
+                        <td align="right" colspan="2"><strong>รวมทั้งหมด</strong></td>
+                        <td align="right" class="text-danger" style="background-color:rgb(242, 225, 211);">
+                          <input name="PLPROJECTGROUPDT_CODE" type="hidden" id="PLPROJECTGROUPDT_CODE"
+                            [(ngModel)]="dataAdd.PLPROJECT_MONEY">
+                          {{dataAdd.PLPROJECT_MONEYT| number : '1.2-2'}}
+                        </td>
+                        <td align="right"></td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <!-- <table width="100%" id="example" class="table table-bordered btn-font3">
+                <thead>
+                  <tr style="background-color:rgb(147, 193, 239);">
+                    <th>รายการ</th>
+                    <th>จำนวนครั้ง</th>
+                    <th>หน่วยนับ</th>
+                    <th>จำนวนทั้งหมด</th>
+                    <th>หน่วยนับ</th>
+                    <th>ราคาต่อหน่วย</th>
+                    <th>จำนวนเงินรวม</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let p of dataProjecttd; let i = index">
+                    <td width="25%" *ngIf="p.PLPROJECTGROUP_NAME" colspan="7"
+                      style="background-color:rgb(221, 223, 226);">{{p.PLPROJECTGROUP_NAME}}</td>
+                    <td *ngIf="p.PLPROJECTGROUP_NAME==''">
+                      <div class="row">
+                        <div class="col-md-4">
+                          {{p.PLPROJECTGROUPDT_NAME}}
+                        </div>
+                        <div class="col-md-8">
+                          <input type="text" name="PLPROJECTGROUPDT_NAME" id="PLPROJECTGROUPDT_NAME" class="form-control"
+                            placeholder="ชื่อรายการ" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_NAME[p.id]">
+                          <input type="hidden" name="PLPROJECTEXPENSES_CODE" class="form-control"
+                            [(ngModel)]="dataAdd.PLPROJECTEXPENSES_CODE[p.id]">
+                          <input name="PLPROJECTGROUPDT_CODE" type="hidden" id="PLPROJECTGROUPDT_CODE"
+                            [(ngModel)]="dataAdd.PLPROJECTGROUPDT_CODE[p.id]">
+                        </div>
+                      </div>
+  
+                    </td>
+                    <td width="8%" *ngIf="p.PLPROJECTGROUP_NAME==''">
+                      <input type="text" name="PLPROJECTGROUPDT_NUMA" id="PLPROJECTGROUPDT_NUMA" class="form-control"
+                        placeholder="จำนวนครั้ง" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_NUMA[p.id]"
+                        (keypress)="CheckNum($event)" (keyup)="calexpenses()">
+                    </td>
+                    <td width="8%" *ngIf="p.PLPROJECTGROUP_NAME==''">
+                      <select name="GCUNIT_ACODE" id="GCUNIT_ACODE" class="form-select"
+                        [(ngModel)]="dataAdd.GCUNIT_ACODE[p.id]">
+                        <option [value]="unit.GCUNIT_CODE" *ngFor="let unit of dataUnit">{{unit.GCUNIT_NAME}}
+                        </option>
+                      </select>
+                    </td>
+                    <td width="10%" *ngIf="p.PLPROJECTGROUP_NAME==''">
+                      <input type="text" name="PLPROJECTGROUPDT_NUM" id="PLPROJECTGROUPDT_NUM" class="form-control"
+                        placeholder="จำนวนทั้งหมด" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_NUM[p.id]"
+                        (keypress)="CheckNum($event)" (keyup)="calexpenses()">
+                    </td>
+                    <td width="8%" *ngIf="p.PLPROJECTGROUP_NAME==''">
+                      <select name="u_code" id="u_code" class="form-select" [(ngModel)]="dataAdd.GCUNIT_CODE[p.id]">
+                        <option [value]="unit.GCUNIT_CODE" *ngFor="let unit of dataUnit">{{unit.GCUNIT_NAME}}
+                        </option>
+                      </select>
+                    </td>
+                    <td width="8%" *ngIf="p.PLPROJECTGROUP_NAME==''">
+                      <input type="text" name="PLPROJECTGROUPDT_MONEY" id="PLPROJECTGROUPDT_MONEY" class="form-control"
+                        placeholder="ราคาต่อหน่วย" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_MONEY[p.id]"
+                        (keypress)="CheckNum($event)" (keyup)="calexpenses()">
+                    </td>
+                    <td width="10%" *ngIf="p.PLPROJECTGROUP_NAME==''">
+                      <input type="text" name="PLPROJECTGROUPDT_MONEYA" id="PLPROJECTGROUPDT_MONEYA" class="form-control"
+                        placeholder="" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_MONEYA[p.id]" style="text-align:right; "
+                        disabled="">
+                    </td>
+                  </tr>
+                  <tr>
+                  <tr>
+                    <td colspan="6" style="background-color:rgb(242, 225, 211);">รวมทั้งหมด</td>
+                    <td align="right" class="text-danger" style="background-color:rgb(242, 225, 211);">
+                      <input name="PLPROJECTGROUPDT_CODE" type="hidden" id="PLPROJECTGROUPDT_CODE"
+                        [(ngModel)]="dataAdd.PLPROJECT_MONEY">
+                      {{dataAdd.PLPROJECT_MONEYT| number : '1.2-2'}}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>-->
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="tab-pane fade " id="spec" role="tabpanel" aria-labelledby="home-tab">
+            <div class="card-body">
+              <div class="card">
+                <div class="card-header bg-info">
+                  <i class="fa-solid fa-link me-2"></i>ความเชื่อมโยงโครงการกับแผนยุทธศาสตร์
+                </div>
+                <div class="card-body">
+                  <div class="row">
+                    <div class="col-md-4">
+                      <label for="name"><strong><i class="fa-solid fa-chess-knight me-2 text-danger"></i>ยุทธศาสตร์
+                        </strong></label>
+                      <select name="PLSTRATEGY_CODE" id="PLSTRATEGY_CODE" class="form-select"
+                        (change)="fetchdataPLESTIMATEPLAN()" [(ngModel)]="dataAdd.PLSTRATEGY_CODE">
+                        <option value="">กรุณาเลือก</option>
+                        <option [value]="pl.PLSTRATEGY_CODE" *ngFor="let pl of dataPstrategy">{{pl.PLSTRATEGY_NAME}}
+                        </option>
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <label for="name"><strong><i
+                            class="fa-solid fa-crosshairs me-2 text-danger"></i>เป้าประสงค์</strong></label>
+                      <select name="PLESTIMATEPLAN_CODE" id="PLESTIMATEPLAN_CODE" class="form-select"
+                        (change)="fetchdataPLSTRATEGIES()" [(ngModel)]="dataAdd.PLESTIMATEPLAN_CODE">
+                        <option value="">กรุณาเลือก</option>
+                        <option [value]="sub.PLESTIMATEPLAN_CODE" *ngFor="let sub of dataPlan">
+                          {{sub.PLESTIMATEPLAN_NAME}}</option>
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <label for="name"><strong><i
+                            class="fa-solid fa-lightbulb me-2 text-danger"></i>กลยุทธ์</strong></label>
+                      <select name="PLSTRATEGIES_CODE" id="PLSTRATEGIES_CODE" class="form-select"
+                        (change)="fetchdataPLMEASURES()" [(ngModel)]="dataAdd.PLSTRATEGIES_CODE">
+                        <option value="">กรุณาเลือก</option>
+                        <option [value]="sub.PLSTRATEGIES_CODE" *ngFor="let sub of dataPlme">{{sub.PLSTRATEGIES_NAME}}
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div class="col-md-6">
+                      <label for="name"><strong><i class="fa-solid fa-shield-halved me-2 text-danger"></i>มาตรการ
+                        </strong></label>
+                      <select name="PLMEASURES_CODE" id="PLMEASURES_CODE" class="form-select"
+                        (change)="fetchdataPLPLAND()" [(ngModel)]="dataAdd.PLMEASURES_CODE">
+                        <option value="">กรุณาเลือก</option>
+                        <option [value]="pl.PLMEASURES_CODE" *ngFor="let pl of dataPlmeasures">{{pl.PLMEASURES_NAME}}
+                        </option>
+                      </select>
+                    </div>
+                    <div class="col-md-6">
+                      <label for="name"><strong><i
+                            class="fa-regular fa-clipboard me-2 text-danger"></i>แผนงาน</strong></label>
+                      <select name="PLPLAND_CODE" id="PLPLAND_CODE" class="form-select" (change)="fetchdataPLMISSION()"
+                        [(ngModel)]="dataAdd.PLPLAND_CODE">
+                        <option value="">กรุณาเลือก</option>
+                        <option [value]="sub.PLPLAND_CODE" *ngFor="let sub of dataPlansub">
+                          {{sub.PLPLAND_NAME}}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="row">
+                    <div class="col-md-12">
+                      <label for="name"><strong><i class="fa-solid fa-comment-dots me-2 text-danger"></i>หมายเหตุ
+                        </strong></label>
+                      <input type="text" name="PLPROJECT_DETAIL" id="PLPROJECT_DETAIL" class="form-control"
+                        placeholder="หมายเหตุ" [(ngModel)]="dataAdd.PLPROJECT_DETAIL">
+                    </div>
+                  </div>
+                  <table width="100%" cellspacing="1" cellpadding="0" class="table table-bordered ">
+                    <tr>
+                      <td align="left" style="font-size: 10pt">พันธกิจ</td>
+                      <td>
+                        <table width="100%" border="0">
+                          <tr *ngFor="let pl of dataPlm; let i = index">
+                            <td style="font-size: 10pt">
+                              {{i+1}}.{{pl.PLMISSION_NAME}}
+                            </td>
+                          </tr>
+                        </table>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td align="left" style="font-size: 10pt">ผลสัมฤทธิ์ที่สำคัญ (KR)</td>
+                      <td style="font-size: 10pt">
+                        <table width="100%" border="0">
+                          <tr *ngFor="let pl of dataPls; let i = index">
+                            <td style="font-size: 10pt">
+                              {{i+1}}.{{pl.PLKR_NAME}}
+                            </td>
+                          </tr>
+                        </table>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td width="18%" align="left" style="font-size: 10pt">ตัวชี้วัดเป้าประสงค์ (KPI)</td>
+                      <td width="82%">
+                        <table width="100%" border="0">
+                          <tr *ngFor="let pl of dataPli; let i = index">
+                            <td style="font-size: 10pt">
+                              {{i+1}}.{{pl.PLITS_NAME}}
+                              <input name="PLITS_CODE" type="hidden" id="PLITS_CODE" value="">
+                            </td>
+                          </tr>
+                        </table>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td align="left" style="font-size: 10pt">ตัวชี้วัดมาตรการ</td>
+                      <td>
+                        <table width="100%" border="0">
+                          <tr *ngFor="let pl of dataPlp; let i = index">
+                            <td style="font-size: 10pt">
+                              {{i+1}}.{{pl.PLPLAN_NAME}}
+                              <input name="PLPLAN_CODE[]" type="hidden" id="PLPLAN_CODE" value=">">
+                            </td>
+                          </tr>
+                        </table>
+                      </td>
+                    </tr>
+                  </table>
+                  <div class="row">
+                    <div class="col-md-3">
+                      <label for="name"><strong><i class="fa-solid fa-chart-pie me-2 text-danger"></i>ตัวชี้วัดโครงการ
+                        </strong></label>
+                    </div>
+                    <div class="col-md-7">
+                      <label for="name"><strong><i class="fa-solid fa-file-signature me-2 text-danger"></i>ชื่อตัวชี้วัด
+                        </strong></label>
+                    </div>
+                    <div class="col-md-2">
+                      <label for="name"><strong><i
+                            class="fa-solid fa-bullseye me-2 text-danger"></i>ค่าเป้าหมายที่วัดเป็นตัวเลขไม่ได้ให้ใส่ A
+                        </strong></label>
+                    </div>
+                  </div>
+                  <div class="row" *ngFor="let p of number;let i = index">
+                    <div class="col-md-3">
+                      <input type="hidden" name="PLPROJECTD_CODE[0]" class="form-control"
+                        [(ngModel)]="dataAdd.PLPROJECTD_CODE[i]">
+                      <input type="hidden" name="PLINDICATOR_CODE" class="form-control"
+                        [(ngModel)]="dataAdd.PLINDICATOR_CODE[i]">
+                      <select name="PLPROJECTD_RSTATUS" id="PLPROJECTD_RSTATUS" class="form-select"
+                        [(ngModel)]="dataAdd.PLPROJECTD_RSTATUS[i]">
+                        <option [value]="2">ตัวชี้วัดโครงการ</option>
+                        <option [value]="3">ตัวชี้วัดกลาง</option>
+                      </select>
+                    </div>
+                    <div class="col-md-7">
+                      <input type="text" name="PLPROJECTD_NAME" id="PLPROJECTD_NAME" class="form-control"
+                        placeholder="ชื่อตัวชี้วัด" [(ngModel)]="dataAdd.PLPROJECTD_NAME[i]">
+                    </div>
+                    <div class="col-md-2">
+                      <input type="text" name="PLPROJECTD_VALUE" id="PLPROJECTD_VALUE" class="form-control"
+                        placeholder="ค่าเป้าหมาย" [(ngModel)]="dataAdd.PLPROJECTD_VALUE[i]">
+
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- <div class="card">
+          <div class="card-header bg-info">
+            ส่วนที่ 1 แหล่งงบประมาณ/ผลผลิต/โครงการ
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-12">
+                <label for="name"><strong>แหล่งเงิน/ภาค</strong> </label>
+                <div class="row">
+                  <div class="col-md-4 text-secondary" style="font-size: 10pt">แหล่งเงิน: </div>
+                  <div class="col-md-4 text-secondary" style="font-size: 10pt">ภาค: </div>
+                </div>
+                <div class="row">
+                  <div class="col-md-4">
+                    <select name="in_come" id="in_come" class="form-select" [(ngModel)]="dataAdd.RPLINCOME_CODE"
+                       (change)="onChangecrpartrister()" >
+                      <option [value]="inc.PLINCOME_CODE" *ngFor="let inc of dataIncome">{{inc.PLINCOME_NAME}}</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <select name="cr_code" id="cr_code" class="form-select" [(ngModel)]="dataAdd.RCRPART_ID">
+
+                      <option [value]="crp.CRPART_ID" *ngFor="let crp of dataCrpartregis">{{crp.CRPART_TNAME}}</option>
+                    </select>
+                  </div>
+                </div>
+                <label for="name"><strong>ผลผลิต/โครงการ</strong> </label>
+                <table width="100%" border="0">
+                  <tr *ngFor="let product of dataProduct;let i = index">
+                    <td width="2%" align="left" valign="top">
+                      <input class="form-check-input filled-in" name="p_radio" id="radio" type="radio"
+                        value="{{product.PLGPRODUCT_CODE}}" [(ngModel)]="dataAdd.PLGPRODUCT_CODE">
+                    </td>
+                    <td>{{product.PLGPRODUCT_NAME}}
+                      <div class="row" *ngIf="product.PLGPRODUCT_CODE==133">
+                        <div class="col-md-12"><input class="form-check-input filled-in" name="p_radio1" id="radio1"
+                            type="radio" value="2M1C" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                          โครงการผลิตกำลังคนด้านขนส่งทางน้ำ</div>
+                        <div class="col-md-12">
+                          <input class="form-check-input filled-in" name="p_radio1" id="radio1" type="radio"
+                            value="2M1D" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                          โครงการจัดตั้งศูนย์วิจัยและฝึกอบรมระบบขนส่งทางรางศรีวิชัย
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="card-header bg-info">
+            ส่วนที่ 2 รายละเอียดโครงการ
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-12">
+                <label for="name"><strong>ชื่อโครงการ </strong></label>
+                  <textarea id="p_name" name="p_name" rows="2" cols="50" class="form-control" [(ngModel)]="dataAdd.PRPLPROJECT_NAME" disabled></textarea>
+              </div>
+              <div class="form-group col-md-2">
+                <label for="name"><strong>พื้นที่ดำเนินโครงการ จังหวัด</strong></label>
+                <select name="provice_code" id="provice_code" class="form-select" (change)="onChangedistrict('')"
+                  [(ngModel)]="dataAdd.PROVINCE_ID" disabled="">
+                  <option [value]="provice.PROVINCE_ID" *ngFor="let provice of dataProvince">
+                    {{provice.PROVINCE_TNAME}}</option>
+                </select>
+              </div>
+              <div class="form-group col-md-2">
+                <label for="name">อำเภอ</label>
+                <select name="district_code" id="district_code" class="form-select" (change)="onChangesubdistrict('')"
+                  [(ngModel)]="dataAdd.DISTRICT_ID" disabled="">
+                  <option [value]="district.DISTRICT_ID" *ngFor="let district of dataDistrict">
+                    {{district.DISTRICT_NAME_TH}}</option>
+                </select>
+              </div>
+              <div class="form-group col-md-3">
+                <label for="name">ตำบล</label>
+                <select name="subdistrict_code" id="subdistrict_code" class="form-select"
+                  [(ngModel)]="dataAdd.SUB_DISTRICT_ID" disabled="">
+                  <option [value]="subdistrict.SUB_DISTRICT_ID" *ngFor="let subdistrict of dataSubdistrict">
+                    {{subdistrict.SUB_DISTRICT_NAME_TH}}</option>
+                </select>
+              </div>
+              <div class="col-md-1" *ngIf="ptype">
+                <label for="name"><strong>จำนวนครั้ง</strong></label>
+                <input type="text" name="p_number" id="p_number" class="form-control" placeholder="จำนวนครั้ง"
+                  [(ngModel)]="dataAdd.PRPLPROJECT_TIME">
+              </div>
+              <div class="col-md-2">
+                <label for="name"><strong>ประเภทโครงการ</strong></label>
+                <select name="cr_code" id="cr_code" class="form-select" (change)="projecttype()"
+                  [(ngModel)]="dataAdd.FPLPROJECTTYPE"  disabled="">
+                  <option [value]="1">โครงการทั่วไป</option>
+                  <option [value]="2">โครงการวิจัย</option>
+                </select>
+              </div>
+
+            </div>
+            <div class="row">
+             
+              <div class="col-md-4">
+                <label for="name"><strong>ประเภทงบ </strong></label>
+                <select name="PLMONEYPAY_CODE1" id="PLMONEYPAY_CODE1" class="form-select" (change)="fetchdatalistsubm()"
+                  [(ngModel)]="dataAdd.PLMONEYPAY_CODE">
+                  <option [value]="pl.PLMONEYPAY_CODE" *ngFor="let pl of dataPlmoneypay">{{pl.PLMONEYPAY_NAME}}
+                  </option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label for="name"><strong>หมวดรายจ่ายย่อย</strong></label>
+                <select name="PLSUBMONEYPAY_CODE" id="PLSUBMONEYPAY_CODE" class="form-select"
+                  [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE">
+                  <option [value]="sub.PLSUBMONEYPAY_CODE" *ngFor="let sub of dataESubplmoneypay">
+                    {{sub.PLSUBMONEYPAY_NAME}}</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label for="name"><strong>ลักษณะโครงการ</strong></label>
+                <select name="PLPROJECTTYPE_CODE" id="PLPROJECTTYPE_CODE" class="form-select"
+                  (change)="fetchdataPLINDICATOR()" [(ngModel)]="dataAdd.PLPROJECTTYPE_CODE"  disabled="">
+                  <option [value]="sub.PLPROJECTTYPE_CODE" *ngFor="let sub of dataEProjecttype">
+                    {{sub.PLPROJECTTYPE_NAME}}</option>
+                </select>
+              </div>
+            </div>
+            <div class="row" *ngIf="ptypes">
+              <div class="col-md-12">
+                <label for="name"><strong>ประเภทงานวิจัย </strong></label>
+                <select name="PLRESEARCHTYPE_CODE" id="PLRESEARCHTYPE_CODE" class="form-select"
+                  [(ngModel)]="dataAdd.PLRESEARCHTYPE_CODE">
+                  <option [value]="pl.PLRESEARCHTYPE_CODE" *ngFor="let pl of dataSearchtype">
+                    {{pl.PLRESEARCHTYPE_NAME}}
+                  </option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-6">
+                <label for="name"><strong>ผู้รับผิดชอบโครงการ </strong></label>
+                <input name="PRPLPROJECT_HEADER" type="hidden" id="PRPLPROJECT_HEADER"
+                  [(ngModel)]="dataAdd.PRPLPROJECT_HEADER" />
+                <input name="PRPLPROJECT_HCITIZEN" type="hidden" id="PRPLPROJECT_HCITIZEN"
+                  [(ngModel)]="dataAdd.PRPLPROJECT_HCITIZEN" />
+                <div class="ng-autocomplete">
+                  <ng-autocomplete style="width:100%;" [(ngModel)]="dataAdd.PRPLPROJECT_HEADER1" [data]="datacomplete"
+                    [searchKeyword]="keyword" placeholder="เจ้าหนี้/ผู้ขอเบิก" (selected)='selectEvent($event)'
+                    (inputChanged)='onChangeSearch($event)' [itemTemplate]="itemTemplate"
+                    [notFoundTemplate]="notFoundTemplate">
+                  </ng-autocomplete>
+                  <ng-template #itemTemplate let-item>
+                    <a [innerHTML]="item.name"></a>
+                  </ng-template>
+                  <ng-template #notFoundTemplate let-notFound>
+                    <div [innerHTML]="notFound"></div>
+                  </ng-template>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <label for="name"><strong>เบอร์โทร</strong></label>
+                <input type="text" name="p_number" id="p_number" class="form-control" placeholder="เบอร์โทร"
+                  [(ngModel)]="dataAdd.PRPLPROJECT_HPHONE">
+              </div>
+            </div>
+            <div class="row" *ngIf="ptype">
+              <div class="col-md-4">
+                <label for="name"><strong>จำนวนผู้เข้าร่วม นักศึกษา </strong></label>
+                <input type="text" name="p_bname" id="p_bname" class="form-control" placeholder="นักศึกษา"
+                  [(ngModel)]="dataAdd.PRPLPROJECT_PERSONS">
+              </div>
+              <div class="col-md-4">
+                <label for="name"><strong>จำนวนผู้เข้าร่วม บุคลากร</strong></label>
+                <input type="text" name="p_number" id="p_number" class="form-control" placeholder="บุคลากร"
+                  [(ngModel)]="dataAdd.PRPLPROJECT_PERSONP">
+              </div>
+              <div class="col-md-4">
+                <label for="name"><strong>จำนวนผู้เข้าร่วม บุคคลภายนอก</strong></label>
+                <input type="text" name="p_number" id="p_number" class="form-control" placeholder="บุคคลภายนอก"
+                  [(ngModel)]="dataAdd.PRPLPROJECT_PERSONO">
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-4">
+                <label for="name"><strong>ระยะเวลาดำเนินโครงการ ตั้งแต่ </strong></label>
+                <input type="text" name="p_bname" id="p_bname" bsDatepicker #dp="bsDatepicker" class="form-control"
+                  placeholder="ตั้งแต่" [(ngModel)]="dataAdd.PRPLPROJECT_SDATE">
+              </div>
+              <div class="col-md-4">
+                <label for="name"><strong>ถึงวันที่</strong></label>
+                <input type="text" name="p_number" id="p_number" bsDatepicker #dp="bsDatepicker" class="form-control"
+                  placeholder="ถึงวันที่" [(ngModel)]="dataAdd.PRPLPROJECT_EDATE">
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-12">
+                <label for="name"><strong>หลักการและเหตุผล(ความยาวอย่างน้อย 1 หน้ากระดาษ) </strong></label>
+                <angular-editor [(ngModel)]="dataAdd.PLPROJECTMORE_PRINCIPLE" [config]="config"></angular-editor>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-12">
+                <label for="name"><strong>แนวทาง/กิจกรรมในการดำเนินโครงการ</strong></label>
+                <angular-editor [(ngModel)]="dataAdd.PLPROJECTMORE_ACTIVITY" [config]="config"></angular-editor>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-12">
+                <label for="name"><strong>วัตถุประสงค์</strong></label>
+                <angular-editor [(ngModel)]="dataAdd.PRPLPROJECT_OBJECT" [config]="config"></angular-editor>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-12">
+                <label for="name"><strong>ผลที่คาดว่าจะได้รับ</strong></label>
+                <angular-editor [(ngModel)]="dataAdd.PLPROJECTMORE_RESULT" [config]="config"></angular-editor>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-12">
+                <label for="name"><strong>การประเมินผลโครงการ</strong></label>
+                <angular-editor [(ngModel)]="dataAdd.PLPROJECTMORE_ESTIMATE" [config]="config"></angular-editor>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-12">
+                <label for="name"><strong>การติดตามผล(ถ้ามี)</strong></label>
+                <angular-editor [(ngModel)]="dataAdd.PLPROJECTMORE_FOLLOW" [config]="config"></angular-editor>
+              </div>
+            </div>
+          </div>
+          <div class="card-header bg-info">
+            ประมาณการค่าใช้จ่าย
+          </div>
+          <div class="card-body">
+            <table width="100%" id="example" class="table table-bordered btn-font3">
+              <thead>
+                <tr style="background-color:rgb(147, 193, 239);">
+                  <th>รายการ</th>
+                  <th>จำนวนครั้ง</th>
+                  <th>หน่วยนับ</th>
+                  <th>จำนวนทั้งหมด</th>
+                  <th>หน่วยนับ</th>
+                  <th>ราคาต่อหน่วย</th>
+                  <th>จำนวนเงินรวม</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let p of dataProjecttd; let i = index">
+                  <td width="20%" *ngIf="p.PLPROJECTGROUP_NAME" colspan="7"
+                    style="background-color:rgb(221, 223, 226);">{{p.PLPROJECTGROUP_NAME}}</td>
+                  <td *ngIf="p.PLPROJECTGROUP_NAME==''">
+                    <div class="row">
+                      <div class="col-md-4">
+                        {{p.PLPROJECTGROUPDT_NAME}}
+                      </div>
+                      <div class="col-md-8">
+                        <input type="text" name="PLPROJECTGROUPDT_NAME" id="PLPROJECTGROUPDT_NAME" class="form-control"
+                          placeholder="ชื่อรายการ" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_NAME[p.id]">
+                        <input type="hidden" name="PLPROJECTEXPENSES_CODE" class="form-control"
+                          [(ngModel)]="dataAdd.PLPROJECTEXPENSES_CODE[p.id]">
+                        <input name="PLPROJECTGROUPDT_CODE" type="hidden" id="PLPROJECTGROUPDT_CODE"
+                          [(ngModel)]="dataAdd.PLPROJECTGROUPDT_CODE[p.id]">
+                      </div>
+                    </div>
+
+                  </td>
+                  <td width="10%" *ngIf="p.PLPROJECTGROUP_NAME==''">
+                    <input type="text" name="PLPROJECTGROUPDT_NUMA" id="PLPROJECTGROUPDT_NUMA" class="form-control"
+                      placeholder="จำนวนครั้ง" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_NUMA[p.id]"
+                      (keypress)="CheckNum($event)" (keyup)="calexpenses()">
+                  </td>
+                  <td width="10%" *ngIf="p.PLPROJECTGROUP_NAME==''">
+                    <select name="GCUNIT_ACODE" id="GCUNIT_ACODE" class="form-select"
+                      [(ngModel)]="dataAdd.GCUNIT_ACODE[p.id]">
+                      <option [value]="unit.GCUNIT_CODE" *ngFor="let unit of dataUnit">{{unit.GCUNIT_NAME}}
+                      </option>
+                    </select>
+                  </td>
+                  <td width="10%" *ngIf="p.PLPROJECTGROUP_NAME==''">
+                    <input type="text" name="PLPROJECTGROUPDT_NUM" id="PLPROJECTGROUPDT_NUM" class="form-control"
+                      placeholder="จำนวนทั้งหมด" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_NUM[p.id]"
+                      (keypress)="CheckNum($event)" (keyup)="calexpenses()">
+                  </td>
+                  <td width="10%" *ngIf="p.PLPROJECTGROUP_NAME==''">
+                    <select name="u_code" id="u_code" class="form-select" [(ngModel)]="dataAdd.GCUNIT_CODE[p.id]">
+                      <option [value]="unit.GCUNIT_CODE" *ngFor="let unit of dataUnit">{{unit.GCUNIT_NAME}}
+                      </option>
+                    </select>
+                  </td>
+                  <td width="10%" *ngIf="p.PLPROJECTGROUP_NAME==''">
+                    <input type="text" name="PLPROJECTGROUPDT_MONEY" id="PLPROJECTGROUPDT_MONEY" class="form-control"
+                      placeholder="ราคาต่อหน่วย" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_MONEY[p.id]"
+                      (keypress)="CheckNum($event)" (keyup)="calexpenses()">
+                  </td>
+                  <td width="10%" *ngIf="p.PLPROJECTGROUP_NAME==''">
+                    <input type="text" name="PLPROJECTGROUPDT_MONEYA" id="PLPROJECTGROUPDT_MONEYA" class="form-control"
+                      placeholder="" [(ngModel)]="dataAdd.PLPROJECTGROUPDT_MONEYA[p.id]" style="text-align:right; "
+                      disabled="">
+                  </td>
+                </tr>
+                <tr>
+                <tr>
+                  <td colspan="6" style="background-color:rgb(242, 225, 211);">รวมทั้งหมด</td>
+                  <td align="right" class="text-danger" style="background-color:rgb(242, 225, 211);">
+                    <input name="PLPROJECTGROUPDT_CODE" type="hidden" id="PLPROJECTGROUPDT_CODE"
+                      [(ngModel)]="dataAdd.PLPROJECT_MONEY">
+                    {{dataAdd.PLPROJECT_MONEYT| number : '1.2-2'}}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card-header bg-info">
+            ความเชื่อมโยงโครงการกับแผนยุทธศาสตร์
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-4">
+                <label for="name"><strong>ยุทธศาสตร์ </strong></label>
+                <select name="PLSTRATEGY_CODE" id="PLSTRATEGY_CODE" class="form-select"
+                  (change)="fetchdataPLESTIMATEPLAN()" [(ngModel)]="dataAdd.PLSTRATEGY_CODE">
+                  <option value="">กรุณาเลือก</option>
+                  <option [value]="pl.PLSTRATEGY_CODE" *ngFor="let pl of dataPstrategy">{{pl.PLSTRATEGY_NAME}}
+                  </option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label for="name"><strong>เป้าประสงค์</strong></label>
+                <select name="PLESTIMATEPLAN_CODE" id="PLESTIMATEPLAN_CODE" class="form-select"
+                  (change)="fetchdataPLSTRATEGIES()" [(ngModel)]="dataAdd.PLESTIMATEPLAN_CODE">
+                  <option value="">กรุณาเลือก</option>
+                  <option [value]="sub.PLESTIMATEPLAN_CODE" *ngFor="let sub of dataPlan">
+                    {{sub.PLESTIMATEPLAN_NAME}}</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label for="name"><strong>กลยุทธ์</strong></label>
+                <select name="PLSTRATEGIES_CODE" id="PLSTRATEGIES_CODE" class="form-select"
+                  (change)="fetchdataPLMEASURES()" [(ngModel)]="dataAdd.PLSTRATEGIES_CODE">
+                  <option value="">กรุณาเลือก</option>
+                  <option [value]="sub.PLSTRATEGIES_CODE" *ngFor="let sub of dataPlme">{{sub.PLSTRATEGIES_NAME}}
+                  </option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-6">
+                <label for="name"><strong>มาตรการ </strong></label>
+                <select name="PLMEASURES_CODE" id="PLMEASURES_CODE" class="form-select" (change)="fetchdataPLPLAND()"
+                  [(ngModel)]="dataAdd.PLMEASURES_CODE">
+                  <option value="">กรุณาเลือก</option>
+                  <option [value]="pl.PLMEASURES_CODE" *ngFor="let pl of dataPlmeasures">{{pl.PLMEASURES_NAME}}
+                  </option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label for="name"><strong>แผนงาน</strong></label>
+                <select name="PLPLAND_CODE" id="PLPLAND_CODE" class="form-select" (change)="fetchdataPLMISSION()"
+                  [(ngModel)]="dataAdd.PLPLAND_CODE">
+                  <option value="">กรุณาเลือก</option>
+                  <option [value]="sub.PLPLAND_CODE" *ngFor="let sub of dataPlansub">
+                    {{sub.PLPLAND_NAME}}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-12">
+                <label for="name"><strong>หมายเหตุ </strong></label>
+                <input type="text" name="PLPROJECT_DETAIL" id="PLPROJECT_DETAIL" class="form-control"
+                  placeholder="หมายเหตุ" [(ngModel)]="dataAdd.PLPROJECT_DETAIL">
+              </div>
+            </div>
+            <table width="100%" cellspacing="1" cellpadding="0" class="table table-bordered ">
+              <tr>
+                <td align="left" style="font-size: 10pt">พันธกิจ</td>
+                <td>
+                  <table width="100%" border="0">
+                    <tr *ngFor="let pl of dataPlm; let i = index">
+                      <td style="font-size: 10pt">
+                        {{i+1}}.{{pl.PLMISSION_NAME}}
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr>
+                <td align="left" style="font-size: 10pt">ผลสัมฤทธิ์ที่สำคัญ (KR)</td>
+                <td style="font-size: 10pt">
+                  <table width="100%" border="0">
+                    <tr *ngFor="let pl of dataPls; let i = index">
+                      <td style="font-size: 10pt">
+                        {{i+1}}.{{pl.PLKR_NAME}}
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr>
+                <td width="18%" align="left" style="font-size: 10pt">ตัวชี้วัดเป้าประสงค์ (KPI)</td>
+                <td width="82%">
+                  <table width="100%" border="0">
+                    <tr *ngFor="let pl of dataPli; let i = index">
+                      <td style="font-size: 10pt">
+                        {{i+1}}.{{pl.PLITS_NAME}}
+                        <input name="PLITS_CODE" type="hidden" id="PLITS_CODE" value="">
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr>
+                <td align="left" style="font-size: 10pt">ตัวชี้วัดมาตรการ</td>
+                <td>
+                  <table width="100%" border="0">
+                    <tr *ngFor="let pl of dataPlp; let i = index">
+                      <td style="font-size: 10pt">
+                        {{i+1}}.{{pl.PLPLAN_NAME}}
+                        <input name="PLPLAN_CODE[]" type="hidden" id="PLPLAN_CODE" value=">">
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+            <div class="row">
+              <div class="col-md-3">
+                <label for="name"><strong>ตัวชี้วัดโครงการ </strong></label>
+              </div>
+              <div class="col-md-7">
+                <label for="name"><strong>ชื่อตัวชี้วัด </strong></label>
+              </div>
+              <div class="col-md-2">
+                <label for="name"><strong>ค่าเป้าหมายที่วัดเป็นตัวเลขไม่ได้ให้ใส่ A </strong></label>
+              </div>
+            </div>
+            <div class="row" *ngFor="let p of number;let i = index">
+              <div class="col-md-3">
+                <input type="hidden" name="PLPROJECTD_CODE[0]" class="form-control"
+                  [(ngModel)]="dataAdd.PLPROJECTD_CODE[i]">
+                <input type="hidden" name="PLINDICATOR_CODE" class="form-control"
+                  [(ngModel)]="dataAdd.PLINDICATOR_CODE[i]">
+                <select name="PLPROJECTD_RSTATUS" id="PLPROJECTD_RSTATUS" class="form-select"
+                  [(ngModel)]="dataAdd.PLPROJECTD_RSTATUS[i]">
+                  <option [value]="2">ตัวชี้วัดโครงการ</option>
+                  <option [value]="3">ตัวชี้วัดกลาง</option>
+                </select>
+              </div>
+              <div class="col-md-7">
+                <input type="text" name="PLPROJECTD_NAME" id="PLPROJECTD_NAME" class="form-control"
+                  placeholder="ชื่อตัวชี้วัด" [(ngModel)]="dataAdd.PLPROJECTD_NAME[i]">
+              </div>
+              <div class="col-md-2">
+                <input type="text" name="PLPROJECTD_VALUE" id="PLPROJECTD_VALUE" class="form-control"
+                  placeholder="ค่าเป้าหมาย" [(ngModel)]="dataAdd.PLPROJECTD_VALUE[i]">
+
+              </div>
+            </div>
+          </div>
+        </div>-->
+      </div>
+      <div class="modal-footer">
+        <button id="ModalClose" type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
+        <!--  <button *ngIf="rowpbi" type="button" (click)="insertdata()" class="btn btn-primary">บันทึกข้อมูล</button>-->
+        <button type="button" (click)="updatedata()" class="btn btn-primary">บันทึกข้อมูล</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Modal 
+
+<div class="modal fade" data-bs-focus="false" id="modalEditlistexpen" data-bs-backdrop="static" data-bs-keyboard="false" aria-hidden="true"
+  aria-labelledby="exampleModalToggleLabel" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content shadow-lg border-0 rounded-3">
+      <div class="modal-header bg-primary text-white border-bottom-0 pb-3">
+        <h5 class="modal-title fw-bold" id="exampleModalToggleLabel"><i class="fa-solid fa-pen-to-square me-2"></i>แก้ไขรายการโครงการ</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4 bg-light">
+        <div class="row justify-content-center center-screen" *ngIf="loadingapp">
+          <div class="spinner-border text-primary mb-3" role="status" id="loading"></div>
+        </div>
+
+        <div class="card border-0 shadow-sm" *ngIf="!loadingapp">
+          <div class="card-body bg-white rounded-3 p-4">
+            <div class="row g-4 align-items-center">
+              
+             
+              <div class="col-md-12">
+                <label for="name" class="form-label fw-bold text-secondary mb-2"><i class="fa-solid fa-box me-1"></i>ชื่อรายการโครงการ</label>
+                <select name="u_code" id="u_code" class="form-select form-select-lg fs-6" [(ngModel)]="dataAdd.PRREGISASSET_CODEA">
+                  <option [value]="p.PRREGISPROJECT_CODE" *ngFor="let p of datalistregister">{{p.PRREGISPROJECT_NAME}}
+                  </option>
+                </select>
+              </div>
+
+
+              
+              <div class="col-md-4">
+                <label for="name" class="form-label fw-bold text-secondary mb-2"><i class="fa-solid fa-tag me-1"></i>จำนวนเงิน</label>
+                <input type="text" name="p_money" id="p_money" class="form-control form-control-lg fs-6" (keypress)="CheckNum($event)"
+                  placeholder="0.00" [(ngModel)]="dataAdd.PRASSET_MONEY" (keyup)="calexpenses()">
+              </div>
+
+             
+              <div class="col-md-5">
+                <div class="p-3 bg-danger bg-opacity-10 border border-danger border-opacity-25 rounded-3 h-100 d-flex flex-column justify-content-center">
+                  <label for="name" class="form-label fw-bold text-danger mb-1"><i class="fa-solid fa-coins me-1"></i>งบประมาณทั้งหมด</label>
+                  <div class="fw-bold text-danger" style="font-size: 1.5rem;">
+                    {{dataAdd.sum | number : '1.2-2'}} <span class="fs-6 fw-normal">บาท</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer border-top-0 pt-0 pb-4 px-4 bg-light">
+        <button id="ModalCloseupdate" type="button" class="btn btn-outline-secondary px-4 fw-bold rounded-pill" data-bs-dismiss="modal">
+          <i class="fa-solid fa-times me-1"></i> ปิด
+        </button>
+        <button type="button" class="btn btn-primary px-4 fw-bold rounded-pill shadow-sm" (click)="updatedata()">
+          <i class="fa-solid fa-save me-1"></i> แก้ไขข้อมูล
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+-->
+<div class="modal fade" data-bs-focus="false" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog ">
+    <div class="modal-content">
+      <div class="modal-header bg-primary">
+        <h5 class="modal-title text-white" id="exampleModalLabel">ขั้นตอนการดำเนินงาน</h5>
+        <button type="button" class="btn-close bg-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label for="recipient-name" class="col-form-label">การดำเนินงานมีทั้งหมด 5 ขั้นตอน</label>
+          <div class="timeline">
+            <div class="step" [ngClass]="{'active':  dataAdd.PRSTATUS_PSTATUS >= 1}">
+              <div class="circle">1</div>
+              <div class="label">รอนำส่ง</div>
+            </div>
+
+            <div class="step" [ngClass]="{'active':  dataAdd.PRSTATUS_PSTATUS >= 2}">
+              <div class="circle">2</div>
+              <div class="label">พิจารณา (ระดับหน่วยงาน)</div>
+            </div>
+
+            <div class="step" [ngClass]="{'active':  dataAdd.PRSTATUS_PSTATUS >= 4}">
+              <div class="circle">3</div>
+              <div class="label">นำส่งข้อมูล (ระดับมหาวิทยาลัย)</div>
+            </div>
+
+            <div class="step" [ngClass]="{'active':  dataAdd.PRSTATUS_PSTATUS >= 5}">
+              <div class="circle">4</div>
+              <div class="label">พิจารณา (ระดับมหาวิทยาลัย)</div>
+            </div>
+
+            <div class="step" [ngClass]="{'active':   dataAdd.PRSTATUS_PSTATUS >= 6}">
+              <div class="circle">5</div>
+              <div class="label">พิจารณา (ระดับ สภา มทร.ศรีวิชัย / คณะกรรมาธิการวิสามัญฯ สส. สว.)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Modal -->
+<div class="modal fade" data-bs-focus="false" id="modalEditregister" aria-hidden="true"
+  aria-labelledby="exampleModalToggleLabel" tabindex="-1">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="exampleModalToggleLabel">ทะเบียนโครงการ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <div align="right" class="col-md-3"></div>
+          <div align="right" class="col-md-7">
+            <input type="text" class="form-control" (keyup)="onChangerister()" placeholder="ค้นหาข้อมูล"
+              [(ngModel)]="dataAdd.searchregis">
+          </div>
+          <div align="right" class="col-md-2">
+            <button type="button" (click)="insertdata()" class="btn btn-primary"><i class="fa fa-plus-circle">
+                เลือกรายการ</i></button>
+          </div>
+        </div>
+        <table width="100%" id="example" class="table table-bordered  table-striped table-hover btn-font3">
+          <thead>
+            <tr class="bg-primary text-white">
+              <th>ที่</th>
+              <!--    <th>ประเภทโครงการ</th>-->
+              <th>ชื่อรายการ</th>
+              <th>เลือก</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
+
+            <tr *ngFor="let p of datalistregister ; let i = index">
+              <td width="5%" align="center">{{(page*tableSize)-tableSize+i+1}}</td>
+              <!--   <td width="15%">{{p.PLPROJECTTYPE_NAME}}</td>-->
+              <td>{{p.PRREGISPROJECT_NAME}}</td>
+              <td width="6%" align="center">
+                <input class="form-check-input filled-in" name="cnk_code" id="cnk_code4" type="checkbox"
+                  [(ngModel)]="dataAdd.checkregis[i]">
+                <input name="PRREGISPROJECT_CODE" type="hidden" id="PRREGISPROJECT_CODE" size="10"
+                  [(ngModel)]="dataAdd.PRREGISPROJECT_CODE[i]" />
+
+              </td>
+            </tr>
+            <tr *ngIf="!rownumregis">
+              <td colspan="9">ไม่มีข้อมูล</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button id="ModalClose" type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Modal Import -->
+<div class="modal fade" data-bs-focus="false" id="modalimport" data-bs-backdrop="static" data-bs-keyboard="false"
+  tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content shadow-lg border-0 rounded-3">
+      <div class="modal-header bg-primary text-white border-bottom-0 pb-3">
+        <h5 class="modal-title fw-bold"><i class="fa-solid fa-file-import me-2"></i>นำเข้าโครงการ</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4 bg-light">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body p-4 bg-white">
+            <div class="row g-4">
+             <div class="col-md-12">
+                  <label for="name"><strong>คณะ /หน่วยงาน</strong> </label>
+                  <select name="f_code" id="f_code" class="form-select" [(ngModel)]="dataAdd.FACULTY_CODE1" (change)="onChangecrpartrister1()"
+                    >
+                    <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">{{fac.FACULTY_TNAME}}</option>
+                  </select>
+                </div> 
+              <!-- Row 3 -->
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-secondary mb-1">
+                  <i class="fa-solid fa-sack-dollar text-success me-2"></i>แหล่งเงิน
+                </label>
+                <select class="form-select text-dark" [(ngModel)]="dataAdd.RPLINCOME_CODE" (change)="onChangecrpartrister1()">
+                  <option [value]="inc.PLINCOME_CODE" *ngFor="let inc of dataIncome">{{inc.PLINCOME_NAME}}</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-secondary mb-1">
+                  <i class="fa-solid fa-map-location-dot text-info me-2"></i>ภาค
+                </label>
+                <select class="form-select text-dark" [(ngModel)]="dataAdd.RCRPART_ID">
+                  <option [value]="crp.CRPART_ID" *ngFor="let crp of dataCrpartregis">{{crp.CRPART_TNAME}}</option>
+                </select>
+              </div>
+
+              <!-- Row 4 -->
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-secondary mb-1">
+                  <i class="fa-solid fa-file-invoice-dollar text-warning me-2"></i>หมวดรายจ่าย
+                </label>
+                <select class="form-select text-dark" [(ngModel)]="dataAdd.PLMONEYPAY_CODE" (change)="onChangeSubplmoney()">
+                  <option [value]="fac.PLMONEYPAY_CODE" *ngFor="let fac of dataPlmoneypay">
+                    {{fac.PLMONEYPAY_NAME}}
+                  </option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-secondary mb-1">
+                  <i class="fa-solid fa-graduation-cap text-secondary me-2"></i>ผลผลิต
+                </label>
+                <select class="form-select text-dark" [(ngModel)]="dataAdd.PLGPRODUCT_CODE">
+                  <option selected>งบกลาง</option>
+                  <option [value]="prod.PLGPRODUCT_CODE" *ngFor="let prod of dataProduct">{{prod.PLGPRODUCT_SHORTNAME}}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Row 5 -->
+              <div class="col-12">
+                <label class="form-label fw-bold text-secondary mb-1">
+                  <i class="fa-solid fa-list-check text-primary me-2"></i>หมวดรายจ่ายย่อย
+                </label>
+                <select class="form-select text-dark" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE">
+                  <option [value]="fac.PLSUBMONEYPAY_CODE" *ngFor="let fac of dataSubplmoneypay">
+                    {{fac.PLSUBMONEYPAY_NAME}}</option>
+                </select>
+              </div>
+              <!-- ตารางกิจกรรมและงบประมาณการนำเข้าโครงการ -->
+              <div class="col-12 my-2" *ngIf="dataAdd.PRPLPROJECTACT_NAME && dataAdd.PRPLPROJECTACT_NAME.length > 0">
+                <div class="activity-import-card card border shadow-sm rounded-3">
+                  <div class="card-header bg-white py-2 px-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div class="d-flex align-items-center">
+                      <span class="activity-icon-badge me-2">
+                        <i class="fa-solid fa-calendar-days text-primary"></i>
+                      </span>
+                      <div>
+                        <strong class="text-dark" style="font-size: 15px;">ระยะเวลาดำเนินโครงการ จำนวนผู้เข้าร่วม และงบประมาณ</strong>
+                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle ms-2 rounded-pill px-2 py-1">
+                          {{ dataAdd.PRPLPROJECTACT_NAME.length }} {{ dataAdd.actMode == 'time' ? 'ครั้ง' : 'กิจกรรม' }}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="text-muted small">
+                      <i class="fa-solid fa-circle-info text-info me-1"></i>ระบุช่วงเวลา จำนวนผู้เข้าร่วม และงบประมาณแต่ละ{{ dataAdd.actMode == 'time' ? 'ครั้ง' : 'กิจกรรม' }}
+                    </div>
+                  </div>
+
+                  <div class="card-body p-0">
+                    <div class="table-responsive">
+                      <table class="table table-bordered table-hover align-middle mb-0 activity-import-table">
+                        <thead>
+                          <tr class="text-center align-middle header-main">
+                            <th rowspan="2" class="th-activity">
+                              <i class="fa-solid fa-list-ol text-primary me-1"></i> {{ dataAdd.actMode == 'time' ? 'ครั้งที่' : 'กิจกรรม' }}
+                            </th>
+
+                            <th colspan="2" class="th-date">
+                              <i class="fa-regular fa-calendar-days text-primary me-1"></i> ระยะเวลาดำเนินโครงการ
+                            </th>
+                            <th colspan="3" class="th-participants">
+                              <i class="fa-solid fa-users text-primary me-1"></i> จำนวนผู้เข้าร่วม (คน)
+                            </th>
+                            <th rowspan="2" class="th-budget text-center">
+                              <i class="fa-solid fa-money-bill-wave text-success me-1"></i> งบประมาณ (บาท)
+                            </th>
+                          </tr>
+                          <tr class="text-center align-middle header-sub">
+                            <th class="th-sub-date">
+                              <i class="fa-regular fa-calendar text-danger me-1"></i> ตั้งแต่วันที่
+                            </th>
+                            <th class="th-sub-date">
+                              <i class="fa-regular fa-calendar-check text-success me-1"></i> ถึงวันที่
+                            </th>
+                            <th class="th-sub-part">
+                              <i class="fa-solid fa-user-graduate text-primary me-1"></i> นักศึกษา
+                            </th>
+                            <th class="th-sub-part">
+                              <i class="fa-solid fa-user-tie text-success me-1"></i> บุคลากร
+                            </th>
+                            <th class="th-sub-part">
+                              <i class="fa-solid fa-users text-purple me-1"></i> บุคคลภายนอก
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr *ngFor="let p of dataAdd.PRPLPROJECTACT_NAME; let i = index">
+                            <!-- กิจกรรม -->
+                            <td class="py-2 px-3 col-activity">
+                              <div class="d-flex flex-column gap-1">
+                                <div>
+                                  <span class="badge rounded-pill badge-activity">
+                                    {{ (dataAdd.actMode == 'time' ? 'ครั้งที่ ' : 'กิจกรรมที่ ') + (i + 1) }}
+                                  </span>
+                                </div>
+                                <textarea class="form-control form-control-sm shadow-sm"
+                                  name="PRASSET_NAME_{{i}}" id="PRASSET_NAME_{{i}}" rows="2"
+                                  [(ngModel)]="dataAdd.PRPLPROJECTACT_NAME[i]"
+                                  [placeholder]="dataAdd.actMode == 'time' ? 'ชื่อครั้งที่ ' + (i + 1) + '...' : 'ชื่อกิจกรรม...'"></textarea>
+                              </div>
+                            </td>
+
+
+                            <!-- ตั้งแต่วันที่ -->
+                            <td class="py-2 px-2 col-date">
+                              <div class="input-group input-group-sm">
+                                <input type="text" name="act_sdate_{{i}}" id="act_sdate_{{i}}" bsDatepicker
+                                  #dpImpS="bsDatepicker" class="form-control text-center date-input shadow-sm"
+                                  placeholder="วว/ดด/ปปปป" [(ngModel)]="dataAdd.PRPLPROJECT_SDATE[i]">
+                                <button class="btn btn-outline-secondary date-btn" type="button" title="เลือกวันที่"
+                                  (click)="dpImpS.toggle()">
+                                  <i class="fa-solid fa-calendar-days text-primary"></i>
+                                </button>
+                              </div>
+                            </td>
+
+                            <!-- ถึงวันที่ -->
+                            <td class="py-2 px-2 col-date">
+                              <div class="input-group input-group-sm">
+                                <input type="text" name="act_edate_{{i}}" id="act_edate_{{i}}" bsDatepicker
+                                  #dpImpE="bsDatepicker" class="form-control text-center date-input shadow-sm"
+                                  placeholder="วว/ดด/ปปปป" [(ngModel)]="dataAdd.PRPLPROJECT_EDATE[i]">
+                                <button class="btn btn-outline-secondary date-btn" type="button" title="เลือกวันที่"
+                                  (click)="dpImpE.toggle()">
+                                  <i class="fa-solid fa-calendar-days text-primary"></i>
+                                </button>
+                              </div>
+                            </td>
+
+                            <!-- ผู้เข้าร่วม นักศึกษา -->
+                            <td class="py-2 px-1 col-part">
+                              <div class="input-group input-group-sm">
+                                <input type="text" name="act_persons_{{i}}" id="act_persons_{{i}}"
+                                  class="form-control text-end part-input px-1 shadow-sm" placeholder="0"
+                                  [(ngModel)]="dataAdd.PRPLPROJECT_PERSONS[i]" (keypress)="CheckNum($event)">
+                                <span class="input-group-text bg-light text-muted part-unit px-1">คน</span>
+                              </div>
+                            </td>
+
+                            <!-- ผู้เข้าร่วม บุคลากร -->
+                            <td class="py-2 px-1 col-part">
+                              <div class="input-group input-group-sm">
+                                <input type="text" name="act_personp_{{i}}" id="act_personp_{{i}}"
+                                  class="form-control text-end part-input px-1 shadow-sm" placeholder="0"
+                                  [(ngModel)]="dataAdd.PRPLPROJECT_PERSONP[i]" (keypress)="CheckNum($event)">
+                                <span class="input-group-text bg-light text-muted part-unit px-1">คน</span>
+                              </div>
+                            </td>
+
+                            <!-- ผู้เข้าร่วม บุคคลภายนอก -->
+                            <td class="py-2 px-1 col-part">
+                              <div class="input-group input-group-sm">
+                                <input type="text" name="act_persono_{{i}}" id="act_persono_{{i}}"
+                                  class="form-control text-end part-input px-1 shadow-sm" placeholder="0"
+                                  [(ngModel)]="dataAdd.PRPLPROJECT_PERSONO[i]" (keypress)="CheckNum($event)">
+                                <span class="input-group-text bg-light text-muted part-unit px-1">คน</span>
+                              </div>
+                            </td>
+
+                            <!-- งบประมาณ -->
+                            <td class="py-2 px-2 col-budget">
+                              <div class="input-group input-group-sm">
+                                <input type="text" name="act_money_{{i}}" id="act_money_{{i}}"
+                                  class="form-control form-control-sm text-end fw-semibold text-primary budget-input shadow-sm" placeholder="0.00"
+                                  [(ngModel)]="dataAdd.TOTAL_MONEY[i]">
+                                <span class="input-group-text bg-light text-muted part-unit px-1">บาท</span>
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+
+                        <!-- สรุปผลรวมท้ายตาราง -->
+                        <tfoot class="activity-schedule-footer">
+                          <tr class="align-middle footer-subtotal" *ngIf="dataAdd.PRPLPROJECTACT_NAME && dataAdd.PRPLPROJECTACT_NAME.length > 1">
+                            <td class="text-center fw-bold text-dark py-2">
+                              รวมแต่ละกลุ่ม
+                            </td>
+                            <td colspan="2" class="text-center text-muted small py-2">
+                              ทั้งหมด {{ dataAdd.PRPLPROJECTACT_NAME.length }} {{ dataAdd.actMode == 'time' ? 'ครั้ง' : 'กิจกรรม' }}
+                            </td>
+                            <td class="text-end fw-bold text-primary py-2 px-2">
+                              {{ getTotalPersons() | number }} <span class="text-muted small fw-normal">คน</span>
+                            </td>
+                            <td class="text-end fw-bold text-success py-2 px-2">
+                              {{ getTotalPersonp() | number }} <span class="text-muted small fw-normal">คน</span>
+                            </td>
+                            <td class="text-end fw-bold text-purple py-2 px-2">
+                              {{ getTotalPersono() | number }} <span class="text-muted small fw-normal">คน</span>
+                            </td>
+                            <td class="text-end fw-bold text-primary py-2 px-2 fs-6">
+                              {{ getTotalMoneySum() | number:'1.2-2' }} <span class="text-muted small fw-normal">บาท</span>
+                            </td>
+                          </tr>
+                          <tr class="align-middle footer-total">
+                            <td colspan="3" class="text-end fw-bold py-2 pe-3 text-secondary">
+                              <i class="fa-solid fa-users text-primary me-1"></i> ผู้เข้าร่วมรวม:
+                              <span class="badge bg-primary px-3 py-1 rounded-pill ms-1">
+                                {{ getTotalAllParticipants() | number }} คน
+                              </span>
+                            </td>
+                            <td colspan="4" class="text-end fw-bold py-2 pe-3 text-secondary">
+                              <i class="fa-solid fa-sack-dollar text-success me-1"></i> งบประมาณรวมทั้งหมด:
+                              <span class="badge bg-success px-3 py-2 fs-6 rounded-pill ms-1 shadow-sm">
+                                {{ getTotalMoneySum() | number:'1.2-2' }} บาท
+                              </span>
+                            </td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Button for Importing -->
+              <div class="col-12 d-flex justify-content-end align-items-center mt-2">
+                <button type="button" class="btn btn-primary px-4 py-2 fw-bold rounded-pill shadow-sm"
+                  (click)="insertdataimportall()">
+                  <i class="fa-solid fa-cloud-arrow-down me-2"></i> นำเข้าโครงการ
+                </button>
+              </div>
+
+            </div>
+
+            <hr class="my-4 text-muted">
+
+            <!-- Table for Imported Assets -->
+            <h6 class="fw-bold text-primary mb-3"><i
+                class="fa-solid fa-list me-2"></i>รายการโครงการที่นำเข้าเรียบร้อยแล้ว</h6>
+            <div class="table-responsive shadow-sm border rounded-3">
+              <table class="table table-hover table-bordered table-striped mb-0 text-dark" style="font-size: 14px;">
+                <thead class="table-primary text-center">
+                  <tr>
+                    <th width="10%">ลำดับ</th>
+                    <th width="65%">ชื่อโครงการ</th>
+                    <th width="25%">จำนวนเงิน</th>
+                    <th width="25%">จัดการข้อมูล</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- You can loop through your imported assets array here, e.g., *ngFor="let item of importedAssets; let i = index" -->
+                  <tr *ngFor="let item of datalistimportall; let i = index">
+                    <td class="text-center">{{ i + 1 }}</td>
+                    <td>{{ item.PLASSET_NAME }}</td>
+                    <td class="text-end">{{ item.PRASSET_MONEY | number:'1.2-2' }}</td>
+                    <span class="btn btn-sm bg-transparent">
+                      <a role="button" title="ลบข้อมูล" class="btn btn-danger text-white"
+                        (click)="deleteDataimportall(item.PLASSET_CODE)"><i class="fa fa-trash"></i> </a>
+                      &nbsp;</span>
+                  </tr>
+                  <tr *ngIf="datalistimportall?.length == 0">
+                    <td colspan="4" class="text-center text-muted py-4">
+                      <i class="fa-solid fa-inbox fs-4 mb-2 d-block"></i>
+                      ยังไม่มีรายการโครงการที่นำเข้า
+                    </td>
+                  </tr>
+                  <!-- Total Row for Imported Assets -->
+                  <tr *ngIf="datalistimportall?.length > 0" class="table-light fw-bold text-primary">
+                    <td colspan="2" class="text-end fs-6">รวมทั้งหมด</td>
+                    <td class="text-end fs-6">{{ getImportTotalSum() | number:'1.2-2' }}</td>
+                    <td></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <br>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-top-0 pt-0 pb-4 px-4 bg-light">
+        <button type="button" class="btn btn-outline-secondary px-4 fw-bold rounded-pill" data-bs-dismiss="modal">
+          <i class="fa-solid fa-times me-1"></i> ปิด
+        </button>
+
+      </div>
+    </div>
+  </div>
+</div>
+<!-- PDF Preview Side Panel -->
+<div class="pdf-preview-overlay" *ngIf="previewPdfUrl" (click)="closePdfPreview()"></div>
+<div class="pdf-preview-panel" [class.open]="previewPdfUrl">
+    <div class="pdf-preview-header bg-primary text-white">
+    <h5 class="mb-0 d-flex align-items-center">
+      <i class="fa-solid fa-file-pdf me-2"></i>พรีวิวเอกสาร
+    </h5>
+    <div class="d-flex align-items-center gap-1">
+      <button type="button" class="btn btn-outline-light btn-sm pdf-print-btn" title="พิมพ์">
+        <i class="fa-solid fa-print me-1"></i> พิมพ์
+      </button>
+      <button type="button" class="btn btn-outline-light btn-sm pdf-maximize-btn" title="ขยายเต็มจอ">
+        <i class="fa-solid fa-expand"></i>
+      </button>
+      <a [href]="safePdfOpenUrl || previewPdfUrl" target="_blank" class="btn btn-outline-light btn-sm" title="เปิดแท็บใหม่">
+        <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> เปิดแท็บใหม่
+      </a>
+      <button type="button" class="btn btn-outline-light btn-sm" (click)="closePdfPreview()" title="ปิด">
+        <i class="fa-solid fa-xmark me-1"></i> ปิด
+      </button>
+    </div>
+  </div>
+  <div class="pdf-preview-body position-relative">
+    <div *ngIf="loadingPdf" class="d-flex flex-column align-items-center justify-content-center h-100 text-muted">
+      <div class="spinner-border text-primary mb-2" role="status"></div>
+      <div>กำลังเตรียมรายงานพร้อม QR Code...</div>
+    </div>
+    <iframe *ngIf="!loadingPdf && safePdfUrl" [src]="safePdfUrl" width="100%" height="100%"></iframe>
+  </div>
+</div>

@@ -1,4 +1,4 @@
-import { Component, OnInit, ElementRef, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, ElementRef, HostListener } from '@angular/core';
 import { ApiPdoService } from '../../../../_services/api-pui.service';
 import { TokenStorageService } from '../../../../_services/token-storage.service';
 import { first, map, startWith } from 'rxjs/operators';
@@ -9,7 +9,9 @@ import { BsLocaleService } from 'ngx-bootstrap/datepicker';
 import { listLocales } from 'ngx-bootstrap/chronos';
 import { defineLocale } from 'ngx-bootstrap/chronos';
 import { thBeLocale } from 'ngx-bootstrap/locale';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
+import { PDFDocument } from 'pdf-lib';
+import { resolveAllocationWatermark, stampReportPages } from '../../../../_helpers/pdf-stamp.util';
 defineLocale('th', thBeLocale);
 import * as XLSX from 'xlsx';
 import Swal from 'sweetalert2';
@@ -19,7 +21,7 @@ import Swal from 'sweetalert2';
   templateUrl: './project.component.html',
   styleUrls: ['./project.component.scss']
 })
-export class ProjectComponent implements OnInit {
+export class ProjectComponent implements OnInit, OnDestroy {
   title = 'angular-app';
   fileName = 'report.xlsx';
   userList = [{}]
@@ -85,8 +87,12 @@ export class ProjectComponent implements OnInit {
   tableSizes = [10, 20, 30];
   locale = 'th-be';
   locales = listLocales();
-   previewPdfUrl: string = '';
-    safePdfUrl: SafeResourceUrl = '';
+  previewPdfUrl: string = '';
+  safePdfUrl: SafeResourceUrl = '';
+  safePdfOpenUrl: SafeUrl = '';
+  currentBlobUrl: string = '';
+  loadingPdf: boolean = false;
+  private pdfRequestSeq: number = 0;
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
@@ -867,13 +873,77 @@ export class ProjectComponent implements OnInit {
     XLSX.writeFile(wb, this.fileName);
 
   }
-    previewPdf(url: string) {
-    this.previewPdfUrl = url;
-    this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url + '#navpanes=0');
+  ngOnDestroy(): void {
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
+  }
+
+  async previewPdf(url: string, item?: any) {
+    if (!url) {
+      return;
+    }
+    const cleanUrl = String(url).trim();
+    const watermarkText = resolveAllocationWatermark(item);
+    const reqId = ++this.pdfRequestSeq;
+
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
+
+    this.previewPdfUrl = cleanUrl;
+    this.safePdfUrl = '';
+    this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(cleanUrl);
+    this.loadingPdf = true;
+
+    try {
+      const res = await fetch(cleanUrl);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const pdfBytes = await res.arrayBuffer();
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+
+      const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+      await stampReportPages(pdfDoc, pdfDoc.getPages(), { qrUrl: cleanUrl, watermarkText });
+
+      const stampedBytes = await pdfDoc.save();
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+
+      const blob = new Blob([stampedBytes as any], { type: 'application/pdf' });
+      const blobUrl = URL.createObjectURL(blob);
+      this.currentBlobUrl = blobUrl;
+      this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl + '#navpanes=0');
+      this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(blobUrl);
+    } catch (err) {
+      console.warn('ไม่สามารถฝัง QR Code ใน PDF ได้ กำลังแสดงไฟล์ต้นฉบับ:', err);
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+      this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(cleanUrl + '#navpanes=0');
+      this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(cleanUrl);
+    } finally {
+      if (reqId === this.pdfRequestSeq) {
+        this.loadingPdf = false;
+      }
+    }
   }
 
   closePdfPreview() {
+    this.pdfRequestSeq++;
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
     this.previewPdfUrl = '';
     this.safePdfUrl = '';
+    this.safePdfOpenUrl = '';
+    this.loadingPdf = false;
   }
 }

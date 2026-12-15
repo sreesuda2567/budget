@@ -20,6 +20,7 @@ export class HomeComponent implements OnInit {
   datastatusappm:any;
   datastatusams:any;
   datastatusbs:any;
+  datastatuscams:any;
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
@@ -46,6 +47,7 @@ export class HomeComponent implements OnInit {
         this.datastatuswe=data.statuswe;
         this.datastatusappm=data.statusappm;
         this.datastatusams=data.statusams;
+        this.datastatuscams=data.statuscams;
         this.datastatusbs=data.statusbs;
       //  console.log(this.tokenStorage.getUser().citizen);
 });
@@ -57,4 +59,11 @@ export class HomeComponent implements OnInit {
        let url='https://ams.rmutsv.ac.th/logintkn/ams_home_by_pis/'+token;
        window.open(url, '_parent');
     }
+  golinkcams() {
+
+    //  console.log(this.tokenStorage.getUser().token.data.token);
+   let token=this.tokenStorage.getUser().token.data.token;
+       let url='https://cams.rmutsv.ac.th/app/workspace/'+token;
+       window.open(url, '_parent');
+    }    
 }

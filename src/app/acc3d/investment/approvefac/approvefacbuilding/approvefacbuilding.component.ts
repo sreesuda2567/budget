@@ -35,8 +35,11 @@ export class ApprovefacbuildingComponent implements OnInit {
   page = 1;
   count = 0;
   number = 0;
-  tableSize = 10;
-  tableSizes = [10, 20, 30];
+  tableSize = 20;
+  tableSizes = [10, 20, 30, 50];
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
   previewPdfUrl: string = '';
   safePdfUrl: SafeResourceUrl = '';
   constructor(
@@ -111,6 +114,7 @@ export class ApprovefacbuildingComponent implements OnInit {
     this.dataAdd.opt = "readAllapp";
     this.loadingapp = true;
     this.datalistapp = null;
+    this.filteredList = [];
     // console.log(1);
     this.apiService
       .getdata(this.dataAdd, this.url)
@@ -120,14 +124,21 @@ export class ApprovefacbuildingComponent implements OnInit {
           this.datalistapp = data.data;
           this.loadingapp = null;
           this.rownum = true;
+          if (!this.dataAdd.PRASSET_CODEA) {
+            this.dataAdd.PRASSET_CODEA = [];
+          }
           for (let i = 0; i < this.datalistapp.length; i++) {
             this.dataAdd.PRASSET_CODEA[i] = this.datalistapp[i].PRASSET_CODE;
 
           }
+          this.page = 1;
+          this.updateFilteredList();
         } else {
           this.datalistapp = data.data;
           this.loadingapp = null;
           this.rownum = null;
+          this.page = 1;
+          this.updateFilteredList();
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
       });
@@ -189,14 +200,89 @@ export class ApprovefacbuildingComponent implements OnInit {
   // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
   onTableDataChange(event: any) {
     this.page = event;
-    this.fetchdatalistapp();
   }
 
-
-  onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+  onTableSizeChange(sizeOrEvent: any): void {
+    const value = typeof sizeOrEvent === 'object' ? sizeOrEvent?.target?.value : sizeOrEvent;
+    const parsed = Number(value);
+    this.tableSize = parsed > 0 ? parsed : 20;
     this.page = 1;
-    this.fetchdatalistapp();
+  }
+
+  onSearchChange(): void {
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc'
+      ? 'fa-sort-up sort-icon-active'
+      : 'fa-sort-down sort-icon-active';
+  }
+
+  updateFilteredList(): void {
+    let rows = Array.isArray(this.datalistapp) ? [...this.datalistapp] : [];
+    const term = (this.searchTerm ?? '').toString().trim().toLowerCase();
+
+    if (term) {
+      rows = rows.filter((row: any) => {
+        if (!row || typeof row !== 'object') {
+          return false;
+        }
+        return Object.values(row).some(
+          (val: any) => val !== null && val !== undefined && String(val).toLowerCase().includes(term)
+        );
+      });
+    }
+
+    if (this.sortColumn) {
+      const dir = this.sortDirection === 'asc' ? 1 : -1;
+      const col = this.sortColumn;
+      rows.sort((a: any, b: any) => {
+        if (col === 'PRBUILDING_MONEY') {
+          const na = parseFloat(String(a?.PRBUILDING_MONEY ?? '0').replace(/,/g, '')) || 0;
+          const nb = parseFloat(String(b?.PRBUILDING_MONEY ?? '0').replace(/,/g, '')) || 0;
+          return (na - nb) * dir;
+        }
+        const sa = (a?.[col] ?? '').toString().trim();
+        const sb = (b?.[col] ?? '').toString().trim();
+        return sa.localeCompare(sb, 'th', { numeric: true, sensitivity: 'base' }) * dir;
+      });
+    }
+
+    this.filteredList = rows;
+  }
+
+  get filteredTotal(): number {
+    return this.filteredList.length;
+  }
+
+  get displayStart(): number {
+    return this.filteredTotal === 0 ? 0 : (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    return Math.min(this.page * this.tableSize, this.filteredTotal);
   }
   fixedEncode(str: any) {
     return encodeURIComponent(str).replace(/[!'()*]/g, function (c) {

@@ -10,6 +10,7 @@ import { BuildingdesignModule } from './buildingdesign/buildingdesign.module';
 import { WelfareModule } from './welfare/welfare.module';
 import { AppmoneyModule } from './appmoney/appmoney.module';
 import { RqbudgetModule } from './rqbudget/rqbudget.module';
+import { MgtrqbudgetModule } from './mgtbudget/mgtrqbudget.module';
 
 
 
@@ -24,7 +25,8 @@ import { RqbudgetModule } from './rqbudget/rqbudget.module';
     BuildingdesignModule,
     WelfareModule,
     AppmoneyModule,
-    RqbudgetModule
+    RqbudgetModule,
+    MgtrqbudgetModule
 
   ]
 })

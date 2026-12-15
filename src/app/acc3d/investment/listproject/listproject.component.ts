@@ -116,8 +116,11 @@ export class ListprojectComponent implements OnInit {
 
   page = 1;
   count = 0;
-  tableSize = 10;
-  tableSizes = [10, 20, 30];
+  tableSize = 20;
+  tableSizes = [10, 20, 30, 50];
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredRows: { type: 'general' | 'research'; item: any; seq: number }[] = [];
   number: any = [1, 2, 3, 4, 5];
   number1: any = [];
   rownum: any;
@@ -744,6 +747,8 @@ export class ListprojectComponent implements OnInit {
     this.dataAdd.opt = "readAll";
     this.loading = true;
     this.datalist = null;
+    this.datalistresearch = null;
+    this.filteredRows = [];
     this.apiService
       .getdata(this.dataAdd, this.url)
       .pipe(first())
@@ -754,12 +759,17 @@ export class ListprojectComponent implements OnInit {
           this.datalistresearch = data.dataresearch;
           this.rownum = 'true';
           this.loading = null;
+          this.page = 1;
+          this.updateFilteredRows();
           // console.log('1');
         } else {
           this.datalist = data.data;
           this.dataAdd.turnoff = data.turnoff;
+          this.datalistresearch = data.dataresearch ?? null;
           this.loading = null;
           this.rownum = null;
+          this.page = 1;
+          this.updateFilteredRows();
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
       });
@@ -992,14 +1002,109 @@ export class ListprojectComponent implements OnInit {
   // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
   onTableDataChange(event: any) {
     this.page = event;
-    this.fetchdata();
   }
 
-
-  onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+  onTableSizeChange(sizeOrEvent: any): void {
+    const value = typeof sizeOrEvent === 'object' ? sizeOrEvent?.target?.value : sizeOrEvent;
+    const parsed = Number(value);
+    this.tableSize = parsed > 0 ? parsed : 20;
     this.page = 1;
-    this.fetchdata();
+  }
+
+  onSearchChange(): void {
+    this.page = 1;
+    this.updateFilteredRows();
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.page = 1;
+    this.updateFilteredRows();
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.page = 1;
+    this.updateFilteredRows();
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc'
+      ? 'fa-sort-up sort-icon-active'
+      : 'fa-sort-down sort-icon-active';
+  }
+
+  updateFilteredRows(): void {
+    const term = (this.searchTerm ?? '').toString().trim().toLowerCase();
+    const numericColumns = new Set(['PLPROJECT_MONEY']);
+
+    const filterAndSort = (source: any): any[] => {
+      let rows = Array.isArray(source) ? [...source] : [];
+      if (term) {
+        rows = rows.filter((row: any) => {
+          if (!row || typeof row !== 'object') {
+            return false;
+          }
+          return Object.values(row).some(
+            (val: any) => val !== null && val !== undefined && String(val).toLowerCase().includes(term)
+          );
+        });
+      }
+      if (this.sortColumn) {
+        const dir = this.sortDirection === 'asc' ? 1 : -1;
+        const col = this.sortColumn;
+        rows.sort((a: any, b: any) => {
+          const va = a?.[col];
+          const vb = b?.[col];
+          if (numericColumns.has(col)) {
+            const na = parseFloat(String(va ?? '0').replace(/,/g, '')) || 0;
+            const nb = parseFloat(String(vb ?? '0').replace(/,/g, '')) || 0;
+            return (na - nb) * dir;
+          }
+          const sa = (va ?? '').toString().trim();
+          const sb = (vb ?? '').toString().trim();
+          return sa.localeCompare(sb, 'th', { numeric: true, sensitivity: 'base' }) * dir;
+        });
+      }
+      return rows;
+    };
+
+    const generalRows = filterAndSort(this.datalist);
+    const researchRows = filterAndSort(this.datalistresearch);
+
+    this.filteredRows = [
+      ...generalRows.map((item, idx) => ({ type: 'general' as const, item, seq: idx + 1 })),
+      ...researchRows.map((item, idx) => ({ type: 'research' as const, item, seq: idx + 1 }))
+    ];
+  }
+
+  showSectionHeader(pageIndex: number, rowType: 'general' | 'research'): boolean {
+    if (pageIndex === 0) {
+      return true;
+    }
+    const prevIdx = (this.page - 1) * this.tableSize + pageIndex - 1;
+    const prevRow = this.filteredRows[prevIdx];
+    return !prevRow || prevRow.type !== rowType;
+  }
+
+  get filteredTotal(): number {
+    return this.filteredRows.length;
+  }
+
+  get displayStart(): number {
+    return this.filteredTotal === 0 ? 0 : (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    return Math.min(this.page * this.tableSize, this.filteredTotal);
   }
   // ฟังก์ชันสำหรับการลบข้อมูล
   deleteData(id: any) {

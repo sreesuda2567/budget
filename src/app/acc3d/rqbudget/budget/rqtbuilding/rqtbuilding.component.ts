@@ -156,6 +156,8 @@ export class RqtbuildingComponent implements OnInit, OnDestroy {
   count = 0;
   tableSize = 20;
   tableSizes = [20, 30, 40];
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
   tablemonth = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 
   rownum: any;
@@ -395,6 +397,7 @@ export class RqtbuildingComponent implements OnInit, OnDestroy {
   }
   // ฟังก์ขันสำหรับการดึงข้อมูลครุภัณฑ์
   fetchdatalist() {
+    this.page = 1;
     this.dataAdd.opt = "readAll";
     this.loading = true;
     this.datalist = null;
@@ -1179,17 +1182,87 @@ export class RqtbuildingComponent implements OnInit, OnDestroy {
   // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
   onTableDataChange(event: any) {
     this.page = event;
-    this.fetchdatalist();
   }
   showstep(name: any) {
     //console.log(name);
     this.dataAdd.PRSTATUS_PSTATUS = name;
   }
 
-  onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+  onTableSizeChange(sizeOrEvent: any): void {
+    const val = sizeOrEvent?.target ? sizeOrEvent.target.value : sizeOrEvent;
+    this.tableSize = Number(val) || 20;
     this.page = 1;
-    this.fetchdatalist();
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.page = 1;
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc' ? 'fa-sort-up sort-icon-active' : 'fa-sort-down sort-icon-active';
+  }
+
+  get filteredList(): any[] {
+    if (!Array.isArray(this.datalist)) {
+      return [];
+    }
+    const term = String(this.searchTerm || '').trim().toLowerCase();
+    let rows = this.datalist;
+    if (term) {
+      rows = rows.filter((p: any) => {
+        const haystack = [
+          p?.PRBUILDING_DATE,
+          p?.PLINCOME_NAME,
+          p?.PRREGISBUILDING_NAME,
+          p?.STF_FNAME,
+          p?.PRASSET_NOTE,
+          p?.PRASSETFAC_DATE,
+          p?.PRREGISBUILDING_NAMEC,
+          p?.PRSTATUS_NAME,
+          p?.PRBUILDING_MONEY,
+          p?.PRBUILDING_NUMBER,
+          (Number(p?.PRBUILDING_MONEY) || 0) * (Number(p?.PRBUILDING_NUMBER) || 0)
+        ].join(' ').toLowerCase();
+        return haystack.includes(term);
+      });
+    }
+    if (!this.sortColumn) {
+      return rows;
+    }
+    const dir = this.sortDirection === 'asc' ? 1 : -1;
+    return [...rows].sort((a: any, b: any) => {
+      if (this.sortColumn === 'TOTAL_MONEY') {
+        const av = (Number(a?.PRBUILDING_MONEY) || 0) * (Number(a?.PRBUILDING_NUMBER) || 0);
+        const bv = (Number(b?.PRBUILDING_MONEY) || 0) * (Number(b?.PRBUILDING_NUMBER) || 0);
+        return (av - bv) * dir;
+      }
+      const av = String(a?.[this.sortColumn] ?? '');
+      const bv = String(b?.[this.sortColumn] ?? '');
+      return av.localeCompare(bv, 'th') * dir;
+    });
+  }
+
+  get filteredTotal(): number {
+    return this.filteredList.length;
+  }
+
+  get displayStart(): number {
+    if (this.filteredTotal === 0) return 0;
+    return (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    if (this.filteredTotal === 0) return 0;
+    return Math.min(this.page * this.tableSize, this.filteredTotal);
   }
   fixedEncode(str: any) {
     return encodeURIComponent(str).replace(/[!'()*]/g, function (c) {

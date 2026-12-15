@@ -39,94 +39,185 @@
             <div class="row justify-content-center center-screen" *ngIf="loading">
               <div class="spinner-border " role="status" id="loading"></div>
             </div>
-            <div class="shadow alert alert-secondary" role="alert">
-              <div class="row">
-  
-                <div align="right" class="col-md-1">
-                </div>
-                <div class="col-md-7"></div>
-                <div class="col-md-4">
-                  <div class="input-group">
-                    <input class="form-control border-end-0 border" type="search" placeholder="ค้นหาข้อมูล"  id="example-search-input" [(ngModel)]="searchTerm">
-                    <span class="input-group-append">
-                        <button class="btn btn-outline-secondary bg-white border-start-0 border-bottom-0 border ms-n5" type="button">
-                            <i class="fa fa-search"></i>
-                        </button>
-                    </span>
-                    </div>
-                </div>
-  
+            <div class="approvefacbuilding-toolbar">
+              <div class="approvefacbuilding-toolbar-left">
+                <span class="toolbar-label"><i class="fas fa-list-ul me-1 text-primary"></i> แสดง:</span>
+                <select class="form-select toolbar-size-select" [ngModel]="tableSize"
+                  (ngModelChange)="onTableSizeChange($event)">
+                  <option *ngFor="let size of tableSizes" [ngValue]="size">{{ size }}</option>
+                </select>
+                <span class="toolbar-label">รายการต่อหน้า</span>
+                <span class="toolbar-range-badge">
+                  แสดง {{ displayStart }}–{{ displayEnd }} จาก {{ filteredTotal | number }} รายการ
+                </span>
+              </div>
+              <div class="approvefacbuilding-toolbar-search">
+                <i class="fa fa-search search-icon"></i>
+                <input class="form-control toolbar-search-input" type="search" placeholder="ค้นหาข้อมูล..."
+                  id="example-search-input" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()">
+                <button *ngIf="searchTerm" type="button" class="search-clear-btn" (click)="clearSearch()"
+                  title="ล้างคำค้นหา">
+                  <i class="fa fa-times"></i>
+                </button>
               </div>
             </div>
-            <div class="overflow-auto">  
-            <table width="100%" id="example" class="shadow-lg table table-bordered  table-striped table-hover btn-font3">
+
+            <div class="table-responsive-lg approvefacbuilding-table-wrap">
+              <table width="100%" id="example" class="table approvefacbuilding-table tableFixHead btn-font3 mb-0">
                 <thead>
-                  <tr class="bg-primary text-white">
-                    <th><div align="center">ที่</div></th>
-                    <th><div align="center">ชื่อสิ่งก่อสร้าง</div></th>
-                    <th><div align="center">สาขา/งาน</div></th>
-                    <th><div align="center">ปี</div></th>
-                    <th><div align="center">แหล่งเงิน</div></th>
-                    <th><div align="center">ภาค</div></th>
-                    <th><div align="center">ผลผลิต</div></th>
-                    <th><div align="center">จำนวนเงิน</div></th>
-                    <th><div align="center">สถานะ</div></th>
-                    <th><div align="center">รายงาน</div></th>
-                    <th><div align="center">การพิจารณา</div></th>
+                  <tr>
+                    <th class="text-center" style="width: 56px;">#</th>
+                    <th class="sortable text-start" (click)="sortBy('PRREGISBUILDING_NAME')">
+                      <i class="fas fa-building me-1"></i> ชื่อสิ่งก่อสร้าง
+                      <i class="fas ms-1" [ngClass]="getSortIcon('PRREGISBUILDING_NAME')"></i>
+                    </th>
+                    <th class="sortable text-start" (click)="sortBy('DEPARTMENT_TNAME')">
+                      <i class="fas fa-sitemap me-1"></i> สาขา/งาน
+                      <i class="fas ms-1" [ngClass]="getSortIcon('DEPARTMENT_TNAME')"></i>
+                    </th>
+                    <th class="sortable text-center" style="width: 80px;" (click)="sortBy('PRYEARASSET_CODE')">
+                      <i class="far fa-calendar-alt me-1"></i> ปี
+                      <i class="fas ms-1" [ngClass]="getSortIcon('PRYEARASSET_CODE')"></i>
+                    </th>
+                    <th class="sortable text-center" (click)="sortBy('PLINCOME_NAME')">
+                      <i class="fas fa-wallet me-1"></i> แหล่งเงิน
+                      <i class="fas ms-1" [ngClass]="getSortIcon('PLINCOME_NAME')"></i>
+                    </th>
+                    <th class="sortable text-center" (click)="sortBy('CRPART_TNAME')">
+                      <i class="fas fa-layer-group me-1"></i> ภาค
+                      <i class="fas ms-1" [ngClass]="getSortIcon('CRPART_TNAME')"></i>
+                    </th>
+                    <th class="sortable text-center" (click)="sortBy('PLGPRODUCT_SHORTNAME')">
+                      <i class="fas fa-diagram-project me-1"></i> ผลผลิต
+                      <i class="fas ms-1" [ngClass]="getSortIcon('PLGPRODUCT_SHORTNAME')"></i>
+                    </th>
+                    <th class="sortable text-end" style="width: 135px;" (click)="sortBy('PRBUILDING_MONEY')">
+                      <i class="fas fa-coins me-1"></i> จำนวนเงิน
+                      <i class="fas ms-1" [ngClass]="getSortIcon('PRBUILDING_MONEY')"></i>
+                    </th>
+                    <th class="sortable text-center" style="width: 130px;" (click)="sortBy('PRSTATUS_NAME')">
+                      <i class="fas fa-flag me-1"></i> สถานะ
+                      <i class="fas ms-1" [ngClass]="getSortIcon('PRSTATUS_NAME')"></i>
+                    </th>
+                    <th class="text-center" style="width: 120px;">
+                      <i class="fas fa-folder-open me-1"></i> เอกสารประกอบ
+                    </th>
+                    <th class="text-center" style="width: 115px;">
+                      <i class="fas fa-clipboard-check me-1"></i> การพิจารณา
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
-                  <tr *ngFor="let p of datalistapp|filter:searchTerm ; let i = index">
-                    <td width="5%" align="center">{{i+1}}</td>
-                    <td>{{p.PRREGISBUILDING_NAME}}
-                      <br>
-                      <i class="text-secondary">[{{p.STF_FNAME}}]</i>
-                    <div *ngIf="p.PRASSET_NOTE" class="text-danger">
-                      <br>
-                   ({{p.PRASSET_NOTE}} :{{p.PRASSETFAC_DATE}})</div>
+                  <ng-template #emptyCell><span class="cell-empty">-</span></ng-template>
+                  <tr *ngFor="let p of filteredList | paginate : { id: 'approvefacbuildingPager', itemsPerPage: tableSize, currentPage: page }; let i = index">
+                    <td class="text-center">
+                      <span class="row-index-badge">{{ (page - 1) * tableSize + i + 1 }}</span>
                     </td>
-                    <td>{{p.DEPARTMENT_TNAME}}</td>
-                    <td>{{p.PRYEARASSET_CODE}}</td>
-                    <td>{{p.PLINCOME_NAME}}</td>
-                    <td>{{p.CRPART_TNAME}}</td>
-                    <td>{{p.PLGPRODUCT_SHORTNAME}}</td>
-                    <td width="15%" align="right">{{p.PRBUILDING_MONEY| number : '1.2-2'}}
+                    <td>
+                      <div class="building-title">{{ p.PRREGISBUILDING_NAME }}</div>
+                      <div class="building-sub" *ngIf="p.STF_FNAME">
+                        <i class="far fa-user me-1"></i>{{ p.STF_FNAME }}
+                      </div>
+                      <div *ngIf="p.PRASSET_NOTE" class="building-note text-danger">
+                        ({{ p.PRASSET_NOTE }} :{{ p.PRASSETFAC_DATE }})
+                      </div>
                     </td>
-                    <td align="center">
-                      <span *ngIf="p.PRSTATUS_NAME" class="badge text-nowrap"
+                    <td>{{ p.DEPARTMENT_TNAME || '-' }}</td>
+                    <td class="text-center">
+                      <span class="year-pill" *ngIf="p.PRYEARASSET_CODE; else emptyCell">{{ p.PRYEARASSET_CODE }}</span>
+                    </td>
+                    <td class="text-center">
+                      <span class="income-pill" *ngIf="p.PLINCOME_NAME; else emptyCell">
+                        {{ p.PLINCOME_NAME }}
+                      </span>
+                    </td>
+                    <td class="text-center">{{ p.CRPART_TNAME || '-' }}</td>
+                    <td class="text-center">{{ p.PLGPRODUCT_SHORTNAME || '-' }}</td>
+                    <td class="text-end money-cell"
+                      [ngClass]="(+p.PRBUILDING_MONEY || 0) === 0 ? 'money-zero' : 'money-val'">
+                      {{ p.PRBUILDING_MONEY | number : '1.2-2' }}
+                    </td>
+                    <td class="text-center">
+                      <span *ngIf="p.PRSTATUS_NAME; else emptyCell" class="badge rounded-pill text-nowrap"
                         [ngClass]="{
                           'bg-success text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') !== -1,
                           'bg-danger text-white': p.PRSTATUS_NAME?.indexOf('รอจัดสรร') !== -1,
                           'bg-secondary text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') === -1 && p.PRSTATUS_NAME?.indexOf('รอจัดสรร') === -1
                         }"
-                        style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
-                        {{p.PRSTATUS_NAME}}
+                        style="font-size: 12.5px; font-weight: 500; padding: 5px 11px;">
+                        {{ p.PRSTATUS_NAME }}
                       </span>
                     </td>
-                    <td >
-                      <span *ngIf="p.PRBUILDING_SLINK"> <a role="button" title="แนบไฟล์แบบเสนอรายการสิ่งก่อสร้าง" class="btn btn-success text-white"
-                      (click)="previewPdf(p.PRBUILDING_SLINK)"  >แบบเสนอ</a>&nbsp;</span>
-                      <span  *ngIf="p.PRBUILDING_PRICE"> <a role="button" title="รายงาน" class="btn btn-success text-white"
-                        (click)="previewPdf(p.PRBUILDING_PRICE)"  >ราคากลาง</a>&nbsp; </span>
-                        <span  *ngIf="p.PRBUILDING_PAT"> <a role="button" title="รายงาน" class="btn btn-success text-white"
-                          (click)="previewPdf(p.PRBUILDING_PAT)"  >แบบรูป</a>&nbsp; </span>
-                          
-                        <a role="button" title="รายงาน" class="btn btn-success text-white"
-                        (click)="previewPdf('https://pis.rmutsv.ac.th/html2pdf/reportbuilding.php?PRBUILDING_CODE='+p.PRBUILDING_CODE+'&type=0')"  ><i class="fas fa-file-alt"></i></a>
+                    <td class="text-center">
+                      <div class="dropdown d-inline-block">
+                        <button class="btn-doc-dropdown dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                          aria-expanded="false">
+                          <i class="fa-solid fa-folder-open me-1"></i> เอกสาร
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                          <li *ngIf="p.PRBUILDING_SLINK"><a class="dropdown-item" role="button"
+                              (click)="previewPdf(p.PRBUILDING_SLINK)"><i
+                                class="fa-solid fa-file-signature text-secondary me-2"></i>แบบเสนอ</a></li>
+                          <li *ngIf="p.PRBUILDING_PRICE"><a class="dropdown-item" role="button"
+                              (click)="previewPdf(p.PRBUILDING_PRICE)"><i
+                                class="fa-solid fa-file-invoice-dollar text-secondary me-2"></i>ราคากลาง</a></li>
+                          <li *ngIf="p.PRBUILDING_PAT"><a class="dropdown-item" role="button"
+                              (click)="previewPdf(p.PRBUILDING_PAT)"><i
+                                class="fa-solid fa-image text-secondary me-2"></i>แบบรูป</a></li>
+                          <li><a class="dropdown-item" role="button"
+                              (click)="previewPdf('https://pis.rmutsv.ac.th/html2pdf/reportbuilding.php?PRBUILDING_CODE=' + p.PRBUILDING_CODE + '&type=0')"><i
+                                class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a></li>
+                        </ul>
+                      </div>
                     </td>
-                    <td width="5%"> <a *ngIf="p.PRBUILDING_RSTATUS=='2' || p.PRBUILDING_RSTATUS=='3'" role="button" title="อนุมัติ"  class="btn btn-warning text-white"
-                        data-bs-toggle="modal" data-bs-target="#modalapprove"
-                      (click)="showapp(p.PRBUILDING_CODE,p.PRREGISBUILDING_NAME)"><i class="fa fa-edit">พิจารณา</i></a>
-
-</td>
-  
+                    <td class="text-center">
+                      <a *ngIf="p.PRBUILDING_RSTATUS=='2' || p.PRBUILDING_RSTATUS=='3'" role="button" title="อนุมัติ"
+                        class="btn-approve-action" data-bs-toggle="modal" data-bs-target="#modalapprove"
+                        (click)="showapp(p.PRBUILDING_CODE, p.PRREGISBUILDING_NAME)">
+                        <i class="fa fa-edit me-1"></i> พิจารณา
+                      </a>
+                    </td>
                   </tr>
-                  <tr *ngIf="!rownum">
-                    <td colspan="11">ไม่มีข้อมูล{{rownum}}</td>
+
+                  <tr *ngIf="!loading && !loadingapp && filteredTotal === 0" class="approvefacbuilding-empty-row">
+                    <td colspan="11">
+                      <i class="far fa-folder-open fa-lg mb-2 d-block"></i>
+                      ไม่พบข้อมูลสิ่งก่อสร้าง
+                    </td>
                   </tr>
                 </tbody>
               </table>
+            </div>
+
+            <div class="approvefacbuilding-pagination-bar mt-3" *ngIf="filteredTotal > 0">
+              <pagination-template #p="paginationApi" id="approvefacbuildingPager" [maxSize]="7"
+                (pageChange)="onTableDataChange($event)" (pageBoundsCorrection)="onTableDataChange($event)">
+                <div class="approvefacbuilding-pagination">
+                  <button type="button" class="pg-btn" [disabled]="p.isFirstPage()" (click)="p.setCurrent(1)"
+                    title="หน้าแรก">
+                    &laquo;
+                  </button>
+                  <button type="button" class="pg-btn pg-nav" [disabled]="p.isFirstPage()" (click)="p.previous()">
+                    &lsaquo; ก่อนหน้า
+                  </button>
+
+                  <ng-container *ngFor="let pg of p.pages">
+                    <span *ngIf="pg.label === '...'" class="pg-ellipsis">...</span>
+                    <button *ngIf="pg.label !== '...'" type="button" class="pg-btn"
+                      [class.active]="p.getCurrent() === pg.value" (click)="p.setCurrent(pg.value)">
+                      {{ pg.label }}
+                    </button>
+                  </ng-container>
+
+                  <button type="button" class="pg-btn pg-nav" [disabled]="p.isLastPage()" (click)="p.next()">
+                    ถัดไป &rsaquo;
+                  </button>
+                  <button type="button" class="pg-btn" [disabled]="p.isLastPage()" (click)="p.setCurrent(p.getLastPage())"
+                    title="หน้าสุดท้าย">
+                    &raquo;
+                  </button>
+                </div>
+              </pagination-template>
             </div>
           </div>
         </div>

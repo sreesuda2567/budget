@@ -13,6 +13,7 @@ const buildingdesign = () => import('./buildingdesign/buildingdesign.module').th
 const welfareModule = () => import('./welfare/welfare.module').then(x => x.WelfareModule);
 const appmoneyModule = () => import('./appmoney/appmoney.module').then(x => x.AppmoneyModule);
 const rqbudgetModule = () => import('./rqbudget/rqbudget.module').then(x => x.RqbudgetModule);
+const mgtrqbudgetModule = () => import('./mgtbudget/mgtrqbudget.module').then(x => x.MgtrqbudgetModule);
 
 const routes: Routes = [
   { path: '', component: HomeComponent, canActivate: [AuthGuard] },
@@ -24,6 +25,7 @@ const routes: Routes = [
   { path: 'welfare', loadChildren: welfareModule, canActivate: [AuthGuard] },
   { path: 'appmoney', loadChildren: appmoneyModule, canActivate: [AuthGuard] },
   { path: 'rqbudget', loadChildren: rqbudgetModule, canActivate: [AuthGuard] },
+  { path: 'mgtrqbudget', loadChildren: mgtrqbudgetModule, canActivate: [AuthGuard] },
   { path: '**', redirectTo: '' }
 ];
 

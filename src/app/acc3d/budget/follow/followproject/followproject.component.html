@@ -78,114 +78,183 @@
         </div>
       </div>
     </div>
-    <div class="shadow alert alert-secondary" role="alert">
-      <div class="row">
-        <div class="col-md-2">
-          <button *ngIf="rownum" type="button" class="btn btn-success" (click)="exportexcel()">
-            <i class="fa-sharp fa-solid fa-file-excel"></i>&nbsp;Export Excel</button>
-        </div>
-        <div align="right" class="col-md-1">
-        </div>
-        <div class="col-md-6"></div>
-        <div class="col-md-3">
-          <input type="text" class="form-control" placeholder="ค้นหาข้อมูล" [(ngModel)]="searchTerm">
+    <div class="followproject-toolbar">
+      <div class="followproject-toolbar-left">
+        <span class="toolbar-label"><i class="fas fa-list-ul me-1 text-primary"></i> แสดง:</span>
+        <select class="form-select toolbar-size-select" [ngModel]="tableSize"
+          (ngModelChange)="onTableSizeChange($event)">
+          <option *ngFor="let size of tableSizes" [ngValue]="size">{{ size }}</option>
+        </select>
+        <span class="toolbar-label">รายการต่อหน้า</span>
+        <span class="toolbar-range-badge">
+          แสดง {{ displayStart }}–{{ displayEnd }} จาก {{ filteredTotal | number }} รายการ
+        </span>
+      </div>
+      <div class="followproject-toolbar-right">
+        <button *ngIf="rownum" type="button" class="btn-export-excel" (click)="exportexcel()">
+          <i class="fa-sharp fa-solid fa-file-excel me-1"></i> Export Excel
+        </button>
+        <div class="followproject-toolbar-search">
+          <i class="fa fa-search search-icon"></i>
+          <input class="form-control toolbar-search-input" type="search" placeholder="ค้นหาข้อมูล..."
+            [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()">
+          <button *ngIf="searchTerm" type="button" class="search-clear-btn" (click)="clearSearch()"
+            title="ล้างคำค้นหา">
+            <i class="fa fa-times"></i>
+          </button>
         </div>
       </div>
     </div>
-    <div class="table-responsive-lg">
-      <table id="excel-table" class="table btn-font3" width="100%"
-        class="shadow-lg table table-bordered  table-striped table-hover tableFixHead">
+
+    <div class="table-responsive-lg followproject-table-wrap">
+      <table id="excel-table" width="100%" class="table followproject-table tableFixHead btn-font3 mb-0">
         <thead>
-          <tr class="bg-primary text-white">
-            <th>
-              <div align="center">ที่</div>
+          <tr>
+            <th class="text-center" style="width: 56px;">#</th>
+            <th class="sortable text-start" (click)="sortBy('PLPROJECT_NAME')">
+              <i class="fas fa-project-diagram me-1"></i> ชื่อโครงการ
+              <i class="fas ms-1" [ngClass]="getSortIcon('PLPROJECT_NAME')"></i>
             </th>
-            <th>
-              <div align="center">ชื่อโครงการ</div>
+            <th class="sortable text-center" style="width: 115px;" (click)="sortBy('PLPROJECT_SDATE')">
+              <i class="far fa-calendar-alt me-1"></i> ระยะเวลา
+              <i class="fas ms-1" [ngClass]="getSortIcon('PLPROJECT_SDATE')"></i>
             </th>
-            <th>
-              <div align="center">ระยะเวลา</div>
+            <th class="sortable text-end" style="width: 125px;" (click)="sortBy('PLPROJECT_MONEY')">
+              <i class="fas fa-coins me-1"></i> จัดสรร
+              <i class="fas ms-1" [ngClass]="getSortIcon('PLPROJECT_MONEY')"></i>
             </th>
-            <th>
-              <div align="center">จัดสรร</div>
+            <th class="sortable text-end" style="width: 125px;" (click)="sortBy('PLPROJECT_MONEYT')">
+              <i class="fas fa-right-left me-1"></i> หลังโอน
+              <i class="fas ms-1" [ngClass]="getSortIcon('PLPROJECT_MONEYT')"></i>
             </th>
-            <th>
-              <div align="center">หลังโอน</div>
+            <th class="sortable text-end" style="width: 125px;" (click)="sortBy('FNEXPENSES_RMONEY')">
+              <i class="fas fa-money-bill-wave me-1"></i> จ่ายจริง
+              <i class="fas ms-1" [ngClass]="getSortIcon('FNEXPENSES_RMONEY')"></i>
             </th>
-            <th>
-              <div align="center">จ่ายจริง</div>
+            <th class="sortable text-center" style="width: 160px;" (click)="sortBy('PLPROJECTPSTATUS_NAME')">
+              <i class="fas fa-flag me-1"></i> สถานะ
+              <i class="fas ms-1" [ngClass]="getSortIcon('PLPROJECTPSTATUS_NAME')"></i>
             </th>
-            <th>
-              <div align="center">สถานะ</div>
-            </th>
-            <th>
-              <div align="center">รายงาน /แก้ไข</div>
+            <th class="text-center" style="width: 140px;">
+              <i class="fas fa-sliders-h me-1"></i> รายงาน / แก้ไข
             </th>
           </tr>
         </thead>
         <tbody>
-          <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
-          <tr style="background-color:rgb(131, 187, 243);">
-            <td colspan="8">โครงการทั่วไป</td>
-          </tr>
-          <tr *ngFor="let p of datalist|filter:searchTerm; let i = index">
-            <td width="5%" align="center">{{i+1}}</td>
-            <td>{{p.PLPROJECT_NAME}}</td>
-            <td width="8%">{{p.PLPROJECT_SDATE}}</td>
-            <td align="right">{{p.PLPROJECT_MONEY| number : '1.2-2'}} </td>
-            <td align="center">{{p.PLPROJECT_MONEYT| number : '1.2-2'}}</td>
-            <td align="center">{{p.FNEXPENSES_RMONEY| number : '1.2-2'}}</td>
-            <td align="center"
-              [ngStyle]="{'background-color':p.PLPROJECT_RSTATUS=='0' ? '#FF9D9D':p.PLPROJECT_RSTATUS=='1' ? '#FFFF91':p.PLPROJECT_RSTATUS=='2' ? '#99DD99':p.PLPROJECT_RSTATUS=='3' ? '#FFAA71':p.PLPROJECT_RSTATUS=='4' ? '#B5B5DB':p.PLPROJECT_RSTATUS=='5' ? '#999999':p.PLPROJECT_RSTATUS=='6' ? '#3586FF':'#f59adb'}">
-              {{p.PLPROJECTPSTATUS_NAME}}
-              <br>
-              {{p.PLPROJECTSTDT_DATE}}
-            </td>
-            <td width="10%" align="center">
-               <a *ngIf="p.link" role="button" title="รายงาน" class="btn btn-success text-white" data-bs-toggle="offcanvas" data-bs-target="#pdfPreviewOffcanvas" (click)="previewPdf(p.link, p)">
-                  <i class="fas fa-file-alt"></i>
-                </a>&nbsp;
-              <a role="button" class="btn btn-warning text-white" data-bs-toggle="modal"
-                data-bs-target="#exampleModalSearch" (click)="editdata(p.PLPROJECT_CODE,1)"><i class="fa fa-search"></i>
-              </a>&nbsp;
-              <a *ngIf="dataAdd.PRIVILEGE_RSTATUS =='A' || dataAdd.PRIVILEGE_RSTATUS =='1' || dataAdd.PRIVILEGE_RSTATUS =='5'
-                    || dataAdd.PRIVILEGE_RSTATUS =='D'|| dataAdd.PRIVILEGE_RSTATUS =='H' || dataAdd.PRIVILEGE_RSTATUS =='G' || dataAdd.PRIVILEGE_RSTATUS =='B'"
-                role="button" class="btn btn-primary text-white" data-bs-toggle="modal"
-                data-bs-target="#exampleModalUpdate" (click)="editdata(p.PLPROJECT_CODE,1)"><i class="fa fa-edit"></i>
-              </a>
-            </td>
+          <ng-template #emptyCell><span class="cell-empty">-</span></ng-template>
+          <ng-container *ngFor="let p of filteredList | paginate : { id: 'followprojectPager', itemsPerPage: tableSize, currentPage: page }; let i = index">
+            <tr *ngIf="shouldShowGroupHeader(i, p)" class="group-divider-row"
+              [ngClass]="p._projectType === 1 ? 'group-general' : 'group-research'">
+              <td colspan="8">
+                <i class="fas me-2" [ngClass]="p._projectType === 1 ? 'fa-folder-open' : 'fa-flask'"></i>
+                <span>{{ p._groupLabel }}</span>
+                <span class="group-count-pill">
+                  {{ (p._projectType === 1 ? filteredGeneralCount : filteredResearchCount) | number }} รายการ
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <td class="text-center">
+                <span class="row-index-badge">{{ (page - 1) * tableSize + i + 1 }}</span>
+              </td>
+              <td>
+                <div class="project-title">{{ p.PLPROJECT_NAME }}</div>
+              </td>
+              <td class="text-center">{{ p.PLPROJECT_SDATE || '-' }}</td>
+              <td class="text-end money-cell"
+                [ngClass]="(+p.PLPROJECT_MONEY || 0) === 0 ? 'money-zero' : 'money-val'">
+                {{ p.PLPROJECT_MONEY | number : '1.2-2' }}
+              </td>
+              <td class="text-end money-cell"
+                [ngClass]="(+p.PLPROJECT_MONEYT || 0) === 0 ? 'money-zero' : 'money-val'">
+                {{ p.PLPROJECT_MONEYT | number : '1.2-2' }}
+              </td>
+              <td class="text-end money-cell"
+                [ngClass]="(+p.FNEXPENSES_RMONEY || 0) === 0 ? 'money-zero' : 'money-val'">
+                {{ p.FNEXPENSES_RMONEY | number : '1.2-2' }}
+              </td>
+              <td class="text-center">
+                <span *ngIf="p.PLPROJECTPSTATUS_NAME; else emptyCell" class="status-badge"
+                  [ngStyle]="getStatusStyle(p.PLPROJECT_RSTATUS)">
+                  {{ p.PLPROJECTPSTATUS_NAME }}
+                </span>
+                <div *ngIf="p.PLPROJECTSTDT_DATE" class="status-date">{{ p.PLPROJECTSTDT_DATE }}</div>
+              </td>
+              <td class="text-center">
+                <div class="action-btn-group">
+                  <ng-container *ngIf="p._projectType === 1">
+                    <a *ngIf="p.link" role="button" title="รายงาน" class="act-btn act-report"
+                      data-bs-toggle="offcanvas" data-bs-target="#pdfPreviewOffcanvas"
+                      (click)="previewPdf(p.link, p)">
+                      <i class="fas fa-file-alt"></i>
+                    </a>
+                    <a role="button" title="ดูรายละเอียด" class="act-btn act-view" data-bs-toggle="modal"
+                      data-bs-target="#exampleModalSearch" (click)="editdata(p.PLPROJECT_CODE, 1)">
+                      <i class="fa fa-search"></i>
+                    </a>
+                    <a *ngIf="dataAdd.PRIVILEGE_RSTATUS =='A' || dataAdd.PRIVILEGE_RSTATUS =='1' || dataAdd.PRIVILEGE_RSTATUS =='5'
+                          || dataAdd.PRIVILEGE_RSTATUS =='D'|| dataAdd.PRIVILEGE_RSTATUS =='H' || dataAdd.PRIVILEGE_RSTATUS =='G' || dataAdd.PRIVILEGE_RSTATUS =='B'"
+                      role="button" title="แก้ไข" class="act-btn act-edit" data-bs-toggle="modal"
+                      data-bs-target="#exampleModalUpdate" (click)="editdata(p.PLPROJECT_CODE, 1)">
+                      <i class="fa fa-edit"></i>
+                    </a>
+                  </ng-container>
+                  <ng-container *ngIf="p._projectType === 2">
+                    <a role="button" title="ดูรายละเอียด" class="act-btn act-view" data-bs-toggle="modal"
+                      data-bs-target="#exampleModalSearch" (click)="editdata(p.PLPROJECT_CODE, 2)">
+                      <i class="fa fa-search"></i>
+                    </a>
+                    <a *ngIf="dataAdd.PRIVILEGE_RSTATUS =='A' || dataAdd.PRIVILEGE_RSTATUS =='1' || dataAdd.PRIVILEGE_RSTATUS =='5'
+                          || dataAdd.PRIVILEGE_RSTATUS =='11'|| dataAdd.PRIVILEGE_RSTATUS =='14' || dataAdd.PRIVILEGE_RSTATUS =='16'|| dataAdd.PRIVILEGE_RSTATUS =='17'"
+                      role="button" title="แก้ไข" class="act-btn act-edit" data-bs-toggle="modal"
+                      data-bs-target="#exampleModalUpdate" (click)="editdata(p.PLPROJECT_CODE, 2)">
+                      <i class="fa fa-edit"></i>
+                    </a>
+                  </ng-container>
+                </div>
+              </td>
+            </tr>
+          </ng-container>
 
-          </tr>
-          <tr style="background-color:rgb(225, 248, 163);">
-            <td colspan="8">โครงการวิจัย</td>
-          </tr>
-          <tr *ngFor="let p of datalistresearch ; let i = index">
-            <td width="5%" align="center">{{i+1}}</td>
-            <td>{{p.PLPROJECT_NAME}}</td>
-            <td width="8%">{{p.PLPROJECT_SDATE}}</td>
-            <td align="right">{{p.PLPROJECT_MONEY| number : '1.2-2'}} </td>
-            <td align="right">{{p.PLPROJECT_MONEYT| number : '1.2-2'}}</td>
-            <td align="right">{{p.FNEXPENSES_RMONEY| number : '1.2-2'}}</td>
-            <td align="center"
-              [ngStyle]="{'background-color':p.PLPROJECT_RSTATUS=='0' ? '#FF9D9D':p.PLPROJECT_RSTATUS=='1' ? '#FFFF91':p.PLPROJECT_RSTATUS=='2' ? '#99DD99':p.PLPROJECT_RSTATUS=='3' ? '#FFAA71':p.PLPROJECT_RSTATUS=='4' ? '#B5B5DB':p.PLPROJECT_RSTATUS=='5' ? '#999999':p.PLPROJECT_RSTATUS=='6' ? '#3586FF':'#f59adb'}">
-              {{p.PLPROJECTPSTATUS_NAME}}
-              <br>
-              {{p.PLPROJECTSTDT_DATE}}
+          <tr *ngIf="!loading && filteredTotal === 0" class="followproject-empty-row">
+            <td colspan="8">
+              <i class="far fa-folder-open fa-lg mb-2 d-block"></i>
+              ไม่พบข้อมูลโครงการ
             </td>
-            <td width="8%" align="center">
-              <a role="button" class="btn btn-warning text-white" data-bs-toggle="modal"
-                data-bs-target="#exampleModalSearch" (click)="editdata(p.PLPROJECT_CODE,2)"><i class="fa fa-search"></i>
-              </a>&nbsp;
-              <a *ngIf="dataAdd.PRIVILEGE_RSTATUS =='A' || dataAdd.PRIVILEGE_RSTATUS =='1' || dataAdd.PRIVILEGE_RSTATUS =='5'
-                    || dataAdd.PRIVILEGE_RSTATUS =='11'|| dataAdd.PRIVILEGE_RSTATUS =='14' || dataAdd.PRIVILEGE_RSTATUS =='16'|| dataAdd.PRIVILEGE_RSTATUS =='17'"
-                role="button" class="btn btn-primary text-white" data-bs-toggle="modal"
-                data-bs-target="#exampleModalUpdate" (click)="editdata(p.PLPROJECT_CODE,2)"><i class="fa fa-edit"></i>
-              </a>
-            </td>
-
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div class="followproject-pagination-bar mt-3" *ngIf="filteredTotal > 0">
+      <pagination-template #p="paginationApi" id="followprojectPager" [maxSize]="7"
+        (pageChange)="onTableDataChange($event)" (pageBoundsCorrection)="onTableDataChange($event)">
+        <div class="followproject-pagination">
+          <button type="button" class="pg-btn" [disabled]="p.isFirstPage()" (click)="p.setCurrent(1)"
+            title="หน้าแรก">
+            &laquo;
+          </button>
+          <button type="button" class="pg-btn pg-nav" [disabled]="p.isFirstPage()" (click)="p.previous()">
+            &lsaquo; ก่อนหน้า
+          </button>
+
+          <ng-container *ngFor="let pg of p.pages">
+            <span *ngIf="pg.label === '...'" class="pg-ellipsis">...</span>
+            <button *ngIf="pg.label !== '...'" type="button" class="pg-btn"
+              [class.active]="p.getCurrent() === pg.value" (click)="p.setCurrent(pg.value)">
+              {{ pg.label }}
+            </button>
+          </ng-container>
+
+          <button type="button" class="pg-btn pg-nav" [disabled]="p.isLastPage()" (click)="p.next()">
+            ถัดไป &rsaquo;
+          </button>
+          <button type="button" class="pg-btn" [disabled]="p.isLastPage()" (click)="p.setCurrent(p.getLastPage())"
+            title="หน้าสุดท้าย">
+            &raquo;
+          </button>
+        </div>
+      </pagination-template>
     </div>
   </div>
   <!-- The Modal -->

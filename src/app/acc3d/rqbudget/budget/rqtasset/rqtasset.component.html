@@ -55,155 +55,189 @@
           <div class="row justify-content-center center-screen" *ngIf="loading">
             <div class="spinner-border " role="status" id="loading"></div>
           </div>
-          <div class="shadow alert alert-secondary" role="alert">
-            <div class="row">
-              <div align="right" class="col-md-1">แสดงข้อมูล</div>
-              <div align="right" class="col-md-1">
-                <select (change)="onTableSizeChange($event)" class="form-select">
-                  <option *ngFor="let size of tableSizes" [ngValue]="size">
-                    {{ size }}
-                  </option>
-                </select>
-              </div>
-              <div class="col-md-6"></div>
-              <div class="col-md-4">
-                <div class="input-group">
-                  <input class="form-control border-end-0 border" type="search" placeholder="ค้นหาข้อมูล"
-                    id="example-search-input" [(ngModel)]="searchTerm">
-                  <span class="input-group-append">
-                    <button class="btn btn-outline-secondary bg-white border-start-0 border-bottom-0 border ms-n5"
-                      type="button">
-                      <i class="fa fa-search"></i>
-                    </button>
-                  </span>
-                </div>
-              </div>
-
+          <div class="rqtasset-toolbar">
+            <div class="rqtasset-toolbar-left">
+              <span class="toolbar-label"><i class="fa-solid fa-list-ol me-1 text-secondary"></i>แสดง:</span>
+              <select class="form-select toolbar-size-select" [(ngModel)]="tableSize" (ngModelChange)="onTableSizeChange($event)">
+                <option *ngFor="let size of tableSizes" [ngValue]="size">
+                  {{ size }}
+                </option>
+              </select>
+              <span class="toolbar-label">รายการต่อหน้า</span>
+              <span class="toolbar-range-badge">
+                แสดง {{ displayStart }}–{{ displayEnd }} จาก {{ filteredTotal | number }} รายการ
+              </span>
+            </div>
+            <div class="rqtasset-toolbar-search">
+              <i class="fa-solid fa-magnifying-glass search-icon"></i>
+              <input class="form-control toolbar-search-input" type="text" placeholder="ค้นหาข้อมูล..."
+                id="example-search-input" [(ngModel)]="searchTerm" (ngModelChange)="page = 1">
+              <button *ngIf="searchTerm" type="button" class="search-clear-btn"
+                (click)="searchTerm = ''; page = 1" title="ล้างคำค้นหา">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
             </div>
           </div>
-          <div class="table-responsive-lg">
-          <table width="100%" id="example"
-            class="shadow-lg table table-bordered  table-striped table-hover tableFixHead btn-font3">
-            <thead>
-              <tr class="bg-primary text-white">
-                <th>
-                  <div align="center">ที่</div>
-                </th>
-                <th>
-                  <div align="center"></div>วันที่เพิ่มรายการ
-                </th>
-                <th *ngIf="dataAdd.PLINCOME_CODE ==''">
-                  <div align="center">แหล่งเงิน</div>
-                </th>
-                <th>
-                  <div align="center">ชื่อครุภัณฑ์</div>
-                </th>
-                <th>
-                  <div align="center">จำนวนเงิน</div>
-                </th>
-                <th>
-                  <div align="center">สถานะ</div>
-                </th>
-                <th>
-                  <div align="center">นำส่ง</div>
-                </th>
-                <th>จัดการข้อมูล</th>
-                <th>
-                  <div align="center">เอกสารประกอบ</div>
-                </th>
 
-              </tr>
-            </thead>
-            <tbody>
-              <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
+          <div class="table-responsive-lg rqtasset-table-wrap">
+            <table width="100%" id="example"
+              class="table align-middle mb-0 btn-font3 rqtasset-table tableFixHead">
+              <thead>
+                <tr>
+                  <th class="text-center">#</th>
+                  <th class="sortable text-center" (click)="sortBy('PRASSET_DATE1')">
+                    <i class="fa-regular fa-calendar me-1"></i>วันที่เพิ่มรายการ
+                    <i class="fa-solid ms-1" [ngClass]="getSortIcon('PRASSET_DATE1')"></i>
+                  </th>
+                  <th *ngIf="dataAdd.PLINCOME_CODE ==''" class="sortable text-center" (click)="sortBy('PLINCOME_NAME')">
+                    <i class="fa-solid fa-wallet me-1"></i>แหล่งเงิน
+                    <i class="fa-solid ms-1" [ngClass]="getSortIcon('PLINCOME_NAME')"></i>
+                  </th>
+                  <th class="sortable" (click)="sortBy('PRREGISASSET_NAME')">
+                    <i class="fa-solid fa-boxes-stacked me-1"></i>ชื่อครุภัณฑ์
+                    <i class="fa-solid ms-1" [ngClass]="getSortIcon('PRREGISASSET_NAME')"></i>
+                  </th>
+                  <th class="sortable text-end" (click)="sortBy('TOTAL_MONEY')">
+                    <i class="fa-solid fa-coins me-1"></i>จำนวนเงิน
+                    <i class="fa-solid ms-1" [ngClass]="getSortIcon('TOTAL_MONEY')"></i>
+                  </th>
+                  <th class="sortable text-center" (click)="sortBy('PRSTATUS_NAME')">
+                    <i class="fa-solid fa-circle-dot me-1"></i>สถานะ
+                    <i class="fa-solid ms-1" [ngClass]="getSortIcon('PRSTATUS_NAME')"></i>
+                  </th>
+                  <th class="text-center">
+                    <i class="fa-solid fa-paper-plane me-1"></i>นำส่ง
+                  </th>
+                  <th class="text-center">
+                    <i class="fa-solid fa-sliders me-1"></i>จัดการข้อมูล
+                  </th>
+                  <th class="text-center">
+                    <i class="fa-solid fa-folder-open me-1"></i>เอกสารประกอบ
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let p of filteredList|paginate : {
+                  id: 'rqtassetPager',
+                  itemsPerPage: tableSize,
+                  currentPage: page
+                  } ; let i = index">
+                  <td width="5%" class="text-center">
+                    <span class="row-index-badge">{{(page*tableSize)-tableSize+i+1}}</span>
+                  </td>
+                  <td class="text-center text-nowrap">
+                    <span class="date-cell" *ngIf="p.PRASSET_DATE1; else emptyCell">{{p.PRASSET_DATE1}}</span>
+                  </td>
+                  <td *ngIf="dataAdd.PLINCOME_CODE ==''" class="text-center">
+                    <span class="income-pill" *ngIf="p.PLINCOME_NAME; else emptyCell">{{p.PLINCOME_NAME}}</span>
+                  </td>
+                  <td (click)="showstep(p.PRSTATUS_PSTATUS)" data-bs-toggle="modal" data-bs-target="#exampleModal"
+                    onmouseover="this.style.backgroundColor='#FFFFCC';" onmouseout="this.style.backgroundColor=''"
+                    style="cursor:pointer">
+                    <div class="asset-title">{{p.PRREGISASSET_NAME}}</div>
+                    <div class="asset-sub" *ngIf="p.STF_FNAME">
+                      <i class="fa-regular fa-user me-1"></i>{{p.STF_FNAME}}
+                    </div>
+                    <div *ngIf="p.PRASSET_NOTE" class="text-danger small mt-1">
+                      ({{p.PRASSET_NOTE}})
+                    </div>
+                    <span *ngIf="p.PRREGISASSET_CODEA != p.PRREGISASSET_CODE && p.PRREGISASSET_CODEA!=null"
+                      class="text-danger small d-block mt-1">
+                      เปลี่ยนแปลง: {{p.PRREGISASSET_NAMEC}}
+                    </span>
+                  </td>
+                  <td class="text-end money-cell" [ngClass]="(+p.PRASSET_MONEY * +p.PRASSET_NUMBER) > 0 ? 'money-val' : 'money-zero'">
+                    {{p.PRASSET_MONEY*p.PRASSET_NUMBER| number : '1.2-2'}}
+                    <span *ngIf="p.PRASSET_MONEY !=p.PRASSET_MONEYA && p.PRASSET_MONEYA!=null" class="text-danger d-block small fw-normal">
+                      เปลี่ยนแปลง: {{p.PRASSET_NUMBERA*p.PRASSET_MONEYA| number : '1.2-2'}}
+                    </span>
+                  </td>
+                  <td class="text-center">
+                    <span *ngIf="p.PRSTATUS_NAME; else emptyCell" class="badge text-nowrap"
+                      [ngClass]="{
+                        'bg-success text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') !== -1,
+                        'bg-danger text-white': p.PRSTATUS_NAME?.indexOf('รอจัดสรร') !== -1,
+                        'bg-secondary text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') === -1 && p.PRSTATUS_NAME?.indexOf('รอจัดสรร') === -1
+                      }"
+                      style="font-size: 12.5px; font-weight: 500; padding: 6px 11px; border-radius: 8px;">
+                      {{p.PRSTATUS_NAME}}
+                    </span>
+                  </td>
+                  <td width="5%" class="text-center">
+                    <a *ngIf="(p.PRASSET_RSTATUS=='1' || p.PRASSET_RSTATUS=='3' || (p.PRASSET_RSTATUS=='7' && p.PRASSET_SSTATUS=='1'))&&(dataAdd.CITIZEN_ID== p.CITIZEN_ID)"
+                      role="button" title="ส่งข้อมูล" class="act-btn act-deliver" (click)="deliver(p.PRASSET_CODE)">
+                      <i class="fa fa-arrow-right"></i>
+                    </a>
+                  </td>
+                  <td width="9%" class="text-center">
+                    <div class="action-btn-group">
+                      <span
+                        *ngIf="((p.PRASSET_RSTATUS=='0' || p.PRASSET_RSTATUS=='1')  &&(dataAdd.CITIZEN_ID== p.CITIZEN_ID)) || dataAdd.PRIVILEGE_RSTATUS=='A'
+                        || (dataAdd.PRIVILEGE_RSTATUS=='2' && (p.PRASSET_RSTATUS=='0' || p.PRASSET_RSTATUS=='1' || p.PRASSET_RSTATUS=='2' || p.PRASSET_RSTATUS=='3'))">
+                        <a role="button" title="ลบข้อมูล" class="act-btn act-delete"
+                          (click)="deleteData(p.PRASSET_CODE)"><i class="fa fa-trash"></i></a>
+                      </span>
+                      <a *ngIf="((p.PRASSET_RSTATUS=='0' || p.PRASSET_RSTATUS=='1' || p.PRASSET_RSTATUS=='3' || (p.PRASSET_RSTATUS=='7' && p.PRASSET_SSTATUS=='1'))&&(dataAdd.CITIZEN_ID== p.CITIZEN_ID)) || dataAdd.PRIVILEGE_RSTATUS=='A' 
+                       || (dataAdd.PRIVILEGE_RSTATUS=='2' && (p.PRASSET_RSTATUS=='0' || p.PRASSET_RSTATUS=='1' || p.PRASSET_RSTATUS=='2' || p.PRASSET_RSTATUS=='3'))"
+                        role="button" title="แก้ไข" data-bs-toggle="modal" data-bs-target="#modalEditlistexpen"
+                        class="act-btn act-edit" (click)="editdata(p.PRASSET_CODE)"><i class="fa fa-edit"></i></a>
+                    </div>
+                  </td>
+                  <td class="text-center">
+                    <div class="dropdown" *ngIf="p.PRASSET_SLINK1 || p.PRASSET_SLINK2 || p.PRASSET_SLINK3 || p.PRASSET_SLINK4 || p.PLINCOME_NAME">
+                      <button class="btn btn-success btn-sm dropdown-toggle text-white rounded-3 px-3" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fa-solid fa-folder-open me-1"></i> เอกสาร
+                      </button>
+                      <ul class="dropdown-menu shadow-sm">
+                        <li *ngIf="p.PRASSET_SLINK2"><a class="dropdown-item" role="button" (click)="previewPdf(p.PRASSET_SLINK2)"><i class="fa-solid fa-desktop text-secondary me-2"></i>ICT</a></li>
+                        <li *ngIf="p.PRASSET_SLINK3"><a class="dropdown-item" role="button" (click)="previewPdf(p.PRASSET_SLINK3)"><i class="fa-solid fa-file-signature text-secondary me-2"></i>แบบเสนอ</a></li>
+                        <li *ngIf="p.PRASSET_SLINK4"><a class="dropdown-item" role="button" (click)="previewPdf(p.PRASSET_SLINK4)"><i class="fa-solid fa-list-check text-secondary me-2"></i>Spec</a></li>
+                        <li *ngIf="p.PRASSET_SLINK1"><a class="dropdown-item" role="button" (click)="previewPdf(p.PRASSET_SLINK1)"><i class="fa-solid fa-file-invoice-dollar text-secondary me-2"></i>QN</a></li>
+                        <li *ngIf="p.PLINCOME_NAME"><a class="dropdown-item" role="button" (click)="previewPdf(p.link, false, true, p)"><i class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a></li>
+                        <li><hr class="dropdown-divider my-1"></li>
+                        <li><a class="dropdown-item fw-semibold text-primary" role="button" (click)="mergeAndPreviewPdf(p)"><i class="fa-solid fa-layer-group text-primary me-2"></i>รวมไฟล์</a></li>
+                      </ul>
+                    </div>
+                  </td>
+                </tr>
 
-              <tr *ngFor="let p of datalist|filter:searchTerm|paginate : {
-                itemsPerPage: tableSize,
-                currentPage: page,
-                totalItems: count
-                } ; let i = index">
-                <td width="5%" align="center">{{(page*tableSize)-tableSize+i+1}}</td>
-                <td>{{p.PRASSET_DATE1}}
-                <td *ngIf="dataAdd.PLINCOME_CODE ==''">{{p.PLINCOME_NAME}}</td>
-                <td (click)="showstep(p.PRSTATUS_PSTATUS)" data-bs-toggle="modal" data-bs-target="#exampleModal"
-                  onmouseover="this.style.backgroundColor='#FFFFCC';" onmouseout="this.style.backgroundColor=''"
-                  style="cursor:pointer">
-                  {{p.PRREGISASSET_NAME}}
-                  <br>
-                  <i class="text-secondary">[{{p.STF_FNAME}}]</i>
-                  <div *ngIf="p.PRASSET_NOTE" class="text-danger">
-                    <br>
-                    ({{p.PRASSET_NOTE}})
-                  </div>
-                  <span *ngIf="p.PRREGISASSET_CODEA != p.PRREGISASSET_CODE && p.PRREGISASSET_CODEA!=null"
-                    class="text-danger">
-                    <br>
-                    เปลี่ยนแปลง:{{p.PRREGISASSET_NAMEC}}
-                  </span>
-                </td>
-                <td align="right">{{p.PRASSET_MONEY*p.PRASSET_NUMBER| number : '1.2-2'}}
-                  <span *ngIf="p.PRASSET_MONEY !=p.PRASSET_MONEYA && p.PRASSET_MONEYA!=null" class="text-danger">
-                    <br>
-                    เปลี่ยนแปลง:{{p.PRASSET_NUMBERA*p.PRASSET_MONEYA| number : '1.2-2'}}
-                  </span>
-                </td>
-                <td align="center">
-                  <span *ngIf="p.PRSTATUS_NAME" class="badge text-nowrap"
-                    [ngClass]="{
-                      'bg-success text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') !== -1,
-                      'bg-danger text-white': p.PRSTATUS_NAME?.indexOf('รอจัดสรร') !== -1,
-                      'bg-secondary text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') === -1 && p.PRSTATUS_NAME?.indexOf('รอจัดสรร') === -1
-                    }"
-                    style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
-                    {{p.PRSTATUS_NAME}}
-                  </span>
-                </td>
-                <td width="4%">
-                  <a *ngIf="(p.PRASSET_RSTATUS=='1' || p.PRASSET_RSTATUS=='3' || (p.PRASSET_RSTATUS=='7' && p.PRASSET_SSTATUS=='1'))&&(dataAdd.CITIZEN_ID== p.CITIZEN_ID)"
-                    role="button" title="spec" class="btn btn-primary text-white"><i (click)="deliver(p.PRASSET_CODE)"
-                      class="fa fa-arrow-right"></i> </a>
-                </td>
-                <td width="8%">
-                  <span
-                    *ngIf="((p.PRASSET_RSTATUS=='0' || p.PRASSET_RSTATUS=='1')  &&(dataAdd.CITIZEN_ID== p.CITIZEN_ID)) || dataAdd.PRIVILEGE_RSTATUS=='A'
-                    || (dataAdd.PRIVILEGE_RSTATUS=='2' && (p.PRASSET_RSTATUS=='0' || p.PRASSET_RSTATUS=='1' || p.PRASSET_RSTATUS=='2' || p.PRASSET_RSTATUS=='3'))">
-                    <a role="button" title="ลบข้อมูล" class="btn btn-danger text-white"
-                      (click)="deleteData(p.PRASSET_CODE)"><i class="fa fa-trash"></i> </a>
-                    &nbsp;</span>
-                  <a *ngIf="((p.PRASSET_RSTATUS=='0' || p.PRASSET_RSTATUS=='1' || p.PRASSET_RSTATUS=='3' || (p.PRASSET_RSTATUS=='7' && p.PRASSET_SSTATUS=='1'))&&(dataAdd.CITIZEN_ID== p.CITIZEN_ID)) || dataAdd.PRIVILEGE_RSTATUS=='A' 
-                   || (dataAdd.PRIVILEGE_RSTATUS=='2' && (p.PRASSET_RSTATUS=='0' || p.PRASSET_RSTATUS=='1' || p.PRASSET_RSTATUS=='2' || p.PRASSET_RSTATUS=='3'))"
-                    role="button" title="แก้ไข" data-bs-toggle="modal" data-bs-target="#modalEditlistexpen"
-                    class="btn btn-warning text-white" (click)="editdata(p.PRASSET_CODE)"><i class="fa fa-edit"></i></a>
-                  <span *ngIf="p.PRASSET_RSTATUS=='0'">&nbsp;</span>
-                </td>
-                <td>
-                  <div class="dropdown" *ngIf="p.PRASSET_SLINK1 || p.PRASSET_SLINK2 || p.PRASSET_SLINK3 || p.PRASSET_SLINK4 || p.PLINCOME_NAME">
-                    <button class="btn btn-success dropdown-toggle text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                      <i class="fa-solid fa-folder-open me-1"></i> เอกสาร
-                    </button>
-                    <ul class="dropdown-menu shadow-sm">
-                      <li *ngIf="p.PRASSET_SLINK2"><a class="dropdown-item" role="button" (click)="previewPdf(p.PRASSET_SLINK2)"><i class="fa-solid fa-desktop text-secondary me-2"></i>ICT</a></li>
-                      <li *ngIf="p.PRASSET_SLINK3"><a class="dropdown-item" role="button" (click)="previewPdf(p.PRASSET_SLINK3)"><i class="fa-solid fa-file-signature text-secondary me-2"></i>แบบเสนอ</a></li>
-                      <li *ngIf="p.PRASSET_SLINK4"><a class="dropdown-item" role="button" (click)="previewPdf(p.PRASSET_SLINK4)"><i class="fa-solid fa-list-check text-secondary me-2"></i>Spec</a></li>
-                      <li *ngIf="p.PRASSET_SLINK1"><a class="dropdown-item" role="button" (click)="previewPdf(p.PRASSET_SLINK1)"><i class="fa-solid fa-file-invoice-dollar text-secondary me-2"></i>QN</a></li>
-                      <li *ngIf="p.PLINCOME_NAME"><a class="dropdown-item" role="button" (click)="previewPdf(p.link, false, true, p)"><i class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a></li>
-                      <li><hr class="dropdown-divider my-1"></li>
-                      <li><a class="dropdown-item fw-semibold text-primary" role="button" (click)="mergeAndPreviewPdf(p)"><i class="fa-solid fa-layer-group text-primary me-2"></i>รวมไฟล์</a></li>
-                    </ul>
-                  </div>
-                </td>
-              </tr>
-
-              <tr *ngIf="!rownum">
-                <td colspan="9">ไม่มีข้อมูล{{rownum}}</td>
-              </tr>
-            </tbody>
-          </table>
+                <tr *ngIf="!loading && filteredTotal === 0" class="rqtasset-empty-row">
+                  <td [attr.colspan]="dataAdd.PLINCOME_CODE =='' ? 9 : 8">
+                    <i class="fa-regular fa-folder-open fa-lg me-2"></i>ไม่พบข้อมูลรายการครุภัณฑ์
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <ng-template #emptyCell><span class="cell-empty">—</span></ng-template>
           </div>
-          <div class="d-flex justify-content-left">
-            <pagination-controls previousLabel="Prev" nextLabel="Next" (pageChange)="onTableDataChange($event)">
-            </pagination-controls>
-          </div>
+          <pagination-template #p="paginationApi" id="rqtassetPager" [maxSize]="7"
+            (pageChange)="onTableDataChange($event)" (pageBoundsCorrection)="onTableDataChange($event)">
+            <div class="rqtasset-pagination-bar mt-3" *ngIf="p.getTotalItems() > 0">
+              <div class="rqtasset-pagination">
+                <button type="button" class="pg-btn" title="หน้าแรก" [disabled]="p.isFirstPage()"
+                  (click)="p.setCurrent(1)">
+                  <i class="fa-solid fa-angles-left"></i>
+                </button>
+                <button type="button" class="pg-btn pg-nav" [disabled]="p.isFirstPage()" (click)="p.previous()">
+                  <i class="fa-solid fa-chevron-left me-1"></i>ก่อนหน้า
+                </button>
+                <ng-container *ngFor="let pageItem of p.pages">
+                  <span *ngIf="pageItem.label === '...'" class="pg-ellipsis">...</span>
+                  <button *ngIf="pageItem.label !== '...'" type="button" class="pg-btn"
+                    [class.active]="p.getCurrent() === pageItem.value" (click)="p.setCurrent(pageItem.value)">
+                    {{ pageItem.label }}
+                  </button>
+                </ng-container>
+                <button type="button" class="pg-btn pg-nav" [disabled]="p.isLastPage()" (click)="p.next()">
+                  ถัดไป<i class="fa-solid fa-chevron-right ms-1"></i>
+                </button>
+                <button type="button" class="pg-btn" title="หน้าสุดท้าย" [disabled]="p.isLastPage()"
+                  (click)="p.setCurrent(p.getLastPage())">
+                  <i class="fa-solid fa-angles-right"></i>
+                </button>
+              </div>
+            </div>
+          </pagination-template>
         </div>
       </div>
     </div>

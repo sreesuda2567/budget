@@ -1,4 +1,4 @@
-import { BlendMode, degrees, PDFDocument, PDFPage } from 'pdf-lib';
+import { BlendMode, degrees, PDFDocument, PDFImage, PDFPage } from 'pdf-lib';
 import * as qrEnc from 'pdfmake/src/qrEnc';
 
 /**
@@ -161,6 +161,37 @@ export async function stampReportPages(
     return;
   }
 
+  let qrImage: PDFImage | null = null;
+  const targetWidth = 46;
+  let targetHeight = 0;
+  const marginRight = 18;
+  const marginBottom = 6;
+
+  if (options.qrUrl) {
+    const qrPngBytes = generateQrPngBytes(options.qrUrl);
+    qrImage = await pdfDoc.embedPng(qrPngBytes);
+    targetHeight = targetWidth * (qrImage.height / qrImage.width);
+    const footerReserve = Math.ceil(targetHeight + marginBottom + 2);
+
+    // Reserve clean bottom footer space so QR never overlaps bottom table rows/totals
+    for (const page of pages) {
+      try {
+        const box = page.getCropBox();
+        const rot = ((page.getRotation().angle % 360) + 360) % 360;
+        if (rot === 0 && box.height > footerReserve * 3) {
+          const scale = (box.height - footerReserve) / box.height;
+          const tx = box.x * (1 - scale) + (box.width * (1 - scale)) / 2;
+          const ty = box.y * (1 - scale) + footerReserve;
+          page.scaleContent(scale, scale);
+          page.translateContent(tx, ty);
+          page.resetPosition();
+        }
+      } catch (scaleErr) {
+        console.warn('ไม่สามารถปรับขอบล่างสำหรับ QR Code ได้:', scaleErr);
+      }
+    }
+  }
+
   if (options.watermarkText) {
     const wmPngBytes = generateWatermarkPngBytes(options.watermarkText);
     const wmImage = await pdfDoc.embedPng(wmPngBytes);
@@ -186,19 +217,12 @@ export async function stampReportPages(
     }
   }
 
-  if (options.qrUrl) {
-    const qrPngBytes = generateQrPngBytes(options.qrUrl);
-    const qrImage = await pdfDoc.embedPng(qrPngBytes);
-    const targetWidth = 52;
-    const targetHeight = targetWidth * (qrImage.height / qrImage.width);
-    const marginRight = 18;
-    const marginBottom = 10;
-
+  if (qrImage) {
     for (const page of pages) {
-      const { width } = page.getSize();
+      const box = page.getCropBox();
       page.drawImage(qrImage, {
-        x: width - targetWidth - marginRight,
-        y: marginBottom,
+        x: box.x + box.width - targetWidth - marginRight,
+        y: box.y + marginBottom,
         width: targetWidth,
         height: targetHeight
       });
