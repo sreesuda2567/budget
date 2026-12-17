@@ -189,10 +189,16 @@
           </div>
         </div>
 
+        <!-- Top Horizontal Scrollbar (synced with main table) -->
+        <div class="top-scrollbar-wrap" *ngIf="numrow" #topScroll (scroll)="onTopScroll()">
+          <div class="top-scrollbar-inner" [style.width.px]="tableScrollWidth"></div>
+        </div>
+
         <!-- Main Report Table Container -->
-        <div class="modal-table-container" *ngIf="numrow">
-          <table id="excel-table" class="table custom-activity-table">
-            <thead>
+        <div class="modal-table-container" *ngIf="numrow" #tableScroll (scroll)="onTableScroll()">
+          <table id="excel-table" #activityTable class="table custom-activity-table">
+            <thead (mousedown)="onHeaderMouseDown($event)" [class.header-dragging]="isDraggingHeader"
+              title="ลากซ้าย-ขวาเพื่อเลื่อนตารางได้">
               <tr class="activity-banner-row">
                 <td colspan="26" align="center"><strong>รายงานแสดงค่าใช้จ่ายแต่ละกิจกรรม</strong></td>
               </tr>
@@ -216,10 +222,14 @@
             <tbody>
               <tr *ngFor="let item of datalistde">
                 <td colspan="26" class="type-faculty-row" *ngIf="item.TYPEFACULTY_NAME">
-                  <i class="fa-solid fa-folder me-2 text-info"></i>{{item.TYPEFACULTY_NAME}}
+                  <span class="sticky-group-label">
+                    <i class="fa-solid fa-folder me-2 text-info"></i>{{item.TYPEFACULTY_NAME}}
+                  </span>
                 </td>
                 <td colspan="26" class="faculty-name-row" *ngIf="item.FACULTY_TNAME">
-                  <i class="fa-solid fa-building me-2 text-warning"></i>{{item.FACULTY_TNAME}}
+                  <span class="sticky-group-label">
+                    <i class="fa-solid fa-building me-2 text-warning"></i>{{item.FACULTY_TNAME}}
+                  </span>
                 </td>
                 <td *ngIf="item.PLGPRODUCT_NAME" class="sticky-col-first"
                   [ngClass]="{'product-level-1': item.level == '1', 'product-level-2': item.level == '2'}">

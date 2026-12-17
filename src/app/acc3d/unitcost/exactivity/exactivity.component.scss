@@ -115,10 +115,41 @@ p.a-half {
   }
 }
 
+/* Top Horizontal Scrollbar */
+.top-scrollbar-wrap {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin-bottom: 4px;
+  border-radius: 6px;
+
+  &::-webkit-scrollbar {
+    height: 12px;
+  }
+  &::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 6px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: #0284c7;
+    border-radius: 6px;
+    border: 2px solid #f1f5f9;
+    &:hover {
+      background: #0369a1;
+    }
+  }
+  scrollbar-width: thin;
+  scrollbar-color: #0284c7 #f1f5f9;
+
+  .top-scrollbar-inner {
+    height: 1px;
+  }
+}
+
 /* Modal Table Container */
 .modal-table-container {
   width: 100%;
-  max-height: calc(100vh - 215px);
+  max-height: calc(100vh - 235px);
   overflow: auto;
   position: relative;
   background: #ffffff;
@@ -162,6 +193,12 @@ p.a-half {
     position: sticky;
     top: 0;
     z-index: 10;
+    cursor: grab;
+    user-select: none;
+
+    &.header-dragging {
+      cursor: grabbing;
+    }
 
     /* Banner Row */
     tr.activity-banner-row td {
@@ -247,6 +284,15 @@ p.a-half {
         font-size: 13.5px;
         padding: 8px 12px;
         border: 1px solid #b2ebf2;
+
+        .sticky-group-label {
+          position: sticky;
+          left: 12px;
+          z-index: 5;
+          display: inline-flex;
+          align-items: center;
+          white-space: nowrap;
+        }
       }
 
       td.faculty-name-row {
@@ -256,6 +302,15 @@ p.a-half {
         font-size: 13px;
         padding: 7px 12px 7px 24px;
         border: 1px solid #fef08a;
+
+        .sticky-group-label {
+          position: sticky;
+          left: 24px;
+          z-index: 5;
+          display: inline-flex;
+          align-items: center;
+          white-space: nowrap;
+        }
       }
 
       /* Product Levels */

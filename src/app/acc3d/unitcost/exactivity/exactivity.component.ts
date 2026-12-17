@@ -45,6 +45,14 @@ export class ExactivityComponent implements OnInit {
   count = 0;
   tableSize = 10;
   tableSizes = [5,10,20,30];
+  @ViewChild('topScroll') topScroll?: ElementRef<HTMLDivElement>;
+  @ViewChild('tableScroll') tableScroll?: ElementRef<HTMLDivElement>;
+  @ViewChild('activityTable') activityTable?: ElementRef<HTMLTableElement>;
+  tableScrollWidth: number = 2500;
+  isDraggingHeader: boolean = false;
+  private syncingScroll: boolean = false;
+  private dragStartX: number = 0;
+  private dragStartScrollLeft: number = 0;
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
@@ -152,6 +160,7 @@ export class ExactivityComponent implements OnInit {
      for(let i=0; i<this.datalistde.length;i++){
       this.dataitem.push(data.data[i]);
       } 
+     setTimeout(() => this.syncTableScrollWidth(), 100);
      // console.log(this.datalistde);
       }
      });
@@ -209,5 +218,72 @@ fetchdataexpen(opt:any,plpro:any,fac:any,code:any,name:any,colum:any){
    /* save to file */  
    XLSX.writeFile(wb, this.fileName);
 
- }   
+ }
+
+  syncTableScrollWidth(): void {
+    const w = this.activityTable?.nativeElement?.scrollWidth;
+    if (w && w > 0) {
+      this.tableScrollWidth = w;
+    }
+  }
+
+  onTopScroll(): void {
+    if (this.syncingScroll) {
+      return;
+    }
+    const topEl = this.topScroll?.nativeElement;
+    const tableEl = this.tableScroll?.nativeElement;
+    if (!topEl || !tableEl) {
+      return;
+    }
+    this.syncingScroll = true;
+    tableEl.scrollLeft = topEl.scrollLeft;
+    requestAnimationFrame(() => {
+      this.syncingScroll = false;
+    });
+  }
+
+  onTableScroll(): void {
+    if (this.syncingScroll) {
+      return;
+    }
+    const topEl = this.topScroll?.nativeElement;
+    const tableEl = this.tableScroll?.nativeElement;
+    if (!topEl || !tableEl) {
+      return;
+    }
+    this.syncingScroll = true;
+    topEl.scrollLeft = tableEl.scrollLeft;
+    requestAnimationFrame(() => {
+      this.syncingScroll = false;
+    });
+  }
+
+  onHeaderMouseDown(event: MouseEvent): void {
+    if (event.button !== 0 || !this.tableScroll?.nativeElement) {
+      return;
+    }
+    this.isDraggingHeader = true;
+    this.dragStartX = event.pageX;
+    this.dragStartScrollLeft = this.tableScroll.nativeElement.scrollLeft;
+  }
+
+  @HostListener('window:mousemove', ['$event'])
+  onHeaderMouseMove(event: MouseEvent): void {
+    if (!this.isDraggingHeader || !this.tableScroll?.nativeElement) {
+      return;
+    }
+    const delta = event.pageX - this.dragStartX;
+    this.tableScroll.nativeElement.scrollLeft = this.dragStartScrollLeft - delta;
+  }
+
+  @HostListener('window:mouseup')
+  onHeaderMouseUp(): void {
+    this.isDraggingHeader = false;
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.syncTableScrollWidth();
+  }
 }

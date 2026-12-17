@@ -16,7 +16,6 @@ import { LoginV2Component } from './login-v2/login-v2.component';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { ToastrModule } from 'ngx-toastr';
 import { MainComponent } from './app-service/main/main.component';
-import { Acc3dModule } from './acc3d/acc3d.module';
 
 import {NgChartsModule} from 'ng2-charts';
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
@@ -57,7 +56,6 @@ import { SsoSettingsComponent } from './sso-settings/sso-settings.component';
     HttpClientModule,
     OAuthModule.forRoot(),
     BrowserAnimationsModule,
-    Acc3dModule,
     BsDatepickerModule.forRoot(),
     ToastrModule.forRoot(),
     ServiceWorkerModule.register('ngsw-worker.js', {
