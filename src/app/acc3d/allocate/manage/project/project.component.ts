@@ -83,8 +83,13 @@ export class ProjectComponent implements OnInit, OnDestroy {
   url1 = "/acc3d/allocate/userpermission.php";
   page = 1;
   count = 0;
-  tableSize = 10;
-  tableSizes = [10, 20, 30];
+  tableSize = 20;
+  tableSizes = [10, 20, 30, 50];
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredGeneralCount: number = 0;
+  filteredResearchCount: number = 0;
+  filteredList: any[] = [];
   locale = 'th-be';
   locales = listLocales();
   previewPdfUrl: string = '';
@@ -306,27 +311,39 @@ export class ProjectComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.datalist = null;
     this.datalistresearch = null;
+    this.filteredList = [];
+    this.filteredGeneralCount = 0;
+    this.filteredResearchCount = 0;
     this.apiService
       .getdata(this.dataAdd, this.url)
       .pipe(first())
       .subscribe((data: any) => {
-        if (data.status == 1) {
-          this.datalist = data.data;
-          this.datalistresearch = data.dataresearch;
+        if (data && data.status == 1) {
+          this.datalist = Array.isArray(data.data) ? data.data : [];
+          this.datalistresearch = Array.isArray(data.dataresearch) ? data.dataresearch : [];
           this.loading = null;
-          this.rownum = null;
-          this.rownum = 'true';
           if (this.datalist.length == 0 && this.datalistresearch.length == 0) {
             this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
-            this.datalist = data.data;
             this.rownum = null;
+          } else {
+            this.rownum = 'true';
           }
+          if (!Array.isArray(this.dataAdd.FNEXPENSES_CODE)) { this.dataAdd.FNEXPENSES_CODE = []; }
+          if (!Array.isArray(this.dataAdd.PLPROJECT_CODE)) { this.dataAdd.PLPROJECT_CODE = []; }
 
           for (let i = 0; i < this.datalist.length; i++) {
             this.dataAdd.FNEXPENSES_CODE[i] = this.datalist[i].FNEXPENSES_CODE;
             this.dataAdd.PLPROJECT_CODE[i] = this.datalist[i].PLPROJECT_CODE;
-            //this.dataAdd.PLPROJECT_RSTATUS[i] = this.datalist[i].PLPROJECT_RSTATUS;
           }
+          this.page = 1;
+          this.updateFilteredList();
+        } else {
+          this.datalist = [];
+          this.datalistresearch = [];
+          this.loading = null;
+          this.rownum = null;
+          this.page = 1;
+          this.updateFilteredList();
         }
       });
   }
@@ -851,27 +868,144 @@ export class ProjectComponent implements OnInit, OnDestroy {
   }
   onTableDataChange(event: any) {
     this.page = event;
-    this.fetchdatalist();
   }
 
-
-  onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+  onTableSizeChange(sizeOrEvent: any): void {
+    const value = typeof sizeOrEvent === 'object' ? sizeOrEvent?.target?.value : sizeOrEvent;
+    const parsed = Number(value);
+    this.tableSize = parsed > 0 ? parsed : 20;
     this.page = 1;
-    this.fetchdatalist();
   }
-  exportexcel(): void {
-    /* pass here the table id */
-    let element = document.getElementById('excel-table');
-    const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(element);
 
-    /* generate workbook and add the worksheet */
+  onSearchChange(): void {
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc'
+      ? 'fa-sort-up sort-icon-active'
+      : 'fa-sort-down sort-icon-active';
+  }
+
+  updateFilteredList(): void {
+    const term = (this.searchTerm ?? '').toString().trim().toLowerCase();
+    const numericCols = ['PLPROJECT_MONEY', 'PLPROJECT_MONEYT', 'FNEXPENSES_RMONEY', '_balance'];
+    const dir = this.sortDirection === 'asc' ? 1 : -1;
+    const col = this.sortColumn;
+
+    const processRows = (source: any, projectType: number, groupLabel: string): any[] => {
+      let rows = (Array.isArray(source) ? source : []).map((row: any) => ({
+        ...row,
+        _projectType: projectType,
+        _groupLabel: groupLabel,
+        _balance: (Number(row?.PLPROJECT_MONEYT) || 0) - (Number(row?.FNEXPENSES_RMONEY) || 0)
+      }));
+      if (term) {
+        rows = rows.filter((row: any) => {
+          if (!row || typeof row !== 'object') {
+            return false;
+          }
+          return Object.values(row).some(
+            (val: any) => val !== null && val !== undefined && String(val).toLowerCase().includes(term)
+          );
+        });
+      }
+      if (col) {
+        rows.sort((a: any, b: any) => {
+          if (numericCols.includes(col)) {
+            const na = parseFloat(String(a?.[col] ?? '0').replace(/,/g, '')) || 0;
+            const nb = parseFloat(String(b?.[col] ?? '0').replace(/,/g, '')) || 0;
+            return (na - nb) * dir;
+          }
+          const sa = (a?.[col] ?? '').toString().trim();
+          const sb = (b?.[col] ?? '').toString().trim();
+          return sa.localeCompare(sb, 'th', { numeric: true, sensitivity: 'base' }) * dir;
+        });
+      }
+      return rows;
+    };
+
+    const generalRows = processRows(this.datalist, 1, 'โครงการทั่วไป');
+    const researchRows = processRows(this.datalistresearch, 2, 'โครงการวิจัย');
+
+    this.filteredGeneralCount = generalRows.length;
+    this.filteredResearchCount = researchRows.length;
+    this.filteredList = [...generalRows, ...researchRows];
+  }
+
+  shouldShowGroupHeader(indexOnPage: number, item: any): boolean {
+    const globalIdx = (this.page - 1) * this.tableSize + indexOnPage;
+    return indexOnPage === 0 || this.filteredList[globalIdx - 1]?._projectType !== item?._projectType;
+  }
+
+  getStatusStyle(rstatus: any): { [key: string]: string } {
+    const key = rstatus !== null && rstatus !== undefined ? String(rstatus) : '';
+    const bgMap: { [k: string]: string } = {
+      '0': '#FF9D9D',
+      '1': '#FFFF91',
+      '2': '#99DD99',
+      '3': '#FFAA71',
+      '4': '#B5B5DB',
+      '5': '#999999',
+      '6': '#3586FF'
+    };
+    const bg = bgMap[key] ?? '#f59adb';
+    const color = (key === '5' || key === '6') ? '#ffffff' : '#1e293b';
+    return { 'background-color': bg, color };
+  }
+
+  get filteredTotal(): number {
+    return this.filteredList.length;
+  }
+
+  get displayStart(): number {
+    return this.filteredTotal === 0 ? 0 : (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    return Math.min(this.page * this.tableSize, this.filteredTotal);
+  }
+
+  exportexcel(): void {
+    const headers = ['ที่', 'ประเภทโครงการ', 'ชื่อโครงการ', 'ระยะเวลา', 'จัดสรร', 'หลังโอน', 'จ่ายจริง', 'คงเหลือ', 'สถานะ', 'การดำเนินงาน', 'วันที่สถานะ'];
+    const dataRows = this.filteredList.map((p: any, idx: number) => [
+      idx + 1,
+      p._groupLabel ?? '',
+      p.PLPROJECT_NAME ?? '',
+      p.PLPROJECT_SDATE ?? '',
+      Number(p.PLPROJECT_MONEY) || 0,
+      Number(p.PLPROJECT_MONEYT) || 0,
+      Number(p.FNEXPENSES_RMONEY) || 0,
+      Number(p._balance) || 0,
+      p.PLPROJECT_ASTATUS ?? '',
+      p.PLPROJECTPSTATUS_NAME ?? '',
+      p.PLPROJECTSTDT_DATE ?? ''
+    ]);
+    const ws: XLSX.WorkSheet = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
     const wb: XLSX.WorkBook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-
-    /* save to file */
     XLSX.writeFile(wb, this.fileName);
-
   }
   ngOnDestroy(): void {
     if (this.currentBlobUrl) {
@@ -885,7 +1019,7 @@ export class ProjectComponent implements OnInit, OnDestroy {
       return;
     }
     const cleanUrl = String(url).trim();
-    const watermarkText = resolveAllocationWatermark(item);
+    const watermarkText = resolveAllocationWatermark(item, 'project');
     const reqId = ++this.pdfRequestSeq;
 
     if (this.currentBlobUrl) {

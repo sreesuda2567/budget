@@ -1596,7 +1596,7 @@ export class AppbuildingComponent implements OnInit, OnDestroy {
       return;
     }
     const cleanUrl = String(url).trim();
-    const watermarkText = resolveAllocationWatermark(item);
+    const watermarkText = resolveAllocationWatermark(item, 'building');
     const reqId = ++this.pdfRequestSeq;
 
     if (this.currentBlobUrl && this.currentBlobUrl !== cleanUrl) {
@@ -1703,7 +1703,7 @@ export class AppbuildingComponent implements OnInit, OnDestroy {
       const mergedPdf = await PDFDocument.create();
       let mergedCount = 0;
       const failedFiles: string[] = [];
-      const watermarkText = resolveAllocationWatermark(p);
+      const watermarkText = resolveAllocationWatermark(p, 'building');
       let reportPages: ReturnType<typeof mergedPdf.getPages> = [];
       let reportUrl = '';
 

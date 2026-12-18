@@ -131,7 +131,7 @@ export class ReportprojectComponent implements OnInit {
           .pipe(first())
           .subscribe((data: any) => {
             this.dataCrpart = data;
-            this.dataAdd.CRPART_ID = data[0].CRPART_ID;
+            this.dataAdd.CRPART_ID = '';//data[0].CRPART_ID;
           });
         //รายการงบ
         var Tablepl = {
@@ -156,7 +156,7 @@ export class ReportprojectComponent implements OnInit {
       .pipe(first())
       .subscribe((data: any) => {
         this.dataIncome = data;
-        this.dataAdd.PLINCOME_CODE = data[0].PLINCOME_CODE;
+        this.dataAdd.PLINCOME_CODE = '';// data[0].PLINCOME_CODE;
         // console.log(data[0].PLINCOME_CODE);
       });
   }
@@ -168,12 +168,16 @@ export class ReportprojectComponent implements OnInit {
       .pipe(first())
       .subscribe((data: any) => {
         this.dataFac = data;
-        if (this.dataAdd.CAMPUS_CODE != '') {
-          this.dataAdd.FACULTY_CODE = data[0].FACULTY_CODE;
+        /* if (this.dataAdd.CAMPUS_CODE != '') {
+           this.dataAdd.FACULTY_CODE = data[0].FACULTY_CODE;
+         } else {
+           this.dataAdd.FACULTY_CODE = '';
+         }*/
+        if (this.dataAdd.PRIVILEGE_RSTATUS == 'A' || this.dataAdd.PRIVILEGE_RSTATUS != '1') {
+          this.dataAdd.FACULTY_CODE = '';//data[0].FACULTY_CODE;
         } else {
-          this.dataAdd.FACULTY_CODE = '';
+          this.dataAdd.FACULTY_CODE = data[0].FACULTY_CODE;
         }
-
       });
   }
   fetchdataproduct() {

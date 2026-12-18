@@ -1762,7 +1762,8 @@ export class RqtassetComponent implements OnInit, OnDestroy {
     }
     const cleanUrl = String(url).trim();
     const watermarkText = resolveAllocationWatermark(
-      item?.PLPROJECTST_NAME ?? item?.PRPLPROJECT_TYPE ?? this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE
+      item?.PLPROJECTST_NAME ?? item?.PRPLPROJECT_TYPE ?? this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE,
+      'asset'
     );
     const reqId = ++this.pdfRequestSeq;
 
@@ -1874,7 +1875,8 @@ export class RqtassetComponent implements OnInit, OnDestroy {
       let mergedCount = 0;
       const failedFiles: string[] = [];
       const watermarkText = resolveAllocationWatermark(
-        p?.PLPROJECTST_NAME ?? p?.PRPLPROJECT_TYPE ?? p?.PRASSET_TYPE ?? this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE
+        p?.PLPROJECTST_NAME ?? p?.PRPLPROJECT_TYPE ?? p?.PRASSET_TYPE ?? this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE,
+        'asset'
       );
       let reportPages: ReturnType<typeof mergedPdf.getPages> = [];
       let reportUrl = '';

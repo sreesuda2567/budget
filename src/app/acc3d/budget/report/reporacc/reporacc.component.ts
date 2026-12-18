@@ -96,7 +96,7 @@ export class ReporaccComponent implements OnInit {
   .pipe(first())
   .subscribe((data: any) => {
     this.dataCrpart = data;
-    this.dataAdd.CRPART_ID = data[0].CRPART_ID;
+    this.dataAdd.CRPART_ID = '';//data[0].CRPART_ID;
   });
     }); 
         //รายการประเภทเงิน
@@ -109,7 +109,7 @@ export class ReporaccComponent implements OnInit {
         .pipe(first())
         .subscribe((data: any) => {
           this.dataIncome = data;
-          this.dataAdd.PLINCOME_CODE = data[0].PLINCOME_CODE;
+          this.dataAdd.PLINCOME_CODE = '';//data[0].PLINCOME_CODE;
         // console.log(data[0].PLINCOME_CODE);
         }); 
   }

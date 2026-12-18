@@ -656,7 +656,7 @@ export class FollowprojectComponent implements OnInit, OnDestroy {
       return;
     }
     const cleanUrl = String(url).trim();
-    const watermarkText = resolveAllocationWatermark(item);
+    const watermarkText = resolveAllocationWatermark(item, 'project');
     const reqId = ++this.pdfRequestSeq;
 
     if (this.currentBlobUrl) {

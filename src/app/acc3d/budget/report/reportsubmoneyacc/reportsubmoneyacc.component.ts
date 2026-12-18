@@ -103,10 +103,10 @@ export class ReportsubmoneyaccComponent implements OnInit {
               .pipe(first())
               .subscribe((dataf: any) => {
                 this.dataFac = dataf;
-                if (data[0].PRIVILEGE_RSTATUS == 1) {
-                  this.dataAdd.FACULTY_CODE = dataf[0].FACULTY_CODE;
+                if (this.dataAdd.PRIVILEGE_RSTATUS == 'A' || this.dataAdd.PRIVILEGE_RSTATUS != '1') {
+                  this.dataAdd.FACULTY_CODE = '';//data[0].FACULTY_CODE;
                 } else {
-                  this.dataAdd.FACULTY_CODE = '';
+                  this.dataAdd.FACULTY_CODE = data[0].FACULTY_CODE;
                 }
               });
 
@@ -147,7 +147,7 @@ export class ReportsubmoneyaccComponent implements OnInit {
           .pipe(first())
           .subscribe((data: any) => {
             this.dataCrpart = data;
-            this.dataAdd.CRPART_ID = data[0].CRPART_ID;
+            this.dataAdd.CRPART_ID = '';//data[0].CRPART_ID;
           });
         //รายการงบ
         var Tablepl = {
@@ -172,7 +172,7 @@ export class ReportsubmoneyaccComponent implements OnInit {
       .pipe(first())
       .subscribe((data: any) => {
         this.dataIncome = data;
-        this.dataAdd.PLINCOME_CODE = data[0].PLINCOME_CODE;
+        this.dataAdd.PLINCOME_CODE ='';// data[0].PLINCOME_CODE;
         // console.log(data[0].PLINCOME_CODE);
       });
   }

@@ -1282,7 +1282,8 @@ export class RqtbuildingComponent implements OnInit, OnDestroy {
     }
     const cleanUrl = String(url).trim();
     const watermarkText = resolveAllocationWatermark(
-      item?.PLPROJECTST_NAME ?? item?.PRPLPROJECT_TYPE ?? this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE
+      item?.PLPROJECTST_NAME ?? item?.PRPLPROJECT_TYPE ?? this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE,
+      'building'
     );
     const reqId = ++this.pdfRequestSeq;
 

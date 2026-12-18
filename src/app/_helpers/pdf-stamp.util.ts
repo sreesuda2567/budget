@@ -1,17 +1,33 @@
 import { BlendMode, degrees, PDFDocument, PDFImage, PDFPage } from 'pdf-lib';
 import * as qrEnc from 'pdfmake/src/qrEnc';
 
+export type AllocationWatermarkCategory = 'asset' | 'building' | 'project';
+
 /**
- * Resolves the Thai diagonal watermark label ('จัดสรรประจำปี' or 'จัดสรรระหว่างปี')
- * from either a row object or a raw type/name value.
+ * Resolves the Thai diagonal watermark label:
+ * - ประจำปี -> 'จัดสรรประจำปี'
+ * - ระหว่างปี -> 'ครุภัณฑ์ระหว่างปี' | 'สิ่งก่อสร้างระหว่างปี' | 'โครงการระหว่างปี' (by category, fallback 'จัดสรรระหว่างปี')
  */
-export function resolveAllocationWatermark(source: any): string {
+export function resolveAllocationWatermark(
+  source: any,
+  category?: AllocationWatermarkCategory
+): string {
   if (source === null || source === undefined) {
     return '';
   }
 
   let raw = source;
+  let inferredCategory: AllocationWatermarkCategory | undefined = category;
   if (typeof source === 'object') {
+    if (!inferredCategory) {
+      if (source.PRASSET_TYPE !== null && source.PRASSET_TYPE !== undefined && String(source.PRASSET_TYPE).trim() !== '') {
+        inferredCategory = 'asset';
+      } else if (source.PRBUILDING_TYPE !== null && source.PRBUILDING_TYPE !== undefined && String(source.PRBUILDING_TYPE).trim() !== '') {
+        inferredCategory = 'building';
+      } else if (source.PRPLPROJECT_TYPE !== null && source.PRPLPROJECT_TYPE !== undefined && String(source.PRPLPROJECT_TYPE).trim() !== '') {
+        inferredCategory = 'project';
+      }
+    }
     const candidates = [
       source.PLPROJECTST_NAME,
       source.PRPLPROJECT_TYPE,
@@ -29,6 +45,15 @@ export function resolveAllocationWatermark(source: any): string {
     return '';
   }
   if (val.includes('ระหว่างปี') || val === '1') {
+    if (inferredCategory === 'asset') {
+      return 'ครุภัณฑ์ระหว่างปี';
+    }
+    if (inferredCategory === 'building') {
+      return 'สิ่งก่อสร้างระหว่างปี';
+    }
+    if (inferredCategory === 'project') {
+      return 'โครงการระหว่างปี';
+    }
     return 'จัดสรรระหว่างปี';
   }
   if (val.includes('ประจำปี') || val === '0') {

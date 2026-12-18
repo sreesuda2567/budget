@@ -84,8 +84,14 @@ export class AssetComponent implements OnInit {
   url1 = "/acc3d/allocate/userpermission.php";
   page = 1;
   count = 0;
-  tableSize = 10;
-  tableSizes = [10, 20, 30];
+  tableSize = 20;
+  tableSizes = [10, 20, 30, 50];
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredAssetCount: number = 0;
+  filteredBuildingCount: number = 0;
+  filteredOtherCount: number = 0;
+  filteredList: any[] = [];
   locale = 'th-be';
   locales = listLocales();
   previewPdfUrl: string = '';
@@ -308,28 +314,45 @@ this.apiService
     this.loading = true;
     this.datalist = null;
     this.datalistresearch = null;
-    this.datalistother= null;
+    this.datalistother = null;
+    this.filteredList = [];
+    this.filteredAssetCount = 0;
+    this.filteredBuildingCount = 0;
+    this.filteredOtherCount = 0;
     this.apiService
       .getdata(this.dataAdd, this.url)
       .pipe(first())
       .subscribe((data: any) => {
-        if (data.status == 1) {
-          this.datalist = data.data;
-          this.datalistresearch = data.dataresearch;
-          this.datalistother = data.dataother;
+        if (data && data.status == 1) {
+          this.datalist = Array.isArray(data.data) ? data.data : [];
+          this.datalistresearch = Array.isArray(data.dataresearch) ? data.dataresearch : [];
+          this.datalistother = Array.isArray(data.dataother) ? data.dataother : [];
           this.loading = null;
-          this.rownum = true;
           if (this.datalist.length == 0 && this.datalistresearch.length == 0 && this.datalistother.length == 0) {
             this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
-            this.datalist = data.data;
             this.rownum = null;
+          } else {
+            this.rownum = true;
           }
+          if (!Array.isArray(this.dataAdd.FNEXPENSES_CODE)) { this.dataAdd.FNEXPENSES_CODE = []; }
+          if (!Array.isArray(this.dataAdd.PLPROJECT_CODE)) { this.dataAdd.PLPROJECT_CODE = []; }
+          if (!Array.isArray(this.dataAdd.PLPROJECT_RSTATUS)) { this.dataAdd.PLPROJECT_RSTATUS = []; }
 
           for (let i = 0; i < this.datalist.length; i++) {
             this.dataAdd.FNEXPENSES_CODE[i] = this.datalist[i].FNEXPENSES_CODE;
             this.dataAdd.PLPROJECT_CODE[i] = this.datalist[i].PLPROJECT_CODE;
             this.dataAdd.PLPROJECT_RSTATUS[i] = this.datalist[i].PLPROJECT_RSTATUS;
           }
+          this.page = 1;
+          this.updateFilteredList();
+        } else {
+          this.datalist = [];
+          this.datalistresearch = [];
+          this.datalistother = [];
+          this.loading = null;
+          this.rownum = null;
+          this.page = 1;
+          this.updateFilteredList();
         }
       });
   }
@@ -662,27 +685,169 @@ this.apiService
   }
   onTableDataChange(event: any) {
     this.page = event;
-    this.fetchdatalist();
   }
 
-
-  onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+  onTableSizeChange(sizeOrEvent: any): void {
+    const value = typeof sizeOrEvent === 'object' ? sizeOrEvent?.target?.value : sizeOrEvent;
+    const parsed = Number(value);
+    this.tableSize = parsed > 0 ? parsed : 20;
     this.page = 1;
-    this.fetchdatalist();
   }
-  exportexcel(): void {
-    /* pass here the table id */
-    let element = document.getElementById('excel-table');
-    const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(element);
 
-    /* generate workbook and add the worksheet */
+  onSearchChange(): void {
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc'
+      ? 'fa-sort-up sort-icon-active'
+      : 'fa-sort-down sort-icon-active';
+  }
+
+  updateFilteredList(): void {
+    const term = (this.searchTerm ?? '').toString().trim().toLowerCase();
+    const numericCols = ['PLPROJECT_MONEY', 'PLPROJECT_MONEYT', 'FNEXPENSES_RMONEY'];
+    const dir = this.sortDirection === 'asc' ? 1 : -1;
+    const col = this.sortColumn;
+
+    const processRows = (source: any, assetType: number, groupLabel: string): any[] => {
+      let rows = (Array.isArray(source) ? source : []).map((row: any) => ({
+        ...row,
+        _assetType: assetType,
+        _groupLabel: groupLabel
+      }));
+      if (term) {
+        rows = rows.filter((row: any) => {
+          if (!row || typeof row !== 'object') {
+            return false;
+          }
+          return Object.values(row).some(
+            (val: any) => val !== null && val !== undefined && String(val).toLowerCase().includes(term)
+          );
+        });
+      }
+      if (col) {
+        rows.sort((a: any, b: any) => {
+          if (numericCols.includes(col)) {
+            const na = parseFloat(String(a?.[col] ?? '0').replace(/,/g, '')) || 0;
+            const nb = parseFloat(String(b?.[col] ?? '0').replace(/,/g, '')) || 0;
+            return (na - nb) * dir;
+          }
+          const sa = (a?.[col] ?? '').toString().trim();
+          const sb = (b?.[col] ?? '').toString().trim();
+          return sa.localeCompare(sb, 'th', { numeric: true, sensitivity: 'base' }) * dir;
+        });
+      }
+      return rows;
+    };
+
+    const assetRows = processRows(this.datalist, 1, 'ครุภัณฑ์');
+    const buildingRows = processRows(this.datalistresearch, 2, 'สิ่งก่อสร้าง');
+    const otherRows = processRows(this.datalistother, 3, 'อื่นๆ');
+
+    this.filteredAssetCount = assetRows.length;
+    this.filteredBuildingCount = buildingRows.length;
+    this.filteredOtherCount = otherRows.length;
+    this.filteredList = [...assetRows, ...buildingRows, ...otherRows];
+  }
+
+  getGroupCount(assetType: number): number {
+    if (assetType === 1) {
+      return this.filteredAssetCount;
+    }
+    if (assetType === 2) {
+      return this.filteredBuildingCount;
+    }
+    return this.filteredOtherCount;
+  }
+
+  shouldShowGroupHeader(indexOnPage: number, item: any): boolean {
+    const globalIdx = (this.page - 1) * this.tableSize + indexOnPage;
+    return indexOnPage === 0 || this.filteredList[globalIdx - 1]?._assetType !== item?._assetType;
+  }
+
+  getStatusStyle(item: any): { [key: string]: string } {
+    const rstatus = item?.PLPROJECT_RSTATUS !== null && item?.PLPROJECT_RSTATUS !== undefined
+      ? String(item.PLPROJECT_RSTATUS)
+      : '';
+    if (rstatus === '0' || rstatus === '1') {
+      return { 'background-color': '#FF8282', color: '#1e293b' };
+    }
+    if (rstatus === '2') {
+      return { 'background-color': '#FFC66F', color: '#1e293b' };
+    }
+    if (rstatus === '3') {
+      return { 'background-color': '#FFFF00', color: '#1e293b' };
+    }
+    if (rstatus === '4') {
+      return { 'background-color': '#66CCFF', color: '#1e293b' };
+    }
+    if (item?._assetType === 1) {
+      if (rstatus === '5') {
+        return { 'background-color': '#66FF66', color: '#1e293b' };
+      }
+      if (rstatus === '6') {
+        return { 'background-color': '#878383', color: '#ffffff' };
+      }
+      return { 'background-color': '#f59adb', color: '#1e293b' };
+    }
+    if (String(item?.PLSUBMONEYPAY_LEVEL ?? '') === '5') {
+      return { 'background-color': '#FF0000', color: '#ffffff' };
+    }
+    return { 'background-color': '#66FF66', color: '#1e293b' };
+  }
+
+  get filteredTotal(): number {
+    return this.filteredList.length;
+  }
+
+  get displayStart(): number {
+    return this.filteredTotal === 0 ? 0 : (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    return Math.min(this.page * this.tableSize, this.filteredTotal);
+  }
+
+  exportexcel(): void {
+    const headers = ['ที่', 'ประเภท', 'ชื่อครุภัณฑ์/สิ่งก่อสร้าง', 'สถานะ', 'จัดสรร', 'หลังโอน', 'จ่ายจริง', 'สถานะรายการ', 'การดำเนินงาน', 'วันที่สถานะ'];
+    const dataRows = this.filteredList.map((p: any, idx: number) => [
+      idx + 1,
+      p._groupLabel ?? '',
+      p.PLPROJECT_NAME ?? '',
+      p.PLPROJECTPSTATUS_NAME ?? '',
+      Number(p.PLPROJECT_MONEY) || 0,
+      Number(p.PLPROJECT_MONEYT) || 0,
+      Number(p.FNEXPENSES_RMONEY) || 0,
+      p.PLPROJECT_ASTATUS ?? '',
+      p.PLASSETMTDT_NAME ?? '',
+      p.PLPROJECTSTDT_DATE ?? ''
+    ]);
+    const ws: XLSX.WorkSheet = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
     const wb: XLSX.WorkBook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-
-    /* save to file */
     XLSX.writeFile(wb, this.fileName);
-
   }
       previewPdf(url: string) {
     this.previewPdfUrl = url;

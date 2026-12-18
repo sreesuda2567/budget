@@ -30,8 +30,11 @@ export class ApprovemiddleComponent implements OnInit {
   page = 1;
   count = 0;
   tableSize = 20;
-  tableSizes = [20,30,40];
+  tableSizes = [10, 20, 30, 50];
   searchTerm: any;
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
   rownum:any;
   rowpbi:any;
   rowpbu:any;
@@ -109,29 +112,30 @@ this.apiService
         });                 
 } 
 // ฟังก์ขันสำหรับการดึงข้อมูลครุภัณฑ์
-fetchdatalist(){  
- //console.log(this.dataAdd); 
-  this.dataAdd.opt = "readAll"; 
-  this.loading=true;
- this.apiService
-   .getdata(this.dataAdd,this.url)
-   .pipe(first())
-   .subscribe((data: any) => {
-     if(data.status==1){
-     // console.log(data); 
-     this.datalist = data.data;
-     this.rownum='true';
-     this.loading=null;
-     }else{
-      this.datalist=data.data; 
-       this.rownum=null;
-       this.loading=null;
-       this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
-     }
-     //this.rownum=this.datalist.length;
-
-   });
-   }
+fetchdatalist(){
+  this.dataAdd.opt = "readAll";
+  this.loading = true;
+  this.filteredList = [];
+  this.apiService
+    .getdata(this.dataAdd, this.url)
+    .pipe(first())
+    .subscribe((data: any) => {
+      if (data && data.status == 1) {
+        this.datalist = Array.isArray(data.data) ? data.data : [];
+        this.rownum = this.datalist.length > 0 ? 'true' : null;
+        this.loading = null;
+        this.page = 1;
+        this.updateFilteredList();
+      } else {
+        this.datalist = [];
+        this.rownum = null;
+        this.loading = null;
+        this.page = 1;
+        this.updateFilteredList();
+        this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
+      }
+    });
+}
   // ฟังก์ขันสำหรับการนำข้อมูลมาแสดงเพื่อแก้ไข
   editdata(id: any){ 
     this.localeService.use(this.locale); 
@@ -210,17 +214,91 @@ fetchdatalist(){
     parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     return parts.join(".");
   } 
-  // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
-  onTableDataChange(event: any){
+  // ฟังก์ขัน การแสดงข้อมูลตามต้องการ
+  onTableDataChange(event: any) {
     this.page = event;
-    this.fetchdata();
-    } 
-     
-    
-    onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+  }
+
+  onTableSizeChange(sizeOrEvent: any): void {
+    const value = typeof sizeOrEvent === 'object' ? sizeOrEvent?.target?.value : sizeOrEvent;
+    const parsed = Number(value);
+    this.tableSize = parsed > 0 ? parsed : 20;
     this.page = 1;
-    this.fetchdata();
-    } 
+  }
+
+  onSearchChange(): void {
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc'
+      ? 'fa-sort-up sort-icon-active'
+      : 'fa-sort-down sort-icon-active';
+  }
+
+  updateFilteredList(): void {
+    const term = (this.searchTerm ?? '').toString().trim().toLowerCase();
+    const numericCols = ['PLMIDDLEBUDGET_MONEY', 'PLMIDDLEBUDGET_AMONEY'];
+    const dir = this.sortDirection === 'asc' ? 1 : -1;
+    const col = this.sortColumn;
+
+    let rows = Array.isArray(this.datalist) ? [...this.datalist] : [];
+    if (term) {
+      rows = rows.filter((row: any) => {
+        if (!row || typeof row !== 'object') {
+          return false;
+        }
+        return Object.values(row).some(
+          (val: any) => val !== null && val !== undefined && String(val).toLowerCase().includes(term)
+        );
+      });
+    }
+    if (col) {
+      rows.sort((a: any, b: any) => {
+        if (numericCols.includes(col)) {
+          const na = parseFloat(String(a?.[col] ?? '0').replace(/,/g, '')) || 0;
+          const nb = parseFloat(String(b?.[col] ?? '0').replace(/,/g, '')) || 0;
+          return (na - nb) * dir;
+        }
+        const sa = (a?.[col] ?? '').toString().trim();
+        const sb = (b?.[col] ?? '').toString().trim();
+        return sa.localeCompare(sb, 'th', { numeric: true, sensitivity: 'base' }) * dir;
+      });
+    }
+    this.filteredList = rows;
+  }
+
+  get filteredTotal(): number {
+    return this.filteredList.length;
+  }
+
+  get displayStart(): number {
+    return this.filteredTotal === 0 ? 0 : (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    return Math.min(this.page * this.tableSize, this.filteredTotal);
+  } 
 
 }
