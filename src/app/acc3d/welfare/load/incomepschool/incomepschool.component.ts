@@ -47,6 +47,10 @@ export class IncomepschoolComponent implements OnInit {
   url1 = "/acc3d/welfare/userpermission.php";
   previewPdfUrl: string = '';
   safePdfUrl: SafeResourceUrl = '';
+  dataSeq: any;
+  previewPdfRawLink: string | null = null;
+  previewPdfLink: SafeResourceUrl | null = null;
+  loadingSeq: boolean = false;
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
@@ -90,12 +94,24 @@ export class IncomepschoolComponent implements OnInit {
       });  
     }
       // ฟังก์ขันสำหรับการนำข้อมูลมาแสดงเพื่อแก้ไข
-  editdata(id: any, mail: any, name: any,money:any) {
+  editdata(id: any, mail: any, name: any, money: any) {
     this.setshowbti();
+    this.closePreview();
+    this.dataSeq = [];
+    this.loadingSeq = true;
     this.dataAdd.FEREIM_CODE = id;
     this.dataAdd.USERNAME_CISCO = mail;
     this.dataAdd.FSTF_FNAME = name;
     this.dataAdd.FEREIM_WMONEY = money;
+    this.apiService
+      .getById(id, this.url)
+      .pipe(first())
+      .subscribe((data: any) => {
+        this.dataSeq = Array.isArray(data?.data3) ? data.data3 : [];
+        this.loadingSeq = false;
+      }, () => {
+        this.loadingSeq = false;
+      });
   }
   // ฟังก์ขันสำหรับการนำข้อมูลมาแสดงเพื่อแก้ไข
   editdatat(id: any) {
@@ -251,5 +267,25 @@ export class IncomepschoolComponent implements OnInit {
       return false;
     }
     return this.datalisthistory.some((item: any) => !!(item.FEREIMREC_LINK || item.FEDUCREC_LINK || item.REC_LINK));
+  }
+
+  exportpdf(link: any) {
+    if (link) {
+      window.open(link, '_blank');
+    }
+  }
+
+  openInlinePdf(url: string) {
+    if (!url) {
+      return;
+    }
+    const cleanUrl = String(url).trim().replace(/^http:\/\//i, 'https://');
+    this.previewPdfRawLink = cleanUrl;
+    this.previewPdfLink = this.sanitizer.bypassSecurityTrustResourceUrl(cleanUrl + '#navpanes=0');
+  }
+
+  closePreview() {
+    this.previewPdfLink = null;
+    this.previewPdfRawLink = null;
   }
 }

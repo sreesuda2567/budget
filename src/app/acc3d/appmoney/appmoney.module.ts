@@ -61,6 +61,10 @@ import { Load3dappComponent } from './check/load3dapp/load3dapp.component';
 import { Load3dfappComponent } from './check/load3dfapp/load3dfapp.component';
 import { AnnalsendckComponent } from './check/annalsendck/annalsendck.component';
 import { ApdashboardComponent } from './apdashboard/apdashboard.component';
+import { RgotckComponent } from './rgot/rgotck/rgotck.component';
+import { RgotappComponent } from './rgot/rgotapp/rgotapp.component';
+import { RgotloadComponent } from './rgot/rgotload/rgotload.component';
+import { RgotloadfComponent } from './rgot/rgotloadf/rgotloadf.component';
 
 @NgModule({
   declarations: [
@@ -114,7 +118,11 @@ import { ApdashboardComponent } from './apdashboard/apdashboard.component';
     Load3dappComponent,
     Load3dfappComponent,
     AnnalsendckComponent,
-    ApdashboardComponent
+    ApdashboardComponent,
+    RgotckComponent,
+    RgotappComponent,
+    RgotloadComponent,
+    RgotloadfComponent
   ],
   imports: [
         CommonModule,

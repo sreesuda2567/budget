@@ -19,7 +19,7 @@ import Swal from 'sweetalert2';
   styleUrls: ['./incomepmedical.component.scss']
 })
 export class IncomepmedicalComponent implements OnInit {
- title = 'angular-app';
+  title = 'angular-app';
   fileName = 'report.xlsx';
   userList = [{}]
 
@@ -31,7 +31,7 @@ export class IncomepmedicalComponent implements OnInit {
   datalisthistory: any;
   loading: any;
   loadingdetail: any;
-  dataAdd: any = { };
+  dataAdd: any = {};
   clickshow: any;
   searchTerm: any;
   show: any;
@@ -42,14 +42,17 @@ export class IncomepmedicalComponent implements OnInit {
   locale = 'th-be';
   locales = listLocales();
   rownum: any;
+  dataSeq: any;
   datareceipt: any;
   url = "/acc3d/welfare/load/incomepmedical.php";
   url1 = "/acc3d/welfare/userpermission.php";
   previewPdfUrl: string = '';
   safePdfUrl: SafeResourceUrl = '';
-
+  previewPdfRawLink: string | null = null;
+  previewPdfLink: SafeResourceUrl | null = null;
+  loadingSeq: boolean = false;
   constructor(
-        private tokenStorage: TokenStorageService,
+    private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
     private toastr: ToastrService,
     private route: ActivatedRoute,
@@ -61,25 +64,25 @@ export class IncomepmedicalComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
-        this.localeService.use(this.locale);
+    this.localeService.use(this.locale);
     this.dataAdd.citizen = this.tokenStorage.getUser().citizen;
     this.dataAdd.STAFFTYPE_ID = '';
     this.fetchdata();
   }
   fetchdata() {
-      var varP = {
-        "opt": "viewp",
-        "citizen": this.tokenStorage.getUser().citizen
-      }
-      //ดึงรายการคณะตามสิทธิ์
-      this.apiService.getdata(varP, this.url1)
-        .pipe(first())
-        .subscribe((data: any) => {
-          this.datarstatus = data;
-          this.dataAdd.PRIVILEGE_RSTATUS = data[0].PRIVILEGE_RSTATUS;
-          this.fetchdatalist();
-        });
-   
+    var varP = {
+      "opt": "viewp",
+      "citizen": this.tokenStorage.getUser().citizen
+    }
+    //ดึงรายการคณะตามสิทธิ์
+    this.apiService.getdata(varP, this.url1)
+      .pipe(first())
+      .subscribe((data: any) => {
+        this.datarstatus = data;
+        this.dataAdd.PRIVILEGE_RSTATUS = data[0].PRIVILEGE_RSTATUS;
+        this.fetchdatalist();
+      });
+
     var varR = {
       "opt": "viewFNRESTATUS"
     }
@@ -88,77 +91,89 @@ export class IncomepmedicalComponent implements OnInit {
       .pipe(first())
       .subscribe((data: any) => {
         this.datareceipt = data;
-      });  
-    }
-    fetchdataCam() {
-      this.dataFac = null;
-      this.dataAdd.opt = "viewfac";
-      this.apiService
-        .getdata(this.dataAdd, this.url1)
-        .pipe(first())
-        .subscribe((data: any) => {
-          this.dataFac = data;
-          this.dataAdd.FACULTY_CODE = '';
-        });
-    }
-    applyLocale(pop: any) {
-      this.localeService.use(this.locale);
-    }
-    datenow(datenow: any) {
-      const yyyy = datenow.getFullYear();
-      let mm = datenow.getMonth() + 1; // Months start at 0!
-      let dd = datenow.getDate();
-      return yyyy + '-' + mm + '-' + dd;
-    }
-    fetchdatalist() {
-      this.loading = true;
-      this.datalist = null;
-      this.dataAdd.opt = "readAll";
-      this.apiService
-        .getdata(this.dataAdd, this.url)
-        .pipe(first())
-        .subscribe((data: any) => {
-          if (data.status == '1') {
-            this.datalist = data.data;
-            this.dataAdd.CAMPUS_NAME = data.CAMPUS_NAME;
-            this.dataAdd.PLINCOME_NAME = data.PLINCOME_NAME;
-            this.loading = null;
-            this.rownum = 1;
-  
-          } else {
-            this.rownum = null;
-            this.loading = null;
-            this.datalist = data.data;
-            this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
-          }
-        });
-    }
+      });
+  }
+  fetchdataCam() {
+    this.dataFac = null;
+    this.dataAdd.opt = "viewfac";
+    this.apiService
+      .getdata(this.dataAdd, this.url1)
+      .pipe(first())
+      .subscribe((data: any) => {
+        this.dataFac = data;
+        this.dataAdd.FACULTY_CODE = '';
+      });
+  }
+  applyLocale(pop: any) {
+    this.localeService.use(this.locale);
+  }
+  datenow(datenow: any) {
+    const yyyy = datenow.getFullYear();
+    let mm = datenow.getMonth() + 1; // Months start at 0!
+    let dd = datenow.getDate();
+    return yyyy + '-' + mm + '-' + dd;
+  }
+  fetchdatalist() {
+    this.loading = true;
+    this.datalist = null;
+    this.dataAdd.opt = "readAll";
+    this.apiService
+      .getdata(this.dataAdd, this.url)
+      .pipe(first())
+      .subscribe((data: any) => {
+        if (data.status == '1') {
+          this.datalist = data.data;
+          this.dataAdd.CAMPUS_NAME = data.CAMPUS_NAME;
+          this.dataAdd.PLINCOME_NAME = data.PLINCOME_NAME;
+          this.loading = null;
+          this.rownum = 1;
+
+        } else {
+          this.rownum = null;
+          this.loading = null;
+          this.datalist = data.data;
+          this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
+        }
+      });
+  }
   // ฟังก์ขันสำหรับการนำข้อมูลมาแสดงเพื่อแก้ไข
-  editdata(id: any, mail: any, name: any,money:any) {
+  editdata(id: any, mail: any, name: any, money: any) {
     this.setshowbti();
+    this.closePreview();
+    this.dataSeq = [];
+    this.loadingSeq = true;
     this.dataAdd.FEREIM_CODE = id;
     this.dataAdd.USERNAME_CISCO = mail;
     this.dataAdd.FSTF_FNAME = name;
     this.dataAdd.FEREIM_WMONEY = money;
+    this.apiService
+      .getById(id, this.url)
+      .pipe(first())
+      .subscribe((data: any) => {
+        this.dataSeq = Array.isArray(data?.data3) ? data.data3 : [];
+        this.loadingSeq = false;
+      }, () => {
+        this.loadingSeq = false;
+      });
   }
-    // ฟังก์ขันสำหรับการนำข้อมูลมาแสดงเพื่อแก้ไข
-editdatat(id: any) {
- this.apiService
+  // ฟังก์ขันสำหรับการนำข้อมูลมาแสดงเพื่อแก้ไข
+  editdatat(id: any) {
+    this.apiService
       .getById(id, this.url)
       .pipe(first())
       .subscribe((data: any) => {
         this.datalistdetail = data.data;
         this.datalisthistory = data.data2;
-                   
-        
+
+
       });
 
   }
   setshowbti() {
-    this.dataAdd.FNRESTATUS_CODE ='4';
-    this.dataAdd.FNEXACCTD_NOTE ='';
+    this.dataAdd.FNRESTATUS_CODE = '4';
+    this.dataAdd.FNEXACCTD_NOTE = '';
   }
-   //ส่งอีเมลสถานะใบเสร็จ
+  //ส่งอีเมลสถานะใบเสร็จ
   sendemail() {
     if (this.dataAdd.FNEXACCTD_NOTE == '') {
       this.toastr.warning("แจ้งเตือน:กรุณากรอกหมายเหตุ");
@@ -169,29 +184,29 @@ editdatat(id: any) {
         .getupdate(this.dataAdd, this.url)
         .pipe(first())
         .subscribe((data: any) => {
-           this.fetchdatalist();
-           this.toastr.success("แจ้งเตือน:ส่งอีเมลเรียบร้อยแล้ว");
-           document.getElementById("ModalClose")?.click();
+          this.fetchdatalist();
+          this.toastr.success("แจ้งเตือน:ส่งอีเมลเรียบร้อยแล้ว");
+          document.getElementById("ModalClose")?.click();
         });
 
     }
   }
-    updatereceipt() {
+  updatereceipt() {
     if (this.dataAdd.FNRESTATUS_CODE == '') {
       this.toastr.warning("แจ้งเตือน:กรุณาเลือกสถานะใบเสร็จ");
-    } else {  
-    this.dataAdd.opt = "updatereceipt";
-    this.apiService
-      .getupdate(this.dataAdd, this.url)
-      .pipe(first())
-      .subscribe((data: any) => {
-        //console.log(data.status);       
-        if (data.status == 1) {
-          this.fetchdatalist();
-          this.toastr.success("แจ้งเตือน:บันทึกข้อมูลเรียบร้อยแล้ว");
-          document.getElementById("ModalClose")?.click();
-        }
-      });
+    } else {
+      this.dataAdd.opt = "updatereceipt";
+      this.apiService
+        .getupdate(this.dataAdd, this.url)
+        .pipe(first())
+        .subscribe((data: any) => {
+          //console.log(data.status);       
+          if (data.status == 1) {
+            this.fetchdatalist();
+            this.toastr.success("แจ้งเตือน:บันทึกข้อมูลเรียบร้อยแล้ว");
+            document.getElementById("ModalClose")?.click();
+          }
+        });
     }
   }
 
@@ -219,5 +234,22 @@ editdatat(id: any) {
       return 0;
     }
     return this.datalisthistory.reduce((sum: number, item: any) => sum + (parseFloat(item.FEREIM_WMONEY) || 0), 0);
+  }
+  exportpdf(link: any) {
+    let url = link;
+    window.open(url, '_blank');
+  }
+  openInlinePdf(url: string) {
+    if (!url) {
+      return;
+    }
+    const cleanUrl = String(url).trim().replace(/^http:\/\//i, 'https://');
+    this.previewPdfRawLink = cleanUrl;
+    this.previewPdfLink = this.sanitizer.bypassSecurityTrustResourceUrl(cleanUrl + '#navpanes=0');
+  }
+
+  closePreview() {
+    this.previewPdfLink = null;
+    this.previewPdfRawLink = null;
   }
 }

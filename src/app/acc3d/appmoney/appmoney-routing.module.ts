@@ -52,6 +52,10 @@ import { Load3dappComponent } from './check/load3dapp/load3dapp.component';
 import { Load3dfappComponent } from './check/load3dfapp/load3dfapp.component';
 import { AnnalsendckComponent } from './check/annalsendck/annalsendck.component';
 import { ApdashboardComponent } from './apdashboard/apdashboard.component';
+import { RgotckComponent } from './rgot/rgotck/rgotck.component';
+import { RgotappComponent } from './rgot/rgotapp/rgotapp.component';
+import { RgotloadComponent } from './rgot/rgotload/rgotload.component';
+import { RgotloadfComponent } from './rgot/rgotloadf/rgotloadf.component';
 
 const routes: Routes = [
   { path: '', component: HomeComponent , children : [
@@ -106,6 +110,10 @@ const routes: Routes = [
     { path: 'load3dapp', component : Load3dappComponent , canActivate: [AuthGuard]},
     { path: 'load3dfapp', component : Load3dfappComponent , canActivate: [AuthGuard]},
     { path: 'annalsendck', component : AnnalsendckComponent , canActivate: [AuthGuard]},
+    { path: 'rqotck', component : RgotckComponent , canActivate: [AuthGuard]},
+    { path: 'rqotapp', component : RgotappComponent , canActivate: [AuthGuard]},
+    { path: 'rqotload', component : RgotloadComponent , canActivate: [AuthGuard]},
+    { path: 'rqotloadf', component : RgotloadfComponent , canActivate: [AuthGuard]},
     
     
     { path: '**', redirectTo: '' }

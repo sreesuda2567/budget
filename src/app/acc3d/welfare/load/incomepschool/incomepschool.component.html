@@ -66,9 +66,13 @@
                     <td>{{p.STAFFTYPE_NAME}}</td>
                     <td align="right">{{p.FEDUCAPIO_RMONEY| number : '1.2-2'}} </td>
                     <td align="left">
+                        <a role="button" title="สถานะ" class="btn btn-primary text-white"
+                            data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" aria-controls="offcanvasRight"
+                            (click)="editdata(p.FEDUCATION_CODE,p.USERNAME_CISCO,p.STF_FNAME,p.FEDUCAPIO_RMONEY)">
+                            <i class="fa-solid fa-eye"></i></a> &nbsp;
                         <span *ngIf="p.link">
                             <a role="button" title="รายงาน" class="btn btn-success text-white"
-                             (click)="previewPdf(p.link)" (click)="editdatat(p.FEDUCATION_CODE || p.FEREIM_CODE)">
+                             (click)="previewPdf(p.link); editdatat(p.FEDUCATION_CODE || p.FEREIM_CODE)">
                                 <i class="fas fa-file-alt"></i></a>
                             &nbsp; </span>
                           <button type="submit" title="สถานะใบเสร็จ" class="btn btn-danger text-white" id="submitupdate"
@@ -336,4 +340,81 @@
   <div class="pdf-preview-body">
         <iframe *ngIf="safePdfUrl" [src]="safePdfUrl" width="100%" height="100%"></iframe>
     </div>
+</div>
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasRight" data-bs-backdrop="static"
+  aria-labelledby="offcanvasRightLabel" [ngStyle]="{'width': previewPdfRawLink ? '85vw' : '400px'}"
+  style="transition: width 0.3s ease;">
+  <div class="offcanvas-header bg-primary text-white">
+    <h5 id="offcanvasRightLabel" class="mb-0"><i class="fa-solid fa-clock-rotate-left me-2"></i>สถานะดำเนินการ</h5>
+    <button type="button" class="btn-close text-reset bg-white" data-bs-dismiss="offcanvas" aria-label="Close"
+      (click)="closePreview()"></button>
+  </div>
+  <div class="offcanvas-body">
+    <div class="row h-100">
+      <!-- PDF Preview Panel -->
+      <div [ngClass]="(dataSeq?.length || loadingSeq) ? 'col-md-8' : 'col-12'" class="h-100" *ngIf="previewPdfRawLink"
+        [style.border-right]="(dataSeq?.length || loadingSeq) ? '2px solid #dee2e6' : 'none'">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="mb-0 fw-bold"><i class="fa-solid fa-file-pdf text-danger me-2"></i>ดูเอกสาร</h6>
+          <div>
+            <button type="button" class="btn btn-sm btn-outline-primary me-1" title="เปิดในแท็บใหม่"
+              (click)="exportpdf(previewPdfRawLink)">
+              <i class="fa-solid fa-up-right-from-square"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="closePreview()">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+        <iframe [src]="previewPdfLink"
+          style="width: 100%; height: calc(100% - 40px); border: none; border-radius: 4px;"></iframe>
+      </div>
+      <!-- Timeline Panel -->
+      <div [ngClass]="previewPdfRawLink ? 'col-md-4' : 'col-12'" class="h-100"
+        style="overflow-y: auto;">
+        <div *ngIf="loadingSeq" class="d-flex justify-content-center align-items-center py-5">
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">กำลังโหลด...</span>
+          </div>
+        </div>
+        <div *ngIf="!loadingSeq && (!dataSeq || dataSeq.length === 0)" class="text-center text-muted py-5">
+          <i class="fa-regular fa-folder-open fa-2x mb-2 d-block"></i>
+          ไม่พบข้อมูลสถานะดำเนินการ
+        </div>
+        <div class="row" *ngIf="!loadingSeq && dataSeq?.length">
+          <div class="col-md-1"></div>
+          <div class="col-md-11">
+            <section class="py-5">
+              <ul class="timeline-with-icons">
+                <li class="timeline-item mb-5" *ngFor="let item of dataSeq">
+                  <span *ngIf="item.FECSTATUS_CODE !='3'" class="timeline-icon">
+                    <i class="fa-solid fa-eye text-success"></i>
+                  </span>
+                  <span *ngIf="item.FECSTATUS_CODE =='3'" class="timeline-icon">
+                    <i class="fa-solid fa-eye text-danger"></i>
+                  </span>
+
+                  <h6 class="fw-bold">{{item.FECSTATUS_NAME}}</h6>
+                  <p class="text-muted mb-2 fw-bold">{{item.FEDSEQ_DATE}}</p>
+                  <p *ngIf="item.FEDSEQ_LINK" class="text-muted">
+                    ไฟล์ :
+                    <button *ngIf="item.FEDSEQ_LINK" type="button" class="btn btn-success" title="ดูไฟล์"
+                      (click)="openInlinePdf(item.FEDSEQ_LINK)"><i class="fa-solid fa-file-pdf"></i></button>
+                  </p>
+                  <p *ngIf="item.EBOOKSEQ_DETAIL" class="text-muted">
+                    หมายเหตุ : {{item.EBOOKSEQ_DETAIL}}
+                  </p>
+
+                  <p class="text-muted" align="right">
+                    <i class="fa-solid fa-circle-user"></i> ผู้ทำรายการ : {{item.STF_FNAME}}
+                    {{item.STF_LNAME}}
+                  </p>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>

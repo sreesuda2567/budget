@@ -255,6 +255,33 @@
                 <li *ngIf="datastatus=='A' || datastatus=='1'  || datastatus=='3'|| datastatus=='2'|| datastatus=='4' " class="nav-item">
                     <a class="nav-link active" aria-current="page" routerLink="reportday">ส่งรายงานประจำวัน</a>
                 </li>-->
+                <li *ngIf="datastatus=='A' || datastatus=='1' || datastatus=='2'  || datastatus=='3'"
+                                        class="nav-item dropdown">
+                                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
+                                                data-bs-toggle="dropdown" aria-expanded="false">
+                                                <i class="fas fa-file-alt text-info me-1"></i>ปฏิบัติงานนอกเวลา
+                                        </a>
+                                        <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                                <li>
+                                                        <a class="dropdown-item" routerLink="rqotck"><i
+                                                                        class="fas fa-plus text-success me-1"></i>ตรวจเอกสาร</a>
+                                                </li>
+
+                                                <li>
+                                                        <a class="dropdown-item" routerLink="rqotapp"><i
+                                                                        class="fas fa-file-invoice text-primary me-1"></i>ออกใบปะหน้าเบิก</a>
+                                                </li>
+                                                <li>
+                                                        <a class="dropdown-item" routerLink="rqotload"><i
+                                                                        class="fas fa-download text-warning me-1"></i>ออกใบโหลด(ขบ)</a>
+                                                </li>
+                                                <li>
+                                                        <a class="dropdown-item" routerLink="rqotloadf"><i
+                                                                        class="fas fa-file-export text-danger me-1"></i>ออกใบปะหน้าจ่าย</a>
+                                                </li>
+
+                                        </ul>
+                                </li>
                                 <li *ngIf="datastatus=='A' || datastatus=='1'  || datastatus=='3'|| datastatus=='2'|| datastatus=='4' || datastatus=='E'|| datastatus=='9' "
                                         class="nav-item dropdown">
                                         <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
