@@ -415,6 +415,7 @@ export class AnnalsendckComponent implements OnInit {
     this.dataAdd.CITIZEN_IDB = '';
     this.dataAdd.FNANNALS_MONEYC = '';
     this.dataAdd.USERNAME_CISCO = '';
+    this.dataAdd.USERNAME_CISCOA = '';
     this.dataAdd.FNANNALS_BOOK_AT = '';
     this.dataAdd.FSTF_FNAME = '';
     this.dataAdd.FNEXACCTD_NOTE = '';
@@ -431,7 +432,7 @@ export class AnnalsendckComponent implements OnInit {
     this.dataAdd.FRACCMONEY = [];
   }
   // ฟังก์ขันสำหรับการนำข้อมูลมาแสดงเพื่อแก้ไข
-  editdata(code: any, link: any, money: any, name: any, date: any, fname: any, linkclear: any = null, linkreport: any = null) {
+  editdata(code: any, link: any, money: any, name: any, date: any, fname: any, linkclear: any = null, linkreport: any = null, usernameCiscoA: any = '') {
     this.setshowbti();
     this.onChangeedoc();
     this.onChangechief();
@@ -440,8 +441,9 @@ export class AnnalsendckComponent implements OnInit {
     this.dataAdd.FSTF_FNAME = fname;
     this.dataAdd.FNANNALS_BOOK_AT = date;
     this.dataAdd.USERNAME_CISCO = name;
+    this.dataAdd.USERNAME_CISCOA = usernameCiscoA || '';
     this.dataAdd.FNANNALS_CODE = code;
-    this.dataAdd.FNANNALS_MONEYC = parseFloat(money).toFixed(2);
+    this.dataAdd.FNANNALS_MONEYC = (money != null && money !== '') ? parseFloat(money).toFixed(2) : '';
     this.dataAdd.linkclear = linkclear;
     this.dataAdd.linkreport = linkreport;
     this.rowpbi = true;

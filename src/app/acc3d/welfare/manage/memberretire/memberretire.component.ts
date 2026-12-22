@@ -31,7 +31,10 @@ export class MemberretireComponent implements OnInit {
   loadingdetail: any;
   dataAdd: any = { };
   clickshow: any;
-  searchTerm: any;
+  searchTerm: string = '';
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
   show: any;
   dataPro: any;
   datarstatus: any;
@@ -173,23 +176,25 @@ export class MemberretireComponent implements OnInit {
   }
   fetchdatalist() {
     this.loading = true;
-    this.datalist = null;
+    this.datalist = [];
+    this.filteredList = [];
+    this.sortColumn = '';
+    this.sortDirection = 'asc';
     this.dataAdd.opt = "readAll";
     this.apiService
       .getdata(this.dataAdd, this.url)
       .pipe(first())
       .subscribe((data: any) => {
-        if (data.status == '1') {
+        this.loading = null;
+        if (data && data.status == '1' && Array.isArray(data.data)) {
           this.datalist = data.data;
-          this.loading = null;
           this.rownum = 1;
-
         } else {
           this.rownum = null;
-          this.loading = null;
-          this.datalist = data.data;
+          this.datalist = Array.isArray(data?.data) ? data.data : [];
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
+        this.updateFilteredList();
       });
   }
   // ฟังก์ชันสำหรับการลบข้อมูล
@@ -403,5 +408,52 @@ this.rowpbu=true;
     /* save to file */
     XLSX.writeFile(wb, this.fileName);
 
+  }
+  onSearchChange(): void {
+    this.updateFilteredList();
+  }
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.updateFilteredList();
+  }
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.updateFilteredList();
+  }
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort';
+    }
+    return this.sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down';
+  }
+  updateFilteredList(): void {
+    const source = Array.isArray(this.datalist) ? this.datalist : [];
+    const keyword = (this.searchTerm || '').toString().trim().toLowerCase();
+
+    let result = source.filter((item: any) => {
+      if (!keyword) {
+        return true;
+      }
+      return Object.values(item || {}).some((val: any) =>
+        val !== null && val !== undefined && String(val).toLowerCase().includes(keyword)
+      );
+    });
+
+    if (this.sortColumn) {
+      const col = this.sortColumn;
+      const dir = this.sortDirection === 'asc' ? 1 : -1;
+      result = [...result].sort((a: any, b: any) => {
+        const valA = String(a?.[col] ?? '');
+        const valB = String(b?.[col] ?? '');
+        return valA.localeCompare(valB, 'th') * dir;
+      });
+    }
+
+    this.filteredList = result;
   }
 }

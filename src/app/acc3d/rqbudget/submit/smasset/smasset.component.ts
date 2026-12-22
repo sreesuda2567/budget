@@ -21,7 +21,10 @@ export class SmassetComponent implements OnInit {
   datarstatus: any;
   rownum: any;
   datalist: any;
-  searchTerm: any;
+  searchTerm: string = '';
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
   loading: any;
   loadingapp: any;
   datalistapp: any;
@@ -113,26 +116,35 @@ fetchdata() {
   fetchdatalistapp() {
     this.dataAdd.opt = "readAllapp";
     this.loadingapp = true;
-    this.datalistapp = null;
+    this.datalistapp = [];
+    this.filteredList = [];
+    this.sortColumn = '';
+    this.sortDirection = 'asc';
+    this.dataAdd.check = [];
+    this.dataAdd.PRASSET_CODEA = [];
+    this.dataAdd.PRASSET_MONEY = [];
+    this.dataAdd.checkall = false;
     // console.log(1);
     this.apiService
       .getdata(this.dataAdd, this.url)
       .pipe(first())
       .subscribe((data: any) => {
-        if (data.status == 1) {
+        this.loadingapp = null;
+        if (data && data.status == 1 && Array.isArray(data.data)) {
           this.datalistapp = data.data;
-          this.loadingapp = null;
           this.rownum = true;
           for (let i = 0; i < this.datalistapp.length; i++) {
+            this.datalistapp[i]._origIndex = i;
             this.dataAdd.PRASSET_CODEA[i] = this.datalistapp[i].PRASSET_CODE;
-            this.dataAdd.PRASSET_MONEY[i] = this.datalistapp[i].PRASSET_MONEY*this.datalistapp[i].PRASSET_NUMBER;
+            this.dataAdd.PRASSET_MONEY[i] = this.datalistapp[i].PRASSET_MONEY * this.datalistapp[i].PRASSET_NUMBER;
+            this.dataAdd.check[i] = false;
           }
         } else {
-          this.datalistapp = data.data;
-          this.loadingapp = null;
+          this.datalistapp = Array.isArray(data?.data) ? data.data : [];
           this.rownum = null;
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
+        this.updateFilteredList();
       });
   }
   showapp(code: any, name: any) {
@@ -203,16 +215,80 @@ fetchdata() {
     });
     }  
   }
-  checkall() {
-    if(this.dataAdd.checkall==true){
-      for (let i = 0; i < this.datalistapp.length; i++) {
-       this.dataAdd.check[i]=false;
+  checkall(): void {
+    const checked = !!this.dataAdd.checkall;
+    for (const row of this.filteredList) {
+      if (row && row._origIndex !== undefined) {
+        this.dataAdd.check[row._origIndex] = checked;
       }
-    }else{
-      for (let i = 0; i < this.datalistapp.length; i++) {
-        this.dataAdd.check[i]=true;
-       }
-    }  
+    }
+  }
+  syncCheckAll(): void {
+    if (!this.filteredList || this.filteredList.length === 0) {
+      this.dataAdd.checkall = false;
+      return;
+    }
+    this.dataAdd.checkall = this.filteredList.every(
+      (row: any) => row && row._origIndex !== undefined && !!this.dataAdd.check[row._origIndex]
+    );
+  }
+  onSearchChange(): void {
+    this.updateFilteredList();
+  }
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.updateFilteredList();
+  }
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.updateFilteredList();
+  }
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort';
+    }
+    return this.sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down';
+  }
+  updateFilteredList(): void {
+    const source = Array.isArray(this.datalistapp) ? this.datalistapp : [];
+    const keyword = (this.searchTerm || '').toString().trim().toLowerCase();
+
+    let result = source.filter((item: any) => {
+      if (!keyword) {
+        return true;
+      }
+      return Object.entries(item || {}).some(([key, val]) =>
+        key !== '_origIndex' && val !== null && val !== undefined && String(val).toLowerCase().includes(keyword)
+      );
+    });
+
+    if (this.sortColumn) {
+      const col = this.sortColumn;
+      const dir = this.sortDirection === 'asc' ? 1 : -1;
+      result = [...result].sort((a: any, b: any) => {
+        if (col === 'TOTAL_MONEY') {
+          const numA = (Number(a?.PRASSET_MONEY || 0) * Number(a?.PRASSET_NUMBER || 0)) || 0;
+          const numB = (Number(b?.PRASSET_MONEY || 0) * Number(b?.PRASSET_NUMBER || 0)) || 0;
+          return (numA - numB) * dir;
+        }
+        if (col === 'PRYEARASSET_CODE') {
+          const numA = Number(String(a?.[col] || 0).replace(/,/g, '')) || 0;
+          const numB = Number(String(b?.[col] || 0).replace(/,/g, '')) || 0;
+          return (numA - numB) * dir;
+        }
+        const valA = String(a?.[col] ?? '');
+        const valB = String(b?.[col] ?? '');
+        return valA.localeCompare(valB, 'th', { numeric: true }) * dir;
+      });
+    }
+
+    this.filteredList = result;
+    this.syncCheckAll();
   }
     returnedit(id: any, name: any) {
       

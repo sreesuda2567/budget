@@ -71,81 +71,81 @@
         <div class="row justify-content-center center-screen" *ngIf="loading">
             <div class="spinner-border " role="status" id="loading"></div>
         </div>
-        <div *ngIf="rownum" class="shadow alert alert-secondary" role="alert">
-            <div class="row">
-                <div class="col-md-9">
-                    <button type="button" class="btn btn-success" (click)="exportexcel()">
-                        <i class="fa-sharp fa-solid fa-file-excel"></i>&nbsp;Export
-                        Excel</button>
-                </div>
-                <div class="col-md-3">
-                    <div class="input-group">
-                        <input class="form-control border-end-0 border" type="search" placeholder="ค้นหาข้อมูล"
-                            id="example-search-input" [(ngModel)]="searchTerm">
-                        <span class="input-group-append">
-                            <button
-                                class="btn btn-outline-secondary bg-white border-start-0 border-bottom-0 border ms-n5"
-                                type="button">
-                                <i class="fa fa-search"></i>
-                            </button>
-                        </span>
-                    </div>
-                </div>
+        <div *ngIf="rownum" class="epmedical-control-toolbar">
+            <div class="epmedical-control-toolbar-left">
+                <button type="button" class="btn btn-success btn-sm toolbar-export-btn" (click)="exportexcel()">
+                    <i class="fa-sharp fa-solid fa-file-excel me-1"></i>Export Excel
+                </button>
+            </div>
+            <div class="epmedical-control-toolbar-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input class="form-control toolbar-search-input" type="text" placeholder="ค้นหาข้อมูล..."
+                    id="example-search-input" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()">
+                <button *ngIf="searchTerm" type="button" class="search-clear-btn" (click)="clearSearch()" title="ล้างคำค้นหา">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
         </div>
-        <div class="table-responsive-lg">
-            <table *ngIf="rownum" id="excel-table" class="table btn-font3" width="150%"
-                class="table table-bordered table-striped table-hover">
+        <div *ngIf="rownum" class="table-responsive-lg epmedical-control-table-wrap">
+            <table id="excel-table" class="table epmedical-control-table tableFixHead mb-0">
                 <thead>
-                    <tr class="bg-info">
-                        <th>
-                            <div align="center">ที่</div>
+                    <tr>
+                        <th class="text-center" style="width: 56px;">#</th>
+                        <th class="sortable" (click)="sortBy('FACULTY_TNAME')">
+                            <i class="fa-regular fa-building me-1"></i>คณะ/หน่วยงาน
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FACULTY_TNAME'), sortColumn === 'FACULTY_TNAME' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">คณะ/หน่วยงาน</div>
+                        <th class="sortable" (click)="sortBy('name')">
+                            <i class="fa-regular fa-user me-1"></i>ชื่อ-สกุล
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('name'), sortColumn === 'name' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ชื่อ-สกุล</div>
+                        <th class="sortable text-center" (click)="sortBy('ANUMBER')">
+                            <i class="fa-solid fa-hashtag me-1"></i>เลขที่อัตรา
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('ANUMBER'), sortColumn === 'ANUMBER' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">เลขที่อัตรา</div>
+                        <th class="sortable" (click)="sortBy('FPOSITION_WORK')">
+                            <i class="fa-regular fa-id-badge me-1"></i>ชื่อตำแหน่ง
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FPOSITION_WORK'), sortColumn === 'FPOSITION_WORK' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ชื่อตำแหน่ง</div>
+                        <th class="sortable" (click)="sortBy('STAFFTYPE_NAME')">
+                            <i class="fa-solid fa-user-tag me-1"></i>ประเภทบุคลากร
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('STAFFTYPE_NAME'), sortColumn === 'STAFFTYPE_NAME' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ประเภทบุคลากร</div>
+                        <th class="sortable text-center" (click)="sortBy('FEDUCAPIO_number')">
+                            <i class="fa-solid fa-list-ol me-1"></i>จำนวนครั้ง
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FEDUCAPIO_number'), sortColumn === 'FEDUCAPIO_number' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-
-                        <th>
-                            <div align="center">จำนวนครั้ง</div>
+                        <th class="sortable text-end" (click)="sortBy('FEDUCAPIO_RMONEY1')">
+                            <i class="fa-solid fa-baht-sign me-1"></i>จำนวนเงิน
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FEDUCAPIO_RMONEY1'), sortColumn === 'FEDUCAPIO_RMONEY1' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">จำนวนเงิน</div>
-                        </th>
-                        <th>
-                            <div align="center">คงเหลือ</div>
+                        <th class="sortable text-end" (click)="sortBy('remaining')">
+                            <i class="fa-solid fa-wallet me-1"></i>คงเหลือ
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('remaining'), sortColumn === 'remaining' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
                     </tr>
                 </thead>
                 <tbody>
-                    <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
-
-                    <tr class="btn-font2" *ngFor="let p of datalist|filter:searchTerm; let i = index">
-                        <td width="5%" align="center">{{+i+1}}</td>
-                        <td>{{p.FACULTY_TNAME}}</td>
-                        <td>{{p.name}}</td>
-                        <td>{{p.ANUMBER}}</td>
-                        <td>{{p.FPOSITION_WORK}}</td>
-                        <td>{{p.STAFFTYPE_NAME}}</td>
-                        <td align="center" class="text-primary">
-                            <span (click)="fetchdatadetail(p.CITIZEN_ID,p.name)" data-bs-toggle="modal"
-                                data-bs-target="#exampleModal" style="cursor:pointer">
-                                {{p.FEDUCAPIO_number}}</span>
+                    <tr *ngFor="let p of filteredList; let i = index">
+                        <td class="text-center">
+                            <span class="row-index-badge">{{ i + 1 }}</span>
                         </td>
-                        <td align="right">{{p.FEDUCAPIO_RMONEY1| number : '1.2-2'}}</td>
-                        <td align="right">{{p.remaining| number : '1.2-2'}}</td>
-
+                        <td>{{ p.FACULTY_TNAME }}</td>
+                        <td class="text-nowrap">{{ p.name }}</td>
+                        <td class="text-center text-nowrap">{{ p.ANUMBER }}</td>
+                        <td>{{ p.FPOSITION_WORK }}</td>
+                        <td class="text-nowrap">{{ p.STAFFTYPE_NAME }}</td>
+                        <td class="text-center">
+                            <span class="count-link-badge" (click)="fetchdatadetail(p.CITIZEN_ID, p.name)"
+                                data-bs-toggle="modal" data-bs-target="#exampleModal" title="คลิกดูรายละเอียด">
+                                {{ p.FEDUCAPIO_number }}
+                            </span>
+                        </td>
+                        <td class="text-end money-cell">{{ p.FEDUCAPIO_RMONEY1 | number : '1.2-2' }}</td>
+                        <td class="text-end money-cell">{{ p.remaining | number : '1.2-2' }}</td>
+                    </tr>
+                    <tr *ngIf="!loading && filteredList.length === 0" class="epmedical-control-empty-row">
+                        <td colspan="9"><i class="fa-regular fa-folder-open fa-lg mb-2 d-block"></i>ไม่มีข้อมูล</td>
                     </tr>
                 </tbody>
             </table>

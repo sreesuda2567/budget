@@ -34,6 +34,15 @@ export class IncomepschoolComponent implements OnInit {
   dataAdd: any = { };
   clickshow: any;
   searchTerm: any;
+  page = 1;
+  tableSize = 20;
+  tableSizes = [10, 20, 30, 50];
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
+  activeTab: 'inbox' | 'return' = 'inbox';
+  inboxCount: number = 0;
+  returnCount: number = 0;
   show: any;
   dataPro: any;
   datarstatus: any;
@@ -81,6 +90,7 @@ export class IncomepschoolComponent implements OnInit {
           this.datarstatus = data;
           this.dataAdd.PRIVILEGE_RSTATUS = data[0].PRIVILEGE_RSTATUS;
           this.fetchdatalist();
+          this.fetchReturnCount();
         });
        
     var varR = {
@@ -153,28 +163,88 @@ export class IncomepschoolComponent implements OnInit {
       let dd = datenow.getDate();
       return yyyy + '-' + mm + '-' + dd;
     }
+    switchTab(tab: 'inbox' | 'return'): void {
+      this.activeTab = tab;
+      this.page = 1;
+      this.sortColumn = '';
+      this.sortDirection = 'asc';
+      this.searchTerm = '';
+      if (tab === 'return') {
+        this.fetchdatalistReturn();
+      } else {
+        this.fetchdatalist();
+      }
+    }
     fetchdatalist() {
       this.loading = true;
       this.datalist = null;
-      this.dataAdd.opt = "readAll";
+      this.filteredList = [];
+      const payload = { ...this.dataAdd, opt: 'readAll' };
       this.apiService
-        .getdata(this.dataAdd, this.url)
+        .getdata(payload, this.url)
         .pipe(first())
         .subscribe((data: any) => {
-          if (data.status == '1') {
-            this.datalist = data.data;
+          this.loading = null;
+          if (data && data.status == '1') {
+            this.datalist = Array.isArray(data.data) ? data.data : [];
             this.dataAdd.CAMPUS_NAME = data.CAMPUS_NAME;
             this.dataAdd.PLINCOME_NAME = data.PLINCOME_NAME;
-            this.loading = null;
-            this.rownum = 1;
-  
+            this.inboxCount = this.datalist.length;
+            this.rownum = this.datalist.length > 0 ? 1 : null;
+            this.page = 1;
+            this.updateFilteredList();
           } else {
             this.rownum = null;
-            this.loading = null;
-            this.datalist = data.data;
+            this.datalist = [];
+            this.inboxCount = 0;
+            this.page = 1;
+            this.updateFilteredList();
             this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
           }
         });
+    }
+    fetchdatalistReturn() {
+      this.loading = true;
+      this.datalist = null;
+      this.filteredList = [];
+      const payload = { ...this.dataAdd, opt: 'readreturn' };
+      this.apiService
+        .getdata(payload, this.url)
+        .pipe(first())
+        .subscribe((data: any) => {
+          this.loading = null;
+          if (data && data.status == '1') {
+            this.datalist = Array.isArray(data.data) ? data.data : [];
+            this.returnCount = this.datalist.length;
+            this.rownum = this.datalist.length > 0 ? 1 : null;
+          } else {
+            this.datalist = [];
+            this.returnCount = 0;
+            this.rownum = null;
+            this.toastr.warning("แจ้งเตือน:ไม่มีรายการที่ส่งคืน");
+          }
+          this.page = 1;
+          this.updateFilteredList();
+        });
+    }
+    fetchReturnCount() {
+      const payload = { ...this.dataAdd, opt: 'readreturn' };
+      this.apiService
+        .getdata(payload, this.url)
+        .pipe(first())
+        .subscribe((data: any) => {
+          this.returnCount = Array.isArray(data?.data) ? data.data.length : 0;
+        });
+    }
+    getReturnStatusClass(code: any): string {
+      const c = String(code ?? '');
+      if (c === '3') {
+        return 'return-status-danger';
+      }
+      if (c === '106') {
+        return 'return-status-info';
+      }
+      return 'return-status-warning';
     }
     
     //ส่งอีเมลสถานะใบเสร็จ
@@ -189,6 +259,7 @@ export class IncomepschoolComponent implements OnInit {
         .pipe(first())
         .subscribe((data: any) => {
           this.fetchdatalist();
+          this.fetchReturnCount();
            this.toastr.success("แจ้งเตือน:ส่งอีเมลเรียบร้อยแล้ว");
            document.getElementById("ModalClose")?.click();
 
@@ -208,6 +279,7 @@ export class IncomepschoolComponent implements OnInit {
         //console.log(data.status);       
         if (data.status == 1) {
           this.fetchdatalist();
+          this.fetchReturnCount();
           this.toastr.success("แจ้งเตือน:บันทึกข้อมูลเรียบร้อยแล้ว");
           document.getElementById("ModalClose")?.click();
         }
@@ -287,5 +359,127 @@ export class IncomepschoolComponent implements OnInit {
   closePreview() {
     this.previewPdfLink = null;
     this.previewPdfRawLink = null;
+  }
+
+  onTableDataChange(event: any): void {
+    this.page = event;
+  }
+
+  onTableSizeChange(sizeOrEvent: any): void {
+    const value = typeof sizeOrEvent === 'object' ? sizeOrEvent?.target?.value : sizeOrEvent;
+    const parsed = Number(value);
+    this.tableSize = parsed > 0 ? parsed : 20;
+    this.page = 1;
+  }
+
+  onSearchChange(): void {
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.page = 1;
+    this.updateFilteredList();
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc'
+      ? 'fa-sort-up sort-icon-active'
+      : 'fa-sort-down sort-icon-active';
+  }
+
+  private parseThaiDateTime(value: any): number {
+    if (!value) {
+      return 0;
+    }
+    const text = String(value).trim();
+    const months: { [key: string]: number } = {
+      'มกราคม': 0, 'กุมภาพันธ์': 1, 'มีนาคม': 2, 'เมษายน': 3,
+      'พฤษภาคม': 4, 'มิถุนายน': 5, 'กรกฎาคม': 6, 'สิงหาคม': 7,
+      'กันยายน': 8, 'ตุลาคม': 9, 'พฤศจิกายน': 10, 'ธันวาคม': 11,
+      'ม.ค.': 0, 'ก.พ.': 1, 'มี.ค.': 2, 'เม.ย.': 3,
+      'พ.ค.': 4, 'มิ.ย.': 5, 'ก.ค.': 6, 'ส.ค.': 7,
+      'ก.ย.': 8, 'ต.ค.': 9, 'พ.ย.': 10, 'ธ.ค.': 11
+    };
+    const match = text.match(/^(\d{1,2})\s+([^\s]+)\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (!match) {
+      const parsed = Date.parse(text);
+      return isNaN(parsed) ? 0 : parsed;
+    }
+    const day = Number(match[1]);
+    const month = months[match[2]];
+    if (month === undefined) {
+      return 0;
+    }
+    let year = Number(match[3]);
+    if (year > 2400) {
+      year -= 543;
+    }
+    const hour = match[4] ? Number(match[4]) : 0;
+    const minute = match[5] ? Number(match[5]) : 0;
+    const second = match[6] ? Number(match[6]) : 0;
+    return new Date(year, month, day, hour, minute, second).getTime();
+  }
+
+  updateFilteredList(): void {
+    const term = (this.searchTerm ?? '').toString().trim().toLowerCase();
+    const numericCols = ['FEDUCAPIO_RMONEY'];
+    const dir = this.sortDirection === 'asc' ? 1 : -1;
+    const col = this.sortColumn;
+
+    let rows = Array.isArray(this.datalist) ? [...this.datalist] : [];
+    if (term) {
+      rows = rows.filter((row: any) => {
+        if (!row || typeof row !== 'object') {
+          return false;
+        }
+        return Object.values(row).some(
+          (val: any) => val !== null && val !== undefined && String(val).toLowerCase().includes(term)
+        );
+      });
+    }
+    if (col) {
+      rows.sort((a: any, b: any) => {
+        if (numericCols.includes(col)) {
+          const na = parseFloat(String(a?.[col] ?? '0').replace(/,/g, '')) || 0;
+          const nb = parseFloat(String(b?.[col] ?? '0').replace(/,/g, '')) || 0;
+          return (na - nb) * dir;
+        }
+        if (col === 'FEDUCATION_DATE') {
+          return (this.parseThaiDateTime(a?.[col]) - this.parseThaiDateTime(b?.[col])) * dir;
+        }
+        const sa = (a?.[col] ?? '').toString().trim();
+        const sb = (b?.[col] ?? '').toString().trim();
+        return sa.localeCompare(sb, 'th', { numeric: true, sensitivity: 'base' }) * dir;
+      });
+    }
+    this.filteredList = rows;
+  }
+
+  get filteredTotal(): number {
+    return this.filteredList.length;
+  }
+
+  get displayStart(): number {
+    return this.filteredTotal === 0 ? 0 : (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    return Math.min(this.page * this.tableSize, this.filteredTotal);
   }
 }

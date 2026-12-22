@@ -79,150 +79,174 @@
         <div class="row justify-content-center center-screen" *ngIf="loading">
             <div class="spinner-border " role="status" id="loading"></div>
         </div>
-        <div *ngIf="rownum" class="shadow alert alert-secondary" role="alert">
-            <div class="row">
-                <div class="col-md-9">
-                    <button type="button" class="btn btn-success" (click)="exportexcel()">
-                        <i class="fa-sharp fa-solid fa-file-excel"></i>&nbsp;Export Excel</button>
-                </div>
-                <div class="col-md-3">
-                    <div class="input-group">
-                        <input class="form-control border-end-0 border" type="search" placeholder="ค้นหาข้อมูล"
-                            id="example-search-input" [(ngModel)]="searchTerm">
-                        <span class="input-group-append">
-                            <button
-                                class="btn btn-outline-secondary bg-white border-start-0 border-bottom-0 border ms-n5"
-                                type="button">
-                                <i class="fa fa-search"></i>
-                            </button>
-                        </span>
-                    </div>
-                </div>
+        <div *ngIf="rownum" class="epschool-control-toolbar">
+            <div class="epschool-control-toolbar-left">
+                <button type="button" class="btn btn-success btn-sm toolbar-export-btn" (click)="exportexcel()">
+                    <i class="fa-sharp fa-solid fa-file-excel me-1"></i>Export Excel
+                </button>
+            </div>
+            <div class="epschool-control-toolbar-search">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input class="form-control toolbar-search-input" type="text" placeholder="ค้นหาข้อมูล..."
+                    id="example-search-input" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()">
+                <button *ngIf="searchTerm" type="button" class="search-clear-btn" (click)="clearSearch()" title="ล้างคำค้นหา">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
         </div>
-        <div class="table-responsive-lg">
-            <table *ngIf="rownum && dataAdd.PLTYPE=='2'" id="excel-table" class="table btn-font3" width="150%"
-                class="table table-bordered table-striped table-hover">
+        <div *ngIf="rownum" class="table-responsive-lg epschool-control-table-wrap" [class.wide-table-wrap]="dataAdd.PLTYPE=='1'">
+            <table *ngIf="dataAdd.PLTYPE=='2'" id="excel-table" class="table epschool-control-table tableFixHead mb-0">
                 <thead>
-                    <tr class="bg-info">
-                        <th>
-                            <div align="center">ที่</div>
+                    <tr>
+                        <th class="text-center" style="width: 56px;">#</th>
+                        <th class="sortable" (click)="sortBy('FACULTY_TNAME')">
+                            <i class="fa-regular fa-building me-1"></i>คณะ/หน่วยงาน
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FACULTY_TNAME'), sortColumn === 'FACULTY_TNAME' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">คณะ/หน่วยงาน</div>
+                        <th class="sortable" (click)="sortBy('name')">
+                            <i class="fa-regular fa-user me-1"></i>ชื่อ-สกุล
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('name'), sortColumn === 'name' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ชื่อ-สกุล</div>
+                        <th class="sortable text-center" (click)="sortBy('ANUMBER')">
+                            <i class="fa-solid fa-hashtag me-1"></i>เลขที่อัตรา
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('ANUMBER'), sortColumn === 'ANUMBER' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">เลขที่อัตรา</div>
+                        <th class="sortable" (click)="sortBy('FPOSITION_WORK')">
+                            <i class="fa-regular fa-id-badge me-1"></i>ชื่อตำแหน่ง
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FPOSITION_WORK'), sortColumn === 'FPOSITION_WORK' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ชื่อตำแหน่ง</div>
+                        <th class="sortable" (click)="sortBy('STAFFTYPE_NAME')">
+                            <i class="fa-solid fa-user-tag me-1"></i>ประเภทบุคลากร
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('STAFFTYPE_NAME'), sortColumn === 'STAFFTYPE_NAME' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ประเภทบุคลากร</div>
+                        <th class="sortable text-end" (click)="sortBy('FEDUCAPIO_RMONEY1')">
+                            <i class="fa-solid fa-baht-sign me-1"></i>จำนวนเงิน
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FEDUCAPIO_RMONEY1'), sortColumn === 'FEDUCAPIO_RMONEY1' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-
-                        <th>
-                            <div align="center">จำนวนเงิน</div>
-                        </th>
-                       
                     </tr>
                 </thead>
                 <tbody>
-                    <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
-
-                    <tr class="btn-font2" *ngFor="let p of datalist|filter:searchTerm; let i = index">
-                        <td width="5%" align="center">{{+i+1}}</td>
-                        <td>{{p.FACULTY_TNAME}}</td>
-                        <td>{{p.name}}</td>
-                        <td>{{p.ANUMBER}}</td>
-                        <td>{{p.FPOSITION_WORK}}</td>
-                        <td>{{p.STAFFTYPE_NAME}}</td>
-                        <td align="right">{{p.FEDUCAPIO_RMONEY1| number : '1.2-2'}}</td>
-                        
+                    <tr *ngFor="let p of filteredList; let i = index">
+                        <td class="text-center">
+                            <span class="row-index-badge">{{ i + 1 }}</span>
+                        </td>
+                        <td>{{ p.FACULTY_TNAME }}</td>
+                        <td class="text-nowrap">{{ p.name }}</td>
+                        <td class="text-center text-nowrap">{{ p.ANUMBER }}</td>
+                        <td>{{ p.FPOSITION_WORK }}</td>
+                        <td class="text-nowrap">{{ p.STAFFTYPE_NAME }}</td>
+                        <td class="text-end money-cell">{{ p.FEDUCAPIO_RMONEY1 | number : '1.2-2' }}</td>
+                    </tr>
+                    <tr *ngIf="!loading && filteredList.length === 0" class="epschool-control-empty-row">
+                        <td colspan="7"><i class="fa-regular fa-folder-open fa-lg mb-2 d-block"></i>ไม่มีข้อมูล</td>
                     </tr>
                 </tbody>
             </table>
-            <table *ngIf="rownum && dataAdd.PLTYPE=='1'" id="excel-table" class="table btn-font3" width="150%"
-                class="table table-bordered table-striped table-hover">
+
+            <table *ngIf="dataAdd.PLTYPE=='1'" id="excel-table" class="table epschool-control-table tableFixHead mb-0">
                 <thead>
-                    <tr class="bg-info">
-                        <th>
-                            <div align="center">ที่</div>
+                    <tr>
+                        <th class="text-center" style="width: 56px;">#</th>
+                        <th class="sortable" (click)="sortBy('FACULTY_TNAME')">
+                            <i class="fa-regular fa-building me-1"></i>คณะ/หน่วยงาน
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FACULTY_TNAME'), sortColumn === 'FACULTY_TNAME' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">คณะ/หน่วยงาน</div>
+                        <th class="sortable" (click)="sortBy('name')">
+                            <i class="fa-regular fa-user me-1"></i>ชื่อ-สกุล
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('name'), sortColumn === 'name' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ชื่อ-สกุล</div>
+                        <th class="sortable text-center" (click)="sortBy('ANUMBER')">
+                            <i class="fa-solid fa-hashtag me-1"></i>เลขที่อัตรา
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('ANUMBER'), sortColumn === 'ANUMBER' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">เลขที่อัตรา</div>
+                        <th class="sortable" (click)="sortBy('FPOSITION_WORK')">
+                            <i class="fa-regular fa-id-badge me-1"></i>ชื่อตำแหน่ง
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FPOSITION_WORK'), sortColumn === 'FPOSITION_WORK' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ชื่อตำแหน่ง</div>
+                        <th class="sortable" (click)="sortBy('STAFFTYPE_NAME')">
+                            <i class="fa-solid fa-user-tag me-1"></i>ประเภทบุคลากร
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('STAFFTYPE_NAME'), sortColumn === 'STAFFTYPE_NAME' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ประเภทบุคลากร</div>
+                        <th class="sortable" (click)="sortBy('FEDUCAPIO_NAME')">
+                            <i class="fa-solid fa-child me-1"></i>ชื่อบุตร
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FEDUCAPIO_NAME'), sortColumn === 'FEDUCAPIO_NAME' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ชื่อบุตร</div>
+                        <th class="sortable text-center" (click)="sortBy('FEDUCAPIO_YEAR')">
+                            <i class="fa-regular fa-calendar me-1"></i>ปีการศึกษา
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FEDUCAPIO_YEAR'), sortColumn === 'FEDUCAPIO_YEAR' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ปีการศึกษา</div>
+                        <th class="sortable" (click)="sortBy('FEDLEVEL_NAME')">
+                            <i class="fa-solid fa-graduation-cap me-1"></i>ระดับการศึกษา
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FEDLEVEL_NAME'), sortColumn === 'FEDLEVEL_NAME' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ระดับการศึกษา</div>
+                        <th class="sortable" (click)="sortBy('FETHOSP_NAME')">
+                            <i class="fa-solid fa-school me-1"></i>เป็นของ
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FETHOSP_NAME'), sortColumn === 'FETHOSP_NAME' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">เป็นของ</div>
+                        <th class="sortable text-end" (click)="sortBy('FEDUCAPIO_RMONEY1')">
+                            <i class="fa-solid fa-baht-sign me-1"></i>ภาคเรียนที่ 1
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FEDUCAPIO_RMONEY1'), sortColumn === 'FEDUCAPIO_RMONEY1' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ภาคเรียนที่1</div>
+                        <th class="sortable text-center" (click)="sortBy('dk1')">
+                            <i class="fa-solid fa-hashtag me-1"></i>ฎีกา
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('dk1'), sortColumn === 'dk1' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ฏีกา</div>
+                        <th class="sortable text-center" (click)="sortBy('date1')">
+                            <i class="fa-regular fa-calendar-check me-1"></i>วันที่จ่าย
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('date1'), sortColumn === 'date1' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">วันที่จ่าย</div>
+                        <th class="sortable text-end" (click)="sortBy('FEDUCAPIO_RMONEY2')">
+                            <i class="fa-solid fa-baht-sign me-1"></i>ภาคเรียนที่ 2
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('FEDUCAPIO_RMONEY2'), sortColumn === 'FEDUCAPIO_RMONEY2' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ภาคเรียนที่2</div>
+                        <th class="sortable text-center" (click)="sortBy('dk2')">
+                            <i class="fa-solid fa-hashtag me-1"></i>ฎีกา
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('dk2'), sortColumn === 'dk2' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
-                        <th>
-                            <div align="center">ฏีกา</div>
-                        </th>
-                        <th>
-                            <div align="center">วันที่จ่าย</div>
+                        <th class="sortable text-center" (click)="sortBy('date2')">
+                            <i class="fa-regular fa-calendar-check me-1"></i>วันที่จ่าย
+                            <i class="fa-solid ms-1" [ngClass]="[getSortIcon('date2'), sortColumn === 'date2' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
                         </th>
                     </tr>
                 </thead>
                 <tbody>
-                    <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
-
-                    <tr class="btn-font2" *ngFor="let p of datalist|filter:searchTerm; let i = index">
-                        <td width="5%" align="center">{{+i+1}}</td>
-                        <td>{{p.FACULTY_TNAME}}</td>
-                        <td>{{p.name}}</td>
-                        <td>{{p.ANUMBER}}</td>
-                        <td>{{p.FPOSITION_WORK}}</td>
-                        <td>{{p.STAFFTYPE_NAME}}</td>
-                        <td>{{p.FEDUCAPIO_NAME}}</td>
-                        <td align="center">{{p.FEDUCAPIO_YEAR}}</td>
-                        <td>{{p.FEDLEVEL_NAME}}</td>
-                        <td>{{p.FETHOSP_NAME}}</td>
-                        <td align="right">{{p.FEDUCAPIO_RMONEY1| number : '1.2-2'}}</td>
-                        <td>{{p.dk1}}</td>
-                        <td>{{p.date1}}</td>
-                        <td align="right">{{p.FEDUCAPIO_RMONEY2| number : '1.2-2'}}</td>
-                        <td>{{p.dk2}}</td>
-                        <td>{{p.date2}}</td>
-
+                    <tr *ngFor="let p of filteredList; let i = index">
+                        <td class="text-center">
+                            <span class="row-index-badge">{{ i + 1 }}</span>
+                        </td>
+                        <td class="text-nowrap">{{ p.FACULTY_TNAME }}</td>
+                        <td class="text-nowrap">{{ p.name }}</td>
+                        <td class="text-center text-nowrap">{{ p.ANUMBER }}</td>
+                        <td class="text-nowrap">{{ p.FPOSITION_WORK }}</td>
+                        <td class="text-nowrap">{{ p.STAFFTYPE_NAME }}</td>
+                        <td class="text-nowrap">{{ p.FEDUCAPIO_NAME }}</td>
+                        <td class="text-center text-nowrap">{{ p.FEDUCAPIO_YEAR }}</td>
+                        <td class="text-nowrap">{{ p.FEDLEVEL_NAME }}</td>
+                        <td class="text-nowrap">{{ p.FETHOSP_NAME }}</td>
+                        <td class="text-end money-cell">{{ p.FEDUCAPIO_RMONEY1 | number : '1.2-2' }}</td>
+                        <td class="text-center">
+                            <span *ngIf="p.dk1" class="deka-badge">{{ p.dk1 }}</span>
+                            <span *ngIf="!p.dk1" class="cell-empty">-</span>
+                        </td>
+                        <td class="text-center text-nowrap">
+                            <span *ngIf="p.date1">{{ p.date1 }}</span>
+                            <span *ngIf="!p.date1" class="cell-empty">-</span>
+                        </td>
+                        <td class="text-end money-cell">{{ p.FEDUCAPIO_RMONEY2 | number : '1.2-2' }}</td>
+                        <td class="text-center">
+                            <span *ngIf="p.dk2" class="deka-badge">{{ p.dk2 }}</span>
+                            <span *ngIf="!p.dk2" class="cell-empty">-</span>
+                        </td>
+                        <td class="text-center text-nowrap">
+                            <span *ngIf="p.date2">{{ p.date2 }}</span>
+                            <span *ngIf="!p.date2" class="cell-empty">-</span>
+                        </td>
+                    </tr>
+                    <tr *ngIf="!loading && filteredList.length === 0" class="epschool-control-empty-row">
+                        <td colspan="16"><i class="fa-regular fa-folder-open fa-lg mb-2 d-block"></i>ไม่มีข้อมูล</td>
                     </tr>
                 </tbody>
-            </table> 
+            </table>
         </div>
     </div>
 </div>

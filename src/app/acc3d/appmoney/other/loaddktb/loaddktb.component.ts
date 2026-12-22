@@ -291,6 +291,33 @@ export class LoaddktbComponent implements OnInit {
     this.dataAdd.FNANNALS_BOOK_SUB = sub;*/
     this.rowpbi = true;
   }
+    // ฟังก์ขันสำหรับการนำข้อมูลมาแสดงเพื่อแก้ไข
+  editdatappf(id: any, link: any, ciz: any, linkreport: any = null) {
+    this.setshowbti();
+    this.onChangeedoc();
+    this.onChangechief();
+    this.fetchdatareportnamea();
+    this.dataAdd.FNANNALSMAP_CODE = id;
+    this.dataAdd.EBOOKREQ_LINK = link;
+    this.dataAdd.CITIZEN_IDD1 = ciz;
+    this.dataAdd.linkreport = linkreport;
+    this.rowpbi = '';
+    this.rowpbu = 1;
+  }
+    fetchdatareportnamea() {
+    this.dataName = null;
+    var varN1 = {
+      "opt": "viewnamecheckc1",
+      "citizen": this.tokenStorage.getUser().citizen,
+      "FACULTY_CODE": this.dataAdd.FACULTY_CODE
+    }
+    this.apiService
+      .getdata(varN1, this.url1)
+      .pipe(first())
+      .subscribe((data: any) => {
+        this.dataName = data;
+      });
+  }
   // ฟังก์ขันสำหรับการนำข้อมูลมาแสดงเพื่อแก้ไข
   editdatapp(id: any, ciz1: any, ciz2: any, link: any, edoc: any, chief: any) {
     this.setshowbti();
@@ -411,7 +438,21 @@ export class LoaddktbComponent implements OnInit {
         }
       });
   }
-
+  updatedataf() {
+    
+          this.dataAdd.opt = "updatef";
+          this.apiService
+            .getupdate(this.dataAdd, this.url)
+            .pipe(first())
+            .subscribe((data: any) => {
+              if (data.status == 1) {
+                this.fetchdatalistapp();
+                this.toastr.success("แจ้งเตือน:แก้ไขข้อมูลเรียบร้อยแล้ว");
+                document.getElementById("ModalClose")?.click();
+              }
+            });
+       
+  }
    onChangeedoc() {
     this.dataEdoc = null;
     this.dataAdd.opt = "viewedoc";

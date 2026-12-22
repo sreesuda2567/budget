@@ -29,7 +29,10 @@ export class EpschoolControlComponent implements OnInit {
   loadingdetail: any;
   dataAdd: any = { };
   clickshow: any;
-  searchTerm: any;
+  searchTerm: string = '';
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
   show: any;
   dataPro: any;
   datarstatus: any;
@@ -131,25 +134,27 @@ export class EpschoolControlComponent implements OnInit {
   }
   fetchdatalist() {
     this.loading = true;
-    this.datalist = null;
+    this.datalist = [];
+    this.filteredList = [];
+    this.sortColumn = '';
+    this.sortDirection = 'asc';
     this.dataAdd.opt = "readAll";
     this.apiService
       .getdata(this.dataAdd, this.url)
       .pipe(first())
       .subscribe((data: any) => {
-        if (data.status == '1') {
+        this.loading = null;
+        if (data && data.status == '1' && Array.isArray(data.data)) {
           this.datalist = data.data;
           this.dataAdd.CAMPUS_NAME = data.CAMPUS_NAME;
           this.dataAdd.PLINCOME_NAME = data.PLINCOME_NAME;
-          this.loading = null;
           this.rownum = 1;
-
         } else {
           this.rownum = null;
-          this.loading = null;
-          this.datalist = data.data;
+          this.datalist = Array.isArray(data?.data) ? data.data : [];
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
+        this.updateFilteredList();
       });
   }
   exportexcel(): void {
@@ -270,6 +275,117 @@ export class EpschoolControlComponent implements OnInit {
     XLSX.utils.book_append_sheet(wb, ws, sheetName);
     XLSX.writeFile(wb, this.fileName || 'ทะเบียนคุมเงินสวัสดิการการศึกษาบุตร.xlsx');
   }
+  onSearchChange(): void {
+    this.updateFilteredList();
+  }
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.updateFilteredList();
+  }
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.updateFilteredList();
+  }
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort';
+    }
+    return this.sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down';
+  }
+  private parseDateValue(value: any): number {
+    if (!value) {
+      return 0;
+    }
+    const raw = String(value).trim();
+    if (!raw) {
+      return 0;
+    }
+    const leading = raw.split(/\s*-\s*/)[0].trim();
 
-  
+    const thaiMonths: { [key: string]: number } = {
+      'มกราคม': 0, 'ม.ค.': 0, 'ม.ค': 0,
+      'กุมภาพันธ์': 1, 'ก.พ.': 1, 'ก.พ': 1,
+      'มีนาคม': 2, 'มี.ค.': 2, 'มี.ค': 2,
+      'เมษายน': 3, 'เม.ย.': 3, 'เม.ย': 3,
+      'พฤษภาคม': 4, 'พ.ค.': 4, 'พ.ค': 4,
+      'มิถุนายน': 5, 'มิ.ย.': 5, 'มิ.ย': 5,
+      'กรกฎาคม': 6, 'ก.ค.': 6, 'ก.ค': 6,
+      'สิงหาคม': 7, 'ส.ค.': 7, 'ส.ค': 7,
+      'กันยายน': 8, 'ก.ย.': 8, 'ก.ย': 8,
+      'ตุลาคม': 9, 'ต.ค.': 9, 'ต.ค': 9,
+      'พฤศจิกายน': 10, 'พ.ย.': 10, 'พ.ย': 10,
+      'ธันวาคม': 11, 'ธ.ค.': 11, 'ธ.ค': 11
+    };
+
+    const slashMatch = leading.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (slashMatch) {
+      const day = Number(slashMatch[1]);
+      const month = Number(slashMatch[2]) - 1;
+      let year = Number(slashMatch[3]);
+      if (year >= 2400) {
+        year -= 543;
+      }
+      const hour = Number(slashMatch[4] || 0);
+      const min = Number(slashMatch[5] || 0);
+      const sec = Number(slashMatch[6] || 0);
+      return new Date(year, month, day, hour, min, sec).getTime();
+    }
+
+    const thaiMatch = leading.match(/^(\d{1,2})\s+([^\s\d]+)\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (thaiMatch && thaiMonths[thaiMatch[2]] !== undefined) {
+      const day = Number(thaiMatch[1]);
+      const month = thaiMonths[thaiMatch[2]];
+      let year = Number(thaiMatch[3]);
+      if (year >= 2400) {
+        year -= 543;
+      }
+      const hour = Number(thaiMatch[4] || 0);
+      const min = Number(thaiMatch[5] || 0);
+      const sec = Number(thaiMatch[6] || 0);
+      return new Date(year, month, day, hour, min, sec).getTime();
+    }
+
+    const parsed = Date.parse(leading);
+    return isNaN(parsed) ? 0 : parsed;
+  }
+  updateFilteredList(): void {
+    const source = Array.isArray(this.datalist) ? this.datalist : [];
+    const keyword = (this.searchTerm || '').toString().trim().toLowerCase();
+
+    let result = source.filter((item: any) => {
+      if (!keyword) {
+        return true;
+      }
+      return Object.values(item || {}).some((val: any) =>
+        val !== null && val !== undefined && String(val).toLowerCase().includes(keyword)
+      );
+    });
+
+    if (this.sortColumn) {
+      const col = this.sortColumn;
+      const dir = this.sortDirection === 'asc' ? 1 : -1;
+      const numericCols = ['FEDUCAPIO_RMONEY1', 'FEDUCAPIO_RMONEY2', 'FEDUCAPIO_YEAR'];
+      const dateCols = ['date1', 'date2'];
+      result = [...result].sort((a: any, b: any) => {
+        if (numericCols.includes(col)) {
+          const numA = Number(String(a?.[col] || 0).replace(/,/g, '')) || 0;
+          const numB = Number(String(b?.[col] || 0).replace(/,/g, '')) || 0;
+          return (numA - numB) * dir;
+        }
+        if (dateCols.includes(col)) {
+          return (this.parseDateValue(a?.[col]) - this.parseDateValue(b?.[col])) * dir;
+        }
+        const valA = String(a?.[col] ?? '');
+        const valB = String(b?.[col] ?? '');
+        return valA.localeCompare(valB, 'th', { numeric: true }) * dir;
+      });
+    }
+
+    this.filteredList = result;
+  }
 }
