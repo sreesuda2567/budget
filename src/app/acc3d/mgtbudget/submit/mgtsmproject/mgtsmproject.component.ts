@@ -21,7 +21,10 @@ export class MgtsmprojectComponent implements OnInit {
   datarstatus: any;
   rownum: any;
   datalist: any;
-  searchTerm: any;
+  searchTerm: string = '';
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
   loading: any;
   loadingapp: any;
   datalistapp: any;
@@ -118,23 +121,33 @@ fetchdata() {
     this.dataAdd.opt = "readAllapp";
 
     this.loadingapp = true;
-    this.datalistapp = null;
+    this.datalistapp = [];
+    this.filteredList = [];
+    this.sortColumn = '';
+    this.sortDirection = 'asc';
+    this.dataAdd.check = [];
+    this.dataAdd.PRASSET_CODEA = [];
+    this.dataAdd.PRASSET_MONEY = [];
+    this.dataAdd.checkall = false;
     // console.log(1);
     this.apiService
       .getdata(this.dataAdd, this.url)
       .pipe(first())
       .subscribe((data: any) => {
         if (data.status == 1) {
-          this.datalistapp = data.data;
+          this.datalistapp = data.data || [];
           this.loadingapp = null;
           this.rownum = true;
           for (let i = 0; i < this.datalistapp.length; i++) {
+            this.datalistapp[i]._origIndex = i;
             this.dataAdd.PRASSET_CODEA[i] = this.datalistapp[i].PRPLPROJECT_CODE;
             this.dataAdd.PRASSET_MONEY[i] = this.datalistapp[i].PRPLPROJECT_MONEY;
-
+            this.dataAdd.check[i] = false;
           }
+          this.updateFilteredList();
         } else {
-          this.datalistapp = data.data;
+          this.datalistapp = [];
+          this.filteredList = [];
           this.loadingapp = null;
           this.rownum = null;
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
@@ -210,15 +223,81 @@ fetchdata() {
     }
   }
   checkall() {
-    if (this.dataAdd.checkall == true) {
-      for (let i = 0; i < this.datalistapp.length; i++) {
-        this.dataAdd.check[i] = false;
-      }
-    } else {
-      for (let i = 0; i < this.datalistapp.length; i++) {
-        this.dataAdd.check[i] = true;
+    const checked = !!this.dataAdd.checkall;
+    for (const row of this.filteredList) {
+      if (row && row._origIndex !== undefined) {
+        this.dataAdd.check[row._origIndex] = checked;
       }
     }
+  }
+
+  syncCheckAll() {
+    if (!this.filteredList.length) {
+      this.dataAdd.checkall = false;
+      return;
+    }
+    this.dataAdd.checkall = this.filteredList.every(
+      (row: any) => row && row._origIndex !== undefined && !!this.dataAdd.check[row._origIndex]
+    );
+  }
+
+  onSearchChange() {
+    this.updateFilteredList();
+  }
+
+  clearSearch() {
+    this.searchTerm = '';
+    this.updateFilteredList();
+  }
+
+  sortBy(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.updateFilteredList();
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort';
+    }
+    return this.sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down';
+  }
+
+  updateFilteredList() {
+    const source = Array.isArray(this.datalistapp) ? this.datalistapp : [];
+    const term = (this.searchTerm || '').toString().trim().toLowerCase();
+
+    let list = source;
+    if (term) {
+      list = source.filter((item: any) =>
+        Object.entries(item || {}).some(([key, val]) =>
+          key !== '_origIndex' && val !== null && val !== undefined && String(val).toLowerCase().includes(term)
+        )
+      );
+    }
+
+    if (this.sortColumn) {
+      const col = this.sortColumn;
+      const dir = this.sortDirection === 'asc' ? 1 : -1;
+      const numericCols = ['PRPLPROJECT_MONEY', 'PLYEARBUDGET_CODE'];
+      list = [...list].sort((a: any, b: any) => {
+        const valA = a?.[col] ?? '';
+        const valB = b?.[col] ?? '';
+        if (numericCols.includes(col)) {
+          const numA = parseFloat(String(valA).replace(/,/g, '')) || 0;
+          const numB = parseFloat(String(valB).replace(/,/g, '')) || 0;
+          return (numA - numB) * dir;
+        }
+        return String(valA).localeCompare(String(valB), 'th', { numeric: true }) * dir;
+      });
+    }
+
+    this.filteredList = list;
+    this.syncCheckAll();
   }
       returnedit(id: any, name: any) {
         

@@ -29,95 +29,115 @@
             <div class="row justify-content-center center-screen" *ngIf="loading">
               <div class="spinner-border " role="status" id="loading"></div>
             </div>
-            <div class="shadow alert alert-secondary" role="alert">
-              <div class="row">
-  
-                <div align="right" class="col-md-1">
-                </div>
-                <div class="col-md-5 d-flex align-items-center">
-                    <h4 *ngIf="totalAmount > 0" class="text-danger mb-0" style="font-weight: bold;">
-                        รวมยอดเงินที่เลือก: {{ totalAmount | number : '1.2-2' }} บาท
-                    </h4>
-                </div>
-                <div class="col-md-4">
-                    <div class="input-group">
-                        <input class="form-control border-end-0 border" type="search" placeholder="ค้นหาข้อมูล"  id="example-search-input" [(ngModel)]="searchTerm">
-                        <span class="input-group-append">
-                            <button class="btn btn-outline-secondary bg-white border-start-0 border-bottom-0 border ms-n5" type="button">
-                                <i class="fa fa-search"></i>
-                            </button>
-                        </span>
-                        </div>
-                </div>
-                <div *ngIf="datastatus=='A' || dataAdd.PRIVILEGE_RSTATUS!='2'"  align="right" class="col-md-2">
-                  <button type="button"  class="btn btn-primary rounded-pill px-4 shadow-sm" (click)="insertdataapp()"><i class="fa fa-arrow-right"></i> นำส่งข้อมูล</button>
-                </div>
+            <div class="mgtsmbuilding-toolbar">
+              <div class="mgtsmbuilding-toolbar-left">
+                <span *ngIf="totalAmount > 0" class="selected-total-badge">
+                  <i class="fa-solid fa-coins me-1"></i>รวมยอดเงินที่เลือก: <strong>{{ totalAmount | number : '1.2-2' }}</strong> บาท
+                </span>
               </div>
-
+              <div class="mgtsmbuilding-toolbar-right">
+                <div class="mgtsmbuilding-toolbar-search">
+                  <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                  <input class="form-control toolbar-search-input" type="text" placeholder="ค้นหาข้อมูล..."
+                    id="example-search-input" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()">
+                  <button *ngIf="searchTerm" type="button" class="search-clear-btn" (click)="clearSearch()" title="ล้างคำค้นหา">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+                <button *ngIf="datastatus=='A' || dataAdd.PRIVILEGE_RSTATUS!='2'" type="button"
+                  class="btn btn-primary toolbar-sign-btn shadow-sm" (click)="insertdataapp()">
+                  <i class="fa fa-arrow-right me-1"></i>นำส่งข้อมูล
+                </button>
+              </div>
             </div>
-            <div class="overflow-auto">
-            <table width="100%" id="example" class="shadow-lg table table-bordered  table-striped table-hover btn-font3">
-              <thead>
-                <tr class="bg-primary text-white">
-                  <th><div align="center">ที่</div></th>
-                  <th><div align="center">ชื่อสิ่งก่อสร้าง</div></th>
-                  <th><div align="center">ปี</div></th>
-                  <th><div align="center">แหล่งเงิน</div></th>
-                  <th><div align="center">ภาค</div></th>
-                  <th><div align="center">ผลผลิต</div></th>
-                  <th>
-                  <div align="center">ประเภท</div>
-                </th>
-                  <th><div align="center">จำนวนเงิน</div></th>
-                  <th><div align="center">เอกสารประกอบ</div></th>
-                  <th *ngIf="datastatus=='A' || dataAdd.PRIVILEGE_RSTATUS!='2'"><div align="center">เลือก(นำส่งข้อมูลทั้งหมด)<input class="form-check-input filled-in" name="cnk_code" id="cnk_code4" type="checkbox"
-                    [(ngModel)]="dataAdd.checkall" (click)="checkall()"></div></th>
-                </tr>
-              </thead>
-              <tbody>
-                <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
-                <tr *ngFor="let p of datalistapp|filter:searchTerm ; let i = index">
-                  <td width="5%" align="center">{{i+1}}</td>
-                  <td>{{p.PRREGISBUILDING_NAME}}
-                    <br>
-                  <div *ngIf="p.PRASSET_NOTE" class="text-danger">
-                 ({{p.PRASSET_NOTE}} :{{p.PRASSETFAC_DATE}})</div>
-                  </td>
-                  <td>{{p.PRYEARASSET_CODE}}</td>
-                  <td>{{p.PLINCOME_NAME}}</td>
-                  <td>{{p.CRPART_TNAME}}</td>
-                  <td>{{p.PLGPRODUCT_SHORTNAME}}</td>
-                  <td align="center">{{p.PLPROJECTST_NAME}}</td>
-                  <td width="15%" align="right">{{p.PRBUILDING_MONEY| number : '1.2-2'}}
-                  </td>
-                  <td align="center">
-                   <span *ngIf="p.PRBUILDING_SLINK"> <a role="button" title="แนบไฟล์แบบเสนอรายการสิ่งก่อสร้าง"
-                      class="btn btn-success text-white" (click)="previewPdf(p.PRBUILDING_SLINK)"  >แบบเสนอ</a>&nbsp;</span>
-                  <span *ngIf="p.PRBUILDING_PRICE"> <a role="button" title="รายงาน" class="btn btn-success text-white"
-                      (click)="previewPdf(p.PRBUILDING_PRICE)"  >ราคากลาง</a>&nbsp; </span>
-                  <span *ngIf="p.PRBUILDING_PAT">
-                    <a role="button" title="รายงาน" class="btn btn-success text-white" (click)="previewPdf(p.PRBUILDING_PAT)"  >แบบรูป</a>&nbsp;</span>
-                  <a role="button" title="รายงาน" class="btn btn-success text-white" (click)="previewPdf(p.link)"  ><i class="fas fa-file-alt"></i></a>
-                  </td>
-                  <td *ngIf="datastatus=='A' || dataAdd.PRIVILEGE_RSTATUS!='2'" width="5%"> <input class="form-check-input filled-in" name="cnk_code" id="cnk_code4" type="checkbox"
-                    [(ngModel)]="dataAdd.check[i]">
-                  <input name="PRASSET_CODEA" type="hidden" id="PRASSET_CODEA" size="10"
-                    [(ngModel)]="dataAdd.PRASSET_CODEA[i]" />
-                    <input name="PRASSET_MONEY" type="hidden" id="PRASSET_MONEY" size="10"
-                        [(ngModel)]="dataAdd.PRASSET_MONEY[i]" />
-                  &nbsp;   
-                    <a 
-                      role="button" title="ส่งคืน" class="btn btn-primary text-white"
-                      (click)="returnedit(p.PRASSET_CODE,p.PRREGISASSET_NAME)"><i class="fa fa-reply"> ส่งคืน</i></a>      
-                  </td>
-
-                </tr>
-                <tr *ngIf="!rownum">
-                  <td colspan="10">ไม่มีข้อมูล{{rownum}}</td>
-                </tr>
-              </tbody>
-            </table>   
-          </div>
+            <div class="table-responsive-lg mgtsmbuilding-table-wrap">
+              <table id="example" class="table mgtsmbuilding-table tableFixHead mb-0">
+                <thead>
+                  <tr>
+                    <th class="text-center" style="width: 52px;">#</th>
+                    <th class="sortable" (click)="sortBy('PRREGISBUILDING_NAME')">
+                      <i class="fa-solid fa-building me-1"></i>ชื่อสิ่งก่อสร้าง
+                      <i class="fa-solid ms-1" [ngClass]="[getSortIcon('PRREGISBUILDING_NAME'), sortColumn === 'PRREGISBUILDING_NAME' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
+                    </th>
+                    <th class="sortable text-center" (click)="sortBy('PRYEARASSET_CODE')">
+                      <i class="fa-regular fa-calendar me-1"></i>ปี
+                      <i class="fa-solid ms-1" [ngClass]="[getSortIcon('PRYEARASSET_CODE'), sortColumn === 'PRYEARASSET_CODE' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
+                    </th>
+                    <th class="sortable" (click)="sortBy('PLINCOME_NAME')">
+                      <i class="fa-solid fa-wallet me-1"></i>แหล่งเงิน
+                      <i class="fa-solid ms-1" [ngClass]="[getSortIcon('PLINCOME_NAME'), sortColumn === 'PLINCOME_NAME' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
+                    </th>
+                    <th class="sortable text-center" (click)="sortBy('CRPART_TNAME')">
+                      <i class="fa-solid fa-layer-group me-1"></i>ภาค
+                      <i class="fa-solid ms-1" [ngClass]="[getSortIcon('CRPART_TNAME'), sortColumn === 'CRPART_TNAME' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
+                    </th>
+                    <th class="sortable" (click)="sortBy('PLGPRODUCT_SHORTNAME')">
+                      <i class="fa-solid fa-box me-1"></i>ผลผลิต
+                      <i class="fa-solid ms-1" [ngClass]="[getSortIcon('PLGPRODUCT_SHORTNAME'), sortColumn === 'PLGPRODUCT_SHORTNAME' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
+                    </th>
+                    <th class="sortable text-center" (click)="sortBy('PLPROJECTST_NAME')">
+                      <i class="fa-solid fa-tag me-1"></i>ประเภท
+                      <i class="fa-solid ms-1" [ngClass]="[getSortIcon('PLPROJECTST_NAME'), sortColumn === 'PLPROJECTST_NAME' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
+                    </th>
+                    <th class="sortable text-end" (click)="sortBy('PRBUILDING_MONEY')">
+                      <i class="fa-solid fa-baht-sign me-1"></i>จำนวนเงิน
+                      <i class="fa-solid ms-1" [ngClass]="[getSortIcon('PRBUILDING_MONEY'), sortColumn === 'PRBUILDING_MONEY' ? 'sort-icon-active' : 'sort-icon-idle']"></i>
+                    </th>
+                    <th class="text-center"><i class="fa-solid fa-paperclip me-1"></i>เอกสารประกอบ</th>
+                    <th *ngIf="datastatus=='A' || dataAdd.PRIVILEGE_RSTATUS!='2'" class="text-center">
+                      <label class="checkall-header-label mb-0">
+                        <span>เลือก(ทั้งหมด)</span>
+                        <input class="form-check-input filled-in ms-1 mt-0" name="cnk_code" id="cnk_code_all"
+                          type="checkbox" [(ngModel)]="dataAdd.checkall" (change)="checkall()">
+                      </label>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let p of filteredList; let i = index">
+                    <td class="text-center">
+                      <span class="row-index-badge">{{ i + 1 }}</span>
+                    </td>
+                    <td>
+                      <div class="building-name">{{ p.PRREGISBUILDING_NAME }}</div>
+                      <div *ngIf="p.PRASSET_NOTE" class="building-note">({{ p.PRASSET_NOTE }} : {{ p.PRASSETFAC_DATE }})</div>
+                    </td>
+                    <td class="text-center text-nowrap">{{ p.PRYEARASSET_CODE }}</td>
+                    <td>
+                      <span *ngIf="p.PLINCOME_NAME" class="income-pill">{{ p.PLINCOME_NAME }}</span>
+                      <span *ngIf="!p.PLINCOME_NAME" class="cell-empty">-</span>
+                    </td>
+                    <td class="text-center text-nowrap">{{ p.CRPART_TNAME }}</td>
+                    <td>{{ p.PLGPRODUCT_SHORTNAME }}</td>
+                    <td class="text-center text-nowrap">{{ p.PLPROJECTST_NAME }}</td>
+                    <td class="text-end money-cell">{{ p.PRBUILDING_MONEY | number : '1.2-2' }}</td>
+                    <td class="text-center">
+                      <div class="action-btn-group">
+                        <a *ngIf="p.PRBUILDING_SLINK" role="button" title="แนบไฟล์แบบเสนอรายการสิ่งก่อสร้าง"
+                          class="btn btn-sm btn-success text-white" (click)="previewPdf(p.PRBUILDING_SLINK)">แบบเสนอ</a>
+                        <a *ngIf="p.PRBUILDING_PRICE" role="button" title="ราคากลาง"
+                          class="btn btn-sm btn-success text-white" (click)="previewPdf(p.PRBUILDING_PRICE)">ราคากลาง</a>
+                        <a *ngIf="p.PRBUILDING_PAT" role="button" title="แบบรูป"
+                          class="btn btn-sm btn-success text-white" (click)="previewPdf(p.PRBUILDING_PAT)">แบบรูป</a>
+                        <a role="button" title="รายงาน" class="btn btn-sm btn-success text-white"
+                          (click)="previewPdf(p.link)"><i class="fas fa-file-alt"></i></a>
+                      </div>
+                    </td>
+                    <td *ngIf="datastatus=='A' || dataAdd.PRIVILEGE_RSTATUS!='2'" class="text-center">
+                      <div class="action-btn-group">
+                        <input class="form-check-input filled-in mt-0" [name]="'cnk_code_' + p._origIndex" type="checkbox"
+                          [(ngModel)]="dataAdd.check[p._origIndex]" (change)="syncCheckAll()">
+                        <a role="button" title="ส่งคืน" class="btn btn-sm btn-primary text-white text-nowrap"
+                          (click)="returnedit(p.PRASSET_CODE, p.PRREGISASSET_NAME)"><i class="fa fa-reply me-1"></i>ส่งคืน</a>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr *ngIf="!loading && !loadingapp && filteredList.length === 0" class="mgtsmbuilding-empty-row">
+                    <td colspan="10"><i class="fa-regular fa-folder-open fa-lg mb-2 d-block"></i>ไม่มีข้อมูล</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
