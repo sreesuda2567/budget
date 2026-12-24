@@ -1,7 +1,9 @@
-import { Component, OnInit, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, ElementRef, HostListener, ViewChild } from '@angular/core';
 import { ApiPdoService } from '../../../../_services/api-pui.service';
 import { TokenStorageService } from '../../../../_services/token-storage.service';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
+import { PDFDocument } from 'pdf-lib';
+import { resolveAllocationWatermark, stampReportPages } from '../../../../_helpers/pdf-stamp.util';
 import { first, map, startWith } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 import { Router, ActivatedRoute, ParamMap } from '@angular/router';
@@ -14,7 +16,7 @@ import Swal from 'sweetalert2';
   templateUrl: './mgtsignproject.component.html',
   styleUrls: ['./mgtsignproject.component.scss']
 })
-export class MgtsignprojectComponent {
+export class MgtsignprojectComponent implements OnInit, OnDestroy {
   dataFac: any;
   dataIncome: any;
   dataCrpart: any;
@@ -22,7 +24,10 @@ export class MgtsignprojectComponent {
   datarstatus: any;
   rownum: any;
   datalist: any;
-  searchTerm: any;
+  searchTerm: string = '';
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
   loading: any;
   loadingapp: any;
   datalistapp: any;
@@ -41,8 +46,12 @@ export class MgtsignprojectComponent {
   }
   url = "/acc3d/mgtbudget/submit/signproject.php";
   url1 = "/acc3d/mgtbudget/userpermission.php";
-    previewPdfUrl: string = '';
-    safePdfUrl: SafeResourceUrl | undefined;
+  previewPdfUrl: string = '';
+  safePdfUrl: SafeResourceUrl | undefined;
+  safePdfOpenUrl: SafeUrl = '';
+  currentBlobUrl: string = '';
+  loadingPdf: boolean = false;
+  private pdfRequestSeq: number = 0;
  constructor(
      private tokenStorage: TokenStorageService,
      private apiService: ApiPdoService,
@@ -120,23 +129,33 @@ export class MgtsignprojectComponent {
      this.dataAdd.opt = "readAllapp";
  
      this.loadingapp = true;
-     this.datalistapp = null;
+     this.datalistapp = [];
+     this.filteredList = [];
+     this.sortColumn = '';
+     this.sortDirection = 'asc';
+     this.dataAdd.check = [];
+     this.dataAdd.PRASSET_CODEA = [];
+     this.dataAdd.PRASSET_MONEY = [];
+     this.dataAdd.checkall = false;
      // console.log(1);
      this.apiService
        .getdata(this.dataAdd, this.url)
        .pipe(first())
        .subscribe((data: any) => {
          if (data.status == 1) {
-           this.datalistapp = data.data;
+           this.datalistapp = data.data || [];
            this.loadingapp = null;
            this.rownum = true;
            for (let i = 0; i < this.datalistapp.length; i++) {
+             this.datalistapp[i]._origIndex = i;
              this.dataAdd.PRASSET_CODEA[i] = this.datalistapp[i].PRPLPROJECT_CODE;
              this.dataAdd.PRASSET_MONEY[i] = this.datalistapp[i].PRPLPROJECT_MONEY;
- 
+             this.dataAdd.check[i] = false;
            }
+           this.updateFilteredList();
          } else {
-           this.datalistapp = data.data;
+           this.datalistapp = [];
+           this.filteredList = [];
            this.loadingapp = null;
            this.rownum = null;
            this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
@@ -212,15 +231,81 @@ export class MgtsignprojectComponent {
      }
    }
    checkall() {
-     if (this.dataAdd.checkall == true) {
-       for (let i = 0; i < this.datalistapp.length; i++) {
-         this.dataAdd.check[i] = false;
-       }
-     } else {
-       for (let i = 0; i < this.datalistapp.length; i++) {
-         this.dataAdd.check[i] = true;
+     const checked = !!this.dataAdd.checkall;
+     for (const row of this.filteredList) {
+       if (row && row._origIndex !== undefined) {
+         this.dataAdd.check[row._origIndex] = checked;
        }
      }
+   }
+
+   syncCheckAll() {
+     if (!this.filteredList.length) {
+       this.dataAdd.checkall = false;
+       return;
+     }
+     this.dataAdd.checkall = this.filteredList.every(
+       (row: any) => row && row._origIndex !== undefined && !!this.dataAdd.check[row._origIndex]
+     );
+   }
+
+   onSearchChange() {
+     this.updateFilteredList();
+   }
+
+   clearSearch() {
+     this.searchTerm = '';
+     this.updateFilteredList();
+   }
+
+   sortBy(column: string) {
+     if (this.sortColumn === column) {
+       this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+     } else {
+       this.sortColumn = column;
+       this.sortDirection = 'asc';
+     }
+     this.updateFilteredList();
+   }
+
+   getSortIcon(column: string): string {
+     if (this.sortColumn !== column) {
+       return 'fa-sort';
+     }
+     return this.sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down';
+   }
+
+   updateFilteredList() {
+     const source = Array.isArray(this.datalistapp) ? this.datalistapp : [];
+     const term = (this.searchTerm || '').toString().trim().toLowerCase();
+
+     let list = source;
+     if (term) {
+       list = source.filter((item: any) =>
+         Object.entries(item || {}).some(([key, val]) =>
+           key !== '_origIndex' && val !== null && val !== undefined && String(val).toLowerCase().includes(term)
+         )
+       );
+     }
+
+     if (this.sortColumn) {
+       const col = this.sortColumn;
+       const dir = this.sortDirection === 'asc' ? 1 : -1;
+       const numericCols = ['PRPLPROJECT_MONEY', 'PLYEARBUDGET_CODE'];
+       list = [...list].sort((a: any, b: any) => {
+         const valA = a?.[col] ?? '';
+         const valB = b?.[col] ?? '';
+         if (numericCols.includes(col)) {
+           const numA = parseFloat(String(valA).replace(/,/g, '')) || 0;
+           const numB = parseFloat(String(valB).replace(/,/g, '')) || 0;
+           return (numA - numB) * dir;
+         }
+         return String(valA).localeCompare(String(valB), 'th', { numeric: true }) * dir;
+       });
+     }
+
+     this.filteredList = list;
+     this.syncCheckAll();
    }
        returnedit(id: any, name: any) {
          
@@ -252,18 +337,80 @@ export class MgtsignprojectComponent {
            }
          });
        }
-   previewPdf(url: string) {
+   ngOnDestroy(): void {
+     if (this.currentBlobUrl) {
+       URL.revokeObjectURL(this.currentBlobUrl);
+       this.currentBlobUrl = '';
+     }
+   }
+
+   async previewPdf(url: string, item?: any) {
      if (!url) {
        Swal.fire('แจ้งเตือน', 'ไม่พบลิงก์ไฟล์ PDF (ข้อมูล p.link ไม่มีค่าส่งมา)', 'warning');
        console.log('ข้อมูล datalistapp: ', this.datalistapp);
        return;
      }
-     this.previewPdfUrl = url;
-     this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url + '#navpanes=0');
+     const cleanUrl = String(url).trim();
+     const watermarkText = resolveAllocationWatermark(item, 'project');
+     const reqId = ++this.pdfRequestSeq;
+
+     if (this.currentBlobUrl) {
+       URL.revokeObjectURL(this.currentBlobUrl);
+       this.currentBlobUrl = '';
+     }
+
+     this.previewPdfUrl = cleanUrl;
+     this.safePdfUrl = undefined;
+     this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(cleanUrl);
+     this.loadingPdf = true;
+
+     try {
+       const res = await fetch(cleanUrl);
+       if (!res.ok) {
+         throw new Error(`HTTP ${res.status}`);
+       }
+       const pdfBytes = await res.arrayBuffer();
+       if (reqId !== this.pdfRequestSeq) {
+         return;
+       }
+
+       const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+       await stampReportPages(pdfDoc, pdfDoc.getPages(), { qrUrl: cleanUrl, watermarkText });
+
+       const stampedBytes = await pdfDoc.save();
+       if (reqId !== this.pdfRequestSeq) {
+         return;
+       }
+
+       const blob = new Blob([stampedBytes as any], { type: 'application/pdf' });
+       const blobUrl = URL.createObjectURL(blob);
+       this.currentBlobUrl = blobUrl;
+       this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl + '#navpanes=0');
+       this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(blobUrl);
+     } catch (err) {
+       console.warn('ไม่สามารถฝังลายน้ำ/QR Code ใน PDF ได้ กำลังแสดงไฟล์ต้นฉบับ:', err);
+       if (reqId !== this.pdfRequestSeq) {
+         return;
+       }
+       this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(cleanUrl + '#navpanes=0');
+       this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(cleanUrl);
+     } finally {
+       if (reqId === this.pdfRequestSeq) {
+         this.loadingPdf = false;
+       }
+     }
    }
+
    closePdfPreview() {
+     this.pdfRequestSeq++;
+     if (this.currentBlobUrl) {
+       URL.revokeObjectURL(this.currentBlobUrl);
+       this.currentBlobUrl = '';
+     }
      this.previewPdfUrl = '';
-     this.safePdfUrl = '';
+     this.safePdfUrl = undefined;
+     this.safePdfOpenUrl = '';
+     this.loadingPdf = false;
    }   
 
 }

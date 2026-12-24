@@ -168,10 +168,11 @@
                     [ngClass]="{
                       'bg-info text-dark': p.PLPROJECTST_NAME?.indexOf('ประจำปี') !== -1,
                       'bg-warning text-dark': p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') !== -1,
-                      'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1
+                      'bg-primary text-white': p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') !== -1,
+                      'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1 && p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') === -1
                     }"
                     style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
-                    {{p.PLPROJECTST_NAME}}
+                    {{p.PLPROJECTST_NAME}}<ng-container *ngIf="p.PRPLPROJECT_CHANGE_NUM > 0"> (ครั้งที่ {{p.PRPLPROJECT_CHANGE_NUM}})</ng-container>
                   </span>
                 </td>
                 <td align="center">
@@ -210,10 +211,11 @@
                     [ngClass]="{
                       'bg-info text-dark': p.PLPROJECTST_NAME?.indexOf('ประจำปี') !== -1,
                       'bg-warning text-dark': p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') !== -1,
-                      'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1
+                      'bg-primary text-white': p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') !== -1,
+                      'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1 && p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') === -1
                     }"
                     style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
-                    {{p.PLPROJECTST_NAME}}
+                    {{p.PLPROJECTST_NAME}}<ng-container *ngIf="p.PRPLPROJECT_CHANGE_NUM > 0"> (ครั้งที่ {{p.PRPLPROJECT_CHANGE_NUM}})</ng-container>
                   </span>
                 </td>
                 <td align="center">
@@ -312,10 +314,11 @@
                     [ngClass]="{
                       'bg-info text-dark': p.PLPROJECTST_NAME?.indexOf('ประจำปี') !== -1,
                       'bg-warning text-dark': p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') !== -1,
-                      'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1
+                      'bg-primary text-white': p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') !== -1,
+                      'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1 && p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') === -1
                     }"
                     style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
-                    {{p.PLPROJECTST_NAME}}
+                    {{p.PLPROJECTST_NAME}}<ng-container *ngIf="p.PRPLPROJECT_CHANGE_NUM > 0"> (ครั้งที่ {{p.PRPLPROJECT_CHANGE_NUM}})</ng-container>
                   </span>
                 </td>
                 <td align="center">
@@ -377,10 +380,11 @@
                     [ngClass]="{
                       'bg-info text-dark': p.PLPROJECTST_NAME?.indexOf('ประจำปี') !== -1,
                       'bg-warning text-dark': p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') !== -1,
-                      'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1
+                      'bg-primary text-white': p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') !== -1,
+                      'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1 && p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') === -1
                     }"
                     style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
-                    {{p.PLPROJECTST_NAME}}
+                    {{p.PLPROJECTST_NAME}}<ng-container *ngIf="p.PRPLPROJECT_CHANGE_NUM > 0"> (ครั้งที่ {{p.PRPLPROJECT_CHANGE_NUM}})</ng-container>
                   </span>
                 </td>
                 <td align="center">

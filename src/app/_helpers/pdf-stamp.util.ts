@@ -17,8 +17,16 @@ export function resolveAllocationWatermark(
   }
 
   let raw = source;
+  let origType = '';
+  let changeNum = 0;
   let inferredCategory: AllocationWatermarkCategory | undefined = category;
   if (typeof source === 'object') {
+    const rawOrig = source.PRPLPROJECT_ORIG_TYPE ?? source.PRASSET_ORIG_TYPE ?? source.PRBUILDING_ORIG_TYPE;
+    if (rawOrig !== null && rawOrig !== undefined) {
+      origType = String(rawOrig).trim();
+    }
+    const rawChangeNum = source.PRPLPROJECT_CHANGE_NUM ?? source.CHANGE_COUNT ?? 0;
+    changeNum = Number(rawChangeNum) || 0;
     if (!inferredCategory) {
       if (source.PRASSET_TYPE !== null && source.PRASSET_TYPE !== undefined && String(source.PRASSET_TYPE).trim() !== '') {
         inferredCategory = 'asset';
@@ -43,6 +51,24 @@ export function resolveAllocationWatermark(
   const val = String(raw).trim();
   if (!val) {
     return '';
+  }
+  if (val.includes('เปลี่ยนแปลง') || val === '2') {
+    if (inferredCategory === 'asset') {
+      return 'เปลี่ยนแปลงครุภัณฑ์';
+    }
+    if (inferredCategory === 'building') {
+      return 'เปลี่ยนแปลงสิ่งก่อสร้าง';
+    }
+    if (inferredCategory === 'project') {
+      let baseText = 'เปลี่ยนแปลงโครงการ';
+      if (origType === '0' || val.includes('ประจำปี')) {
+        baseText = 'โครงการเปลี่ยนแปลงจากจัดสรรประจำปี';
+      } else if (origType === '1' || val.includes('ระหว่างปี')) {
+        baseText = 'โครงการเปลี่ยนแปลงระหว่างปี';
+      }
+      return changeNum > 0 ? `${baseText} ครั้งที่ ${changeNum}` : baseText;
+    }
+    return 'โอนเปลี่ยนแปลง';
   }
   if (val.includes('ระหว่างปี') || val === '1') {
     if (inferredCategory === 'asset') {
@@ -145,7 +171,9 @@ export function generateWatermarkPngBytes(watermarkText: string): Uint8Array {
   ctx.clearRect(0, 0, size, size);
 
   let color = '#334155';
-  if (watermarkText.includes('ระหว่างปี')) {
+  if (watermarkText.includes('เปลี่ยนแปลง')) {
+    color = '#7c3aed';
+  } else if (watermarkText.includes('ระหว่างปี')) {
     color = '#b45309';
   } else if (watermarkText.includes('ประจำปี')) {
     color = '#1e40af';

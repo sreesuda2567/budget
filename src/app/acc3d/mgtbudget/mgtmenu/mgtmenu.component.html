@@ -95,6 +95,11 @@
                         <i class="fa-solid fa-circle-plus me-2 text-success"></i>อนุมัติเพิ่มระหว่างปี
                       </a>
                     </li>
+                    <li>
+                      <a class="dropdown-item" [routerLink]="['mgtproject']" [queryParams]="{ PRPLPROJECT_TYPE: 2, mode: 'between_year', action: 'change' }" (click)="setProjectType(2)">
+                        <i class="fa-solid fa-arrows-rotate me-2 text-warning"></i>เปลี่ยนแปลงโครงการ
+                      </a>
+                    </li>
 
                   </ul>
                 </li>

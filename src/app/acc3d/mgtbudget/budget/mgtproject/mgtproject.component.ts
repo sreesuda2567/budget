@@ -195,6 +195,30 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
   currentBlobUrl: string = '';
   loadingPdf: boolean = false;
   private pdfRequestSeq: number = 0;
+
+  dataRegisProjectList: any[] = [];
+  regisProjectSearch: string = '';
+  loadingRegisProjectList: boolean = false;
+
+  get filteredRegisProjectList(): any[] {
+    const keyword = (this.regisProjectSearch || '').trim().toLowerCase();
+    if (!keyword) {
+      return this.dataRegisProjectList;
+    }
+    const selectedCode = String(this.dataAdd?.SELECTED_PRREGISPROJECT_CODE || '');
+    return this.dataRegisProjectList.filter((rp: any) => {
+      const code = String(rp?.PRREGISPROJECT_CODE || '');
+      if (selectedCode && code === selectedCode) {
+        return true;
+      }
+      const name = String(rp?.PRREGISPROJECT_NAME || '').toLowerCase();
+      return name.includes(keyword);
+    });
+  }
+
+  get isChangeMode(): boolean {
+    return Number(this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE) === 2;
+  }
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
@@ -263,6 +287,64 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
         // console.log(data);
       });
   }
+  loadRegisProjectList(
+    facultyCode: any,
+    regisType: any,
+    currentCode?: any,
+    currentName?: any,
+    currentProjectTypeCode?: any
+  ): void {
+    this.loadingRegisProjectList = true;
+    const payload = {
+      opt: 'readregis',
+      FACULTY_CODE: facultyCode || '',
+      searchregis: '',
+      PLPROJECTTYPE: regisType || 1
+    };
+    this.apiService
+      .getdata(payload, this.url)
+      .pipe(first())
+      .subscribe(
+        (data: any) => {
+          const list = (data && data.status == 1 && Array.isArray(data.data)) ? [...data.data] : [];
+          if (currentCode && !list.some((x: any) => String(x?.PRREGISPROJECT_CODE) === String(currentCode))) {
+            list.unshift({
+              PRREGISPROJECT_CODE: currentCode,
+              PRREGISPROJECT_NAME: currentName || currentCode,
+              PLPROJECTTYPE_CODE: currentProjectTypeCode || ''
+            });
+          }
+          this.dataRegisProjectList = list;
+          this.loadingRegisProjectList = false;
+        },
+        () => {
+          const fallback: any[] = [];
+          if (currentCode) {
+            fallback.push({
+              PRREGISPROJECT_CODE: currentCode,
+              PRREGISPROJECT_NAME: currentName || currentCode,
+              PLPROJECTTYPE_CODE: currentProjectTypeCode || ''
+            });
+          }
+          this.dataRegisProjectList = fallback;
+          this.loadingRegisProjectList = false;
+        }
+      );
+  }
+
+  onChangeRegisProject(): void {
+    const selectedCode = String(this.dataAdd?.SELECTED_PRREGISPROJECT_CODE || '');
+    const found = this.dataRegisProjectList.find(
+      (x: any) => String(x?.PRREGISPROJECT_CODE) === selectedCode
+    );
+    if (found) {
+      this.dataAdd.PRPLPROJECT_NAME = found.PRREGISPROJECT_NAME;
+      if (found.PLPROJECTTYPE_CODE) {
+        this.dataAdd.PLPROJECTTYPE_CODE = found.PLPROJECTTYPE_CODE;
+      }
+    }
+  }
+
   // ฟังก์ขันสำหรับการดึงข้อมูลทะเบียนครุภัณฑ์     
   onChangerister() {
     // this.dataAdd.checkregis =Array;
@@ -883,7 +965,7 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
           this.toastr.success("แจ้งเตือน::เพิ่มข้อมูลเรียบร้อยแล้ว ");
           this.fetchdatalist();
           this.fetchdatalistapp();
-          document.getElementById("ModalClose")?.click();
+          document.getElementById("ModalCloseImport")?.click();
         } else {
           this.toastr.warning("แจ้งเตือน:ไม่สามารถเพิ่มข้อมูลได้");
 
@@ -1710,6 +1792,19 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
         this.dataAdd.PRPLPROJECT_CODE = data.data[0].PRPLPROJECT_CODE;
         this.dataAdd.PLSUBMONEYPAY_CODE1 = data.data[0].PLSUBMONEYPAY_CODE1;
         this.dataAdd.PRPLPROJECT_NAME = data.data[0].PRREGISPROJECT_NAME;
+        const currentRegisCode = data.data[0].PRREGISPROJECT_CODE_SRC || data.data[0].PRREGISPROJECT_CODE || '';
+        const projectFaculty = data.data[0].FACULTY_CODE_SRC || this.dataAdd.FACULTY_CODE || '';
+        this.dataAdd.SELECTED_PRREGISPROJECT_CODE = currentRegisCode;
+        this.regisProjectSearch = '';
+        if (this.isChangeMode) {
+          this.loadRegisProjectList(
+            projectFaculty,
+            data.data[0].PRREGISTYPE,
+            currentRegisCode,
+            data.data[0].PRREGISPROJECT_NAME,
+            data.data[0].PLPROJECTTYPE_CODE
+          );
+        }
         this.dataAdd.PRPLPROJECT_TIME = data.data[0].PRPLPROJECT_TIME ? parseInt(data.data[0].PRPLPROJECT_TIME, 10) : 1;
         if (!this.dataAdd.PRPLPROJECT_TIME || this.dataAdd.PRPLPROJECT_TIME < 1) {
           this.dataAdd.PRPLPROJECT_TIME = 1;
@@ -1962,7 +2057,7 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
       this.dataAdd.PRPLPROJECT_SDATE1 = '';
       this.dataAdd.PRPLPROJECT_EDATE1 = '';
     }
-    if (this.dataAdd.PLPROJECTMORE_PRINCIPLE != '') {
+    if (!this.isChangeMode && this.dataAdd.PLPROJECTMORE_PRINCIPLE != '') {
       this.dataAdd.PLPROJECTMORE_PRINCIPLE = this.dataAdd.PLPROJECTMORE_PRINCIPLE.replaceAll("<br>", "<br/>");
       this.dataAdd.PLPROJECTMORE_PRINCIPLE = this.dataAdd.PLPROJECTMORE_PRINCIPLE.replaceAll("<p>", "");
       this.dataAdd.PLPROJECTMORE_PRINCIPLE = this.dataAdd.PLPROJECTMORE_PRINCIPLE.replaceAll("</p>", "<br/>");
@@ -1974,13 +2069,13 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
       this.dataAdd.PLPROJECTMORE_ACTIVITY = this.dataAdd.PLPROJECTMORE_ACTIVITY.replaceAll("</p>", "<br/>");
       this.dataAdd.PLPROJECTMORE_ACTIVITY = this.dataAdd.PLPROJECTMORE_ACTIVITY.replaceAll("&nbsp;", "");
     }
-    if (this.dataAdd.PRPLPROJECT_OBJECT != '') {
+    if (!this.isChangeMode && this.dataAdd.PRPLPROJECT_OBJECT != '') {
       this.dataAdd.PRPLPROJECT_OBJECT = this.dataAdd.PRPLPROJECT_OBJECT.replaceAll("<br>", "<br/>");
       this.dataAdd.PRPLPROJECT_OBJECT = this.dataAdd.PRPLPROJECT_OBJECT.replaceAll("<p>", "");
       this.dataAdd.PRPLPROJECT_OBJECT = this.dataAdd.PRPLPROJECT_OBJECT.replaceAll("</p>", "<br/>");
       this.dataAdd.PRPLPROJECT_OBJECT = this.dataAdd.PRPLPROJECT_OBJECT.replaceAll("&nbsp;", "");
     }
-    if (this.dataAdd.PLPROJECTMORE_RESULT != '') {
+    if (!this.isChangeMode && this.dataAdd.PLPROJECTMORE_RESULT != '') {
       this.dataAdd.PLPROJECTMORE_RESULT = this.dataAdd.PLPROJECTMORE_RESULT.replaceAll("<br>", "<br/>");
       this.dataAdd.PLPROJECTMORE_RESULT = this.dataAdd.PLPROJECTMORE_RESULT.replaceAll("<p>", "<br/>");
       this.dataAdd.PLPROJECTMORE_RESULT = this.dataAdd.PLPROJECTMORE_RESULT.replaceAll("</p>", "");
@@ -3500,6 +3595,13 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
   // ฟังก์ชั่นสำหรับการดึงปีการนำเข้า
   onChangeyearimport() {
     this.dataAdd.searchimport = '';
+    this.dataAdd.IMPRPLPROJECT_TYPE = '';
+    if (this.isChangeMode) {
+      this.dataYearimport = this.dataYear;
+      this.dataAdd.IMPRYEARASSET_CODE = this.dataAdd.PRYEARASSET_CODE;
+      this.fetchdatalistimport();
+      return;
+    }
     // รายการปี
     this.dataAdd.opt = "viewyearingimportp";
     this.dataAdd.PLYEARBUDGET_CODE = this.dataAdd.PRYEARASSET_CODE;
@@ -3568,7 +3670,7 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
         if (data && data.status == 1) {
           this.toastr.success("แจ้งเตือน:เพิ่มข้อมูลเรียบร้อยแล้ว");
           this.fetchdatalist();
-          document.getElementById("ModalClose")?.click();
+          document.getElementById("ModalCloseImport")?.click();
         } else {
           this.toastr.error("แจ้งเตือน:ไม่สามารถนำเข้าข้อมูลได้");
         }
@@ -3586,10 +3688,13 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
       return;
     }
     const cleanUrl = String(url).trim();
-    const watermarkText = resolveAllocationWatermark(
-      item?.PLPROJECTST_NAME ?? item?.PRPLPROJECT_TYPE ?? this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE,
-      'project'
-    );
+    const watermarkSource = item
+      ? {
+          ...item,
+          PRPLPROJECT_TYPE: item.PRPLPROJECT_TYPE ?? this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE
+        }
+      : (this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE);
+    const watermarkText = resolveAllocationWatermark(watermarkSource, 'project');
     const reqId = ++this.pdfRequestSeq;
 
     if (this.currentBlobUrl) {

@@ -940,3 +940,17 @@ p.a-half {
   font-weight: 600;
 }
 
+:host ::ng-deep ckeditor.ckeditor-locked .ck.ck-toolbar {
+  background-color: #e2e6ea !important;
+  border-color: #ced4da !important;
+  opacity: 0.85;
+}
+
+:host ::ng-deep ckeditor.ckeditor-locked .ck.ck-editor__main > .ck-editor__editable,
+:host ::ng-deep ckeditor.ckeditor-locked .ck.ck-editor__editable.ck-read-only {
+  background-color: #e9ecef !important;
+  border-color: #ced4da !important;
+  color: #212529 !important;
+  cursor: not-allowed !important;
+}
+

@@ -111,10 +111,10 @@
             <th class="text-nowrap sticky-col-first">
               <div align="center">ที่</div>
             </th>
-            <th>
+            <th class="sticky-col-second">
               <div align="center">คณะ/หน่วยงาน</div>
             </th>
-            <th>
+            <th class="sticky-col-third">
               <div align="center">ชื่อโครงการ/ชื่อเรื่อง</div>
             </th>
             <th class="text-nowrap">
@@ -170,8 +170,8 @@
 
           <tr class="btn-font2 align-middle" *ngFor="let p of datalist; let i = index">
             <td align="center" class="sticky-col-first">{{+i+1}}</td>
-            <td>{{p.FACULTY_TNAME}}</td>
-            <td>{{p.FNEXPENSES_TITLE}}</td>
+            <td class="sticky-col-second">{{p.FACULTY_TNAME}}</td>
+            <td class="sticky-col-third">{{p.FNEXPENSES_TITLE}}</td>
             <td>{{p.PLINCOME_NAME}}
               <br *ngIf="p.CRPART_TNAME">
               <small *ngIf="p.CRPART_TNAME" class="text-muted">({{p.CRPART_TNAME}})</small>

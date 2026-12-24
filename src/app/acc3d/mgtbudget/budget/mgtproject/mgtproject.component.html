@@ -4,19 +4,26 @@
       <h5 class="fw-bold"><i
           class="fa-solid fa-diagram-project me-2 text-primary"></i>คำขอรายการโครงการทั่วไป/โครงการวิจัย <span
           class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle ms-2 rounded-pill px-2 py-1 fs-6 fw-normal"
-          *ngIf="(dataAdd.PRPLPROJECT_TYPE == 0 || PRPLPROJECT_TYPE == 0) && dataAdd.PRPLPROJECT_TYPE != 1 && PRPLPROJECT_TYPE != 1"><i
+          *ngIf="(dataAdd.PRPLPROJECT_TYPE == 0 || PRPLPROJECT_TYPE == 0) && dataAdd.PRPLPROJECT_TYPE != 1 && PRPLPROJECT_TYPE != 1 && dataAdd.PRPLPROJECT_TYPE != 2 && PRPLPROJECT_TYPE != 2"><i
             class="fa-solid fa-calendar-check me-1"></i>ประจำปี</span>
         <span
           class="badge bg-success bg-opacity-10 text-success border border-success-subtle ms-2 rounded-pill px-2 py-1 fs-6 fw-normal"
           *ngIf="dataAdd.PRPLPROJECT_TYPE == 1 || PRPLPROJECT_TYPE == 1"><i
             class="fa-solid fa-circle-plus me-1"></i>อนุมัติเพิ่มระหว่างปี</span>
+        <span
+          class="badge bg-warning bg-opacity-10 text-warning border border-warning-subtle ms-2 rounded-pill px-2 py-1 fs-6 fw-normal"
+          *ngIf="dataAdd.PRPLPROJECT_TYPE == 2 || PRPLPROJECT_TYPE == 2"><i
+            class="fa-solid fa-arrows-rotate me-1"></i>โอนเปลี่ยนแปลง</span>
       </h5>
     </div>
     <div class="col-md-4" align="right">
-      <a *ngIf="dataAdd.turnoff=='1'" class="btn btn-danger text-white rounded-pill px-3 shadow-sm"
+      <a *ngIf="dataAdd.turnoff=='1' && isChangeMode" class="btn btn-warning text-dark fw-bold rounded-pill px-3 shadow-sm"
+        data-bs-toggle="modal" data-bs-target="#exampleModalimport" (click)="onChangeyearimport()">
+        <i class="fa-solid fa-download me-1" aria-hidden="true"></i> ดึงโครงการจากระบบคำขอ</a>
+      <a *ngIf="dataAdd.turnoff=='1' && !isChangeMode" class="btn btn-danger text-white rounded-pill px-3 shadow-sm"
         data-bs-toggle="modal" data-bs-target="#exampleModalimport" (click)="onChangeyearimport()">
         <i class="fa fa-repeat" aria-hidden="true"></i> นำเข้าข้อมูล</a>&nbsp;
-      <a *ngIf="dataAdd.turnoff=='1'" class="btn btn-primary text-white rounded-pill px-3 shadow-sm"
+      <a *ngIf="dataAdd.turnoff=='1' && !isChangeMode" class="btn btn-primary text-white rounded-pill px-3 shadow-sm"
         data-bs-toggle="modal" data-bs-target="#modalEditregister" (click)=" setshowbti()" (click)="onChangerister()">
         <i class="fa fa-plus-circle"></i> เพิ่มข้อมูล</a>
     </div>
@@ -151,7 +158,11 @@
                     </td>
                     <td class="project-title-cell" (click)="showstep(entry.item.PRSTATUS_PSTATUS)"
                       data-bs-toggle="modal" data-bs-target="#exampleModal">
-                      <div class="project-title">{{ entry.item.PRREGISPROJECT_NAME }}</div>
+                      <div class="project-title">{{ entry.item.PRREGISPROJECT_NAME }}
+                        <span *ngIf="entry.item.PRPLPROJECT_CHANGE_NUM > 0"
+                          class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle ms-1 rounded-pill"
+                          style="font-size: 11px; font-weight: 500;">ครั้งที่ {{ entry.item.PRPLPROJECT_CHANGE_NUM }}</span>
+                      </div>
                       <div class="project-sub" *ngIf="entry.item.STF_FNAME">
                         <i class="far fa-user me-1"></i>{{ entry.item.STF_FNAME }}
                       </div>
@@ -221,7 +232,11 @@
                       </span>
                     </td>
                     <td>
-                      <div class="project-title">{{ entry.item.PRREGISPROJECT_NAME }}</div>
+                      <div class="project-title">{{ entry.item.PRREGISPROJECT_NAME }}
+                        <span *ngIf="entry.item.PRPLPROJECT_CHANGE_NUM > 0"
+                          class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle ms-1 rounded-pill"
+                          style="font-size: 11px; font-weight: 500;">ครั้งที่ {{ entry.item.PRPLPROJECT_CHANGE_NUM }}</span>
+                      </div>
                     </td>
                     <td class="text-end money-cell"
                       [ngClass]="(+entry.item.PLPROJECT_MONEY || 0) === 0 ? 'money-zero' : 'money-val'">
@@ -366,6 +381,9 @@
                   <i class="fa-solid fa-coins me-2"></i>แหล่งงบประมาณ/ผลผลิต/โครงการ
                 </div>
                 <div class="card-body">
+                  <div *ngIf="isChangeMode" class="alert alert-danger py-2 px-3 mb-3 fw-semibold">
+                    <i class="fa-solid fa-lock me-2"></i><strong>โหมดโอนเปลี่ยนแปลง:</strong> ส่วนที่ 1 แหล่งงบประมาณ / ผลผลิต / โครงการ ไม่สามารถเปลี่ยนแปลงได้
+                  </div>
                   <div class="row">
                     <div class="col-md-12">
                       <label for="name"><strong><i
@@ -379,13 +397,14 @@
                       <div class="row">
                         <div class="col-md-4">
                           <select name="in_come" id="in_come" class="form-select" [(ngModel)]="dataAdd.RPLINCOME_CODE"
-                            (change)="onChangecrpartrister()">
+                            (change)="onChangecrpartrister()" [disabled]="isChangeMode">
                             <option [value]="inc.PLINCOME_CODE" *ngFor="let inc of dataIncome">{{inc.PLINCOME_NAME}}
                             </option>
                           </select>
                         </div>
                         <div class="col-md-4">
-                          <select name="cr_code" id="cr_code" class="form-select" [(ngModel)]="dataAdd.RCRPART_ID">
+                          <select name="cr_code" id="cr_code" class="form-select" [(ngModel)]="dataAdd.RCRPART_ID"
+                            [disabled]="isChangeMode">
 
                             <option [value]="crp.CRPART_ID" *ngFor="let crp of dataCrpartregis">{{crp.CRPART_TNAME}}
                             </option>
@@ -398,78 +417,78 @@
                         <tr *ngFor="let product of filteredProductList;let i = index">
                           <td width="2%" align="left" valign="top">
                             <input class="form-check-input filled-in" name="p_radio" id="radio" type="radio"
-                              value="{{product.PLGPRODUCT_CODE}}" [(ngModel)]="dataAdd.PLGPRODUCT_CODE">
+                              value="{{product.PLGPRODUCT_CODE}}" [(ngModel)]="dataAdd.PLGPRODUCT_CODE" [disabled]="isChangeMode">
                           </td>
                           <td>{{product.PLGPRODUCT_NAME}}
                             <div class="row" *ngIf="product.PLGPRODUCT_CODE==127">
                               <div class="col-md-12"><input type="text" name="p_name" id="p_name" class="form-control"
-                                  placeholder="โครงการ" [(ngModel)]="dataAdd.PRPLPROJECT_T2">
+                                  placeholder="โครงการ" [(ngModel)]="dataAdd.PRPLPROJECT_T2" [disabled]="isChangeMode">
                               </div>
                             </div>
                             <div class="row" *ngIf="product.PLGPRODUCT_CODE==101">
                               <div class="col-md-12"><input class="form-check-input filled-in" name="p_radio1"
-                                  id="radio1" type="radio" value="2M1F" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                  id="radio1" type="radio" value="2M1F" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1" [disabled]="isChangeMode">
                                 โครงการพัฒนาคุณภาพการจัดการศึกษา</div>
 
                               <div class="col-md-12">
                                 <input class="form-check-input filled-in" name="p_radio1" id="radio1" type="radio"
-                                  value="2M1G" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                  value="2M1G" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1" [disabled]="isChangeMode">
                                 โครงการตามภารกิจยุทธศาสตร์
                               </div>
                               <div class="col-md-12">
                                 <input class="form-check-input filled-in" name="p_radio1" id="radio1" type="radio"
-                                  value="2M19" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                  value="2M19" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1" [disabled]="isChangeMode">
                                 โครงการอนุรักษ์พันธุกรรมพืช
                               </div>
                             </div>
                             <div class="row" *ngIf="product.PLGPRODUCT_CODE==103">
                               <div class="col-md-12"><input class="form-check-input filled-in" name="p_radio1"
-                                  id="radio1" type="radio" value="2M1F1" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                  id="radio1" type="radio" value="2M1F1" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1" [disabled]="isChangeMode">
                                 โครงการพัฒนาคุณภาพการจัดการศึกษา</div>
 
                               <div class="col-md-12">
                                 <input class="form-check-input filled-in" name="p_radio1" id="radio1" type="radio"
-                                  value="2M1G1" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                  value="2M1G1" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1" [disabled]="isChangeMode">
                                 โครงการตามภารกิจยุทธศาสตร์
                               </div>
                             </div>
                             <div class="row" *ngIf="product.PLGPRODUCT_CODE==133">
                               <div class="col-md-12"><input class="form-check-input filled-in" name="p_radio1"
-                                  id="radio1" type="radio" value="2M1C" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                  id="radio1" type="radio" value="2M1C" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1" [disabled]="isChangeMode">
                                 โครงการผลิตกำลังคนด้านขนส่งทางน้ำ</div>
 
                               <div class="col-md-12">
                                 <input class="form-check-input filled-in" name="p_radio1" id="radio1" type="radio"
-                                  value="2M1D" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                  value="2M1D" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1" [disabled]="isChangeMode">
                                 โครงการจัดตั้งศูนย์วิจัยและฝึกอบรมระบบขนส่งทางรางศรีวิชัย
                               </div>
                               <div class="col-md-12">
                                 <input class="form-check-input filled-in" name="p_radio1" id="radio1" type="radio"
-                                  value="2M1ช" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1">
+                                  value="2M1ช" [(ngModel)]="dataAdd.PLSUBMONEYPAY_CODE1" [disabled]="isChangeMode">
                                 โครงการพัฒนาเมืองต้นแบบด้านศิลปวัฒนธรรม : เมืองเก่าสงขลา (Culture Smart City : Songkhla
                                 Old Town)
                               </div>
                               <div class="row">
                                 <div class="col-md-12"><input type="text" name="p_name" id="p_name" class="form-control"
-                                    placeholder="โครงการ" [(ngModel)]="dataAdd.PRPLPROJECT_T1">
+                                    placeholder="โครงการ" [(ngModel)]="dataAdd.PRPLPROJECT_T1" [disabled]="isChangeMode">
                                 </div>
                               </div>
                             </div>
                             <div class="row" *ngIf="product.PLGPRODUCT_CODE==143">
                               <div class="col-md-12"><input type="text" name="p_name" id="p_name" class="form-control"
-                                  placeholder="โครงการ" [(ngModel)]="dataAdd.PRPLPROJECT_PDEVELOP"></div>
+                                  placeholder="โครงการ" [(ngModel)]="dataAdd.PRPLPROJECT_PDEVELOP" [disabled]="isChangeMode"></div>
                             </div>
                             <div class="row" *ngIf="product.PLGPRODUCT_CODE==144">
                               <div class="col-md-12"><input type="text" name="p_name" id="p_name" class="form-control"
-                                  placeholder="โครงการ" [(ngModel)]="dataAdd.PRPLPROJECT_PEXCELL"></div>
+                                  placeholder="โครงการ" [(ngModel)]="dataAdd.PRPLPROJECT_PEXCELL" [disabled]="isChangeMode"></div>
                             </div>
                             <div class="row" *ngIf="product.PLGPRODUCT_CODE==145">
                               <div class="col-md-12"><input type="text" name="p_another" id="p_another" class="form-control"
-                                  placeholder="ระบุ" [(ngModel)]="dataAdd.PRPLPROJECT_ANOTHER"></div>
+                                  placeholder="ระบุ" [(ngModel)]="dataAdd.PRPLPROJECT_ANOTHER" [disabled]="isChangeMode"></div>
                             </div>
                             <div class="row" *ngIf="product.PLGPRODUCT_CODE==146">
                               <div class="col-md-12"><input type="text" name="p_name" id="p_name" class="form-control"
-                                  placeholder="ระบุ" [(ngModel)]="dataAdd.PRPLPROJECT_SUPPORT"></div>
+                                  placeholder="ระบุ" [(ngModel)]="dataAdd.PRPLPROJECT_SUPPORT" [disabled]="isChangeMode"></div>
                             </div>
                           </td>
                         </tr>
@@ -489,10 +508,36 @@
                 <div class="card-body">
                   <div class="row">
                     <div class="col-md-12">
-                      <label for="name"><strong><i class="fa-solid fa-folder-open me-2 text-danger"></i>ชื่อโครงการ
-                        </strong></label>
-                      <textarea id="p_name" name="p_name" rows="2" cols="50" class="form-control"
+                      <label for="p_name" class="mb-1">
+                        <strong><i class="fa-solid fa-folder-open me-2 text-danger"></i>ชื่อโครงการ</strong>
+                        <span *ngIf="isChangeMode" class="badge bg-success bg-opacity-10 text-success border border-success-subtle ms-2">
+                          <i class="fa-solid fa-pen-to-square me-1"></i>เลือกเปลี่ยนจากทะเบียนโครงการได้
+                        </span>
+                      </label>
+                      <textarea *ngIf="!isChangeMode" id="p_name" name="p_name" rows="2" cols="50" class="form-control"
                         [(ngModel)]="dataAdd.PRPLPROJECT_NAME" disabled></textarea>
+                      <div *ngIf="isChangeMode" class="mb-2">
+                        <div class="input-group input-group-sm mb-2">
+                          <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                          <input type="text" name="regis_project_search" class="form-control"
+                            placeholder="พิมพ์ค้นหาชื่อโครงการจากทะเบียนโครงการ..."
+                            [(ngModel)]="regisProjectSearch">
+                          <button *ngIf="regisProjectSearch" type="button" class="btn btn-outline-secondary"
+                            (click)="regisProjectSearch = ''" title="ล้างคำค้นหา">
+                            <i class="fa-solid fa-xmark"></i>
+                          </button>
+                          <span class="input-group-text bg-light text-muted small">
+                            {{ loadingRegisProjectList ? 'กำลังโหลด...' : (filteredRegisProjectList.length + ' รายการ') }}
+                          </span>
+                        </div>
+                        <select id="selected_regis_project" name="selected_regis_project" class="form-select"
+                          [(ngModel)]="dataAdd.SELECTED_PRREGISPROJECT_CODE" (change)="onChangeRegisProject()"
+                          [disabled]="loadingRegisProjectList">
+                          <option *ngFor="let rp of filteredRegisProjectList" [value]="rp.PRREGISPROJECT_CODE">
+                            {{ rp.PRREGISPROJECT_NAME }}
+                          </option>
+                        </select>
+                      </div>
                     </div>
 
                     <div class="col-md-12 mb-3" *ngIf="ptype">
@@ -993,9 +1038,11 @@
                       <label for="name"><strong><i
                             class="fa-solid fa-book-open me-2 text-danger"></i>หลักการและเหตุผล<span
                             class="text-danger">(อย่างน้อย 1
-                            หน้ากระดาษ)*</span> </strong></label>
+                            หน้ากระดาษ)*</span> </strong>
+                        <span *ngIf="isChangeMode" class="badge bg-danger text-white ms-2 px-2 py-1 shadow-sm"><i class="fa-solid fa-lock me-1"></i>เปลี่ยนแปลงไม่ได้</span>
+                      </label>
                       <!-- <angular-editor [(ngModel)]="dataAdd.PLPROJECTMORE_PRINCIPLE" [config]="config"></angular-editor>-->
-                      <ckeditor [editor]="editor" [config]="editorConfig" [(ngModel)]="dataAdd.PLPROJECTMORE_PRINCIPLE">
+                      <ckeditor [editor]="editor" [config]="editorConfig" [(ngModel)]="dataAdd.PLPROJECTMORE_PRINCIPLE" [disabled]="isChangeMode" [class.ckeditor-locked]="isChangeMode">
                       </ckeditor>
                     </div>
                   </div>
@@ -1017,9 +1064,11 @@
                   <div class="row">
                     <div class="col-md-12">
                       <label for="name"><strong><i class="fa-solid fa-bullseye me-2 text-danger"></i>วัตถุประสงค์<span
-                            class="text-danger">*</span></strong></label>
+                            class="text-danger">*</span></strong>
+                        <span *ngIf="isChangeMode" class="badge bg-danger text-white ms-2 px-2 py-1 shadow-sm"><i class="fa-solid fa-lock me-1"></i>เปลี่ยนแปลงไม่ได้</span>
+                      </label>
                       <!--  <angular-editor [(ngModel)]="dataAdd.PRPLPROJECT_OBJECT" [config]="config"></angular-editor>-->
-                      <ckeditor [editor]="editor" [config]="editorConfig" [(ngModel)]="dataAdd.PRPLPROJECT_OBJECT">
+                      <ckeditor [editor]="editor" [config]="editorConfig" [(ngModel)]="dataAdd.PRPLPROJECT_OBJECT" [disabled]="isChangeMode" [class.ckeditor-locked]="isChangeMode">
                       </ckeditor>
                     </div>
                   </div>
@@ -1027,9 +1076,11 @@
                     <div class="col-md-12">
                       <label for="name"><strong><i
                             class="fa-solid fa-award me-2 text-danger"></i>ผลที่คาดว่าจะได้รับ<span
-                            class="text-danger">*</span></strong></label>
+                            class="text-danger">*</span></strong>
+                        <span *ngIf="isChangeMode" class="badge bg-danger text-white ms-2 px-2 py-1 shadow-sm"><i class="fa-solid fa-lock me-1"></i>เปลี่ยนแปลงไม่ได้</span>
+                      </label>
                       <!--  <angular-editor [(ngModel)]="dataAdd.PLPROJECTMORE_RESULT" [config]="config"></angular-editor>-->
-                      <ckeditor [editor]="editor" [config]="editorConfig" [(ngModel)]="dataAdd.PLPROJECTMORE_RESULT">
+                      <ckeditor [editor]="editor" [config]="editorConfig" [(ngModel)]="dataAdd.PLPROJECTMORE_RESULT" [disabled]="isChangeMode" [class.ckeditor-locked]="isChangeMode">
                       </ckeditor>
                     </div>
                   </div>
@@ -1708,12 +1759,15 @@
                   <i class="fa-solid fa-link me-2"></i>ความเชื่อมโยงโครงการกับแผนยุทธศาสตร์
                 </div>
                 <div class="card-body">
+                  <div *ngIf="isChangeMode" class="alert alert-danger py-2 px-3 mb-3 fw-semibold">
+                    <i class="fa-solid fa-lock me-2"></i><strong>โหมดโอนเปลี่ยนแปลง:</strong> ความสอดคล้องกับแผนยุทธศาสตร์ (ข้อ 3) และตัวชี้วัดโครงการ ไม่สามารถเปลี่ยนแปลงได้
+                  </div>
                   <div class="row">
                     <div class="col-md-4">
                       <label for="name"><strong><i class="fa-solid fa-chess-knight me-2 text-danger"></i>ยุทธศาสตร์
                         </strong><span class="text-danger">*</span></label>
                       <select name="PLSTRATEGY_CODE" id="PLSTRATEGY_CODE" class="form-select"
-                        (change)="fetchdataPLESTIMATEPLAN()" [(ngModel)]="dataAdd.PLSTRATEGY_CODE">
+                        (change)="fetchdataPLESTIMATEPLAN()" [(ngModel)]="dataAdd.PLSTRATEGY_CODE" [disabled]="isChangeMode">
                         <option value="">กรุณาเลือก</option>
                         <option [value]="pl.PLSTRATEGY_CODE" *ngFor="let pl of dataPstrategy">{{pl.PLSTRATEGY_NAME}}
                         </option>
@@ -1723,7 +1777,7 @@
                       <label for="name"><strong><i class="fa-solid fa-crosshairs me-2 text-danger"></i>เป้าประสงค์<span
                             class="text-danger">*</span></strong></label>
                       <select name="PLESTIMATEPLAN_CODE" id="PLESTIMATEPLAN_CODE" class="form-select"
-                        (change)="fetchdataPLSTRATEGIES()" [(ngModel)]="dataAdd.PLESTIMATEPLAN_CODE">
+                        (change)="fetchdataPLSTRATEGIES()" [(ngModel)]="dataAdd.PLESTIMATEPLAN_CODE" [disabled]="isChangeMode">
                         <option value="">กรุณาเลือก</option>
                         <option [value]="sub.PLESTIMATEPLAN_CODE" *ngFor="let sub of dataPlan">
                           {{sub.PLESTIMATEPLAN_NAME}}</option>
@@ -1733,7 +1787,7 @@
                       <label for="name"><strong><i class="fa-solid fa-lightbulb me-2 text-danger"></i>กลยุทธ์<span
                             class="text-danger">*</span></strong></label>
                       <select name="PLSTRATEGIES_CODE" id="PLSTRATEGIES_CODE" class="form-select"
-                        (change)="fetchdataPLMEASURES()" [(ngModel)]="dataAdd.PLSTRATEGIES_CODE">
+                        (change)="fetchdataPLMEASURES()" [(ngModel)]="dataAdd.PLSTRATEGIES_CODE" [disabled]="isChangeMode">
                         <option value="">กรุณาเลือก</option>
                         <option [value]="sub.PLSTRATEGIES_CODE" *ngFor="let sub of dataPlme">{{sub.PLSTRATEGIES_NAME}}
                         </option>
@@ -1745,7 +1799,7 @@
                       <label for="name"><strong><i class="fa-solid fa-shield-halved me-2 text-danger"></i>มาตรการ
                         </strong><span class="text-danger">*</span></label>
                       <select name="PLMEASURES_CODE" id="PLMEASURES_CODE" class="form-select"
-                        (change)="fetchdataPLPLAND()" [(ngModel)]="dataAdd.PLMEASURES_CODE">
+                        (change)="fetchdataPLPLAND()" [(ngModel)]="dataAdd.PLMEASURES_CODE" [disabled]="isChangeMode">
                         <option value="">กรุณาเลือก</option>
                         <option [value]="pl.PLMEASURES_CODE" *ngFor="let pl of dataPlmeasures">{{pl.PLMEASURES_NAME}}
                         </option>
@@ -1755,7 +1809,7 @@
                       <label for="name"><strong><i class="fa-regular fa-clipboard me-2 text-danger"></i>แผนงาน<span
                             class="text-danger">*</span></strong></label>
                       <select name="PLPLAND_CODE" id="PLPLAND_CODE" class="form-select" (change)="fetchdataPLMISSION()"
-                        [(ngModel)]="dataAdd.PLPLAND_CODE">
+                        [(ngModel)]="dataAdd.PLPLAND_CODE" [disabled]="isChangeMode">
                         <option value="">กรุณาเลือก</option>
                         <option [value]="sub.PLPLAND_CODE" *ngFor="let sub of dataPlansub">
                           {{sub.PLPLAND_NAME}}</option>
@@ -1845,18 +1899,18 @@
                       <input type="hidden" name="PLINDICATOR_CODE" class="form-control"
                         [(ngModel)]="dataAdd.PLINDICATOR_CODE[i]">
                       <select name="PLPROJECTD_RSTATUS" id="PLPROJECTD_RSTATUS" class="form-select"
-                        [(ngModel)]="dataAdd.PLPROJECTD_RSTATUS[i]">
+                        [(ngModel)]="dataAdd.PLPROJECTD_RSTATUS[i]" [disabled]="isChangeMode">
                         <option [value]="2">ตัวชี้วัดโครงการ</option>
                         <option [value]="3">ตัวชี้วัดกลาง</option>
                       </select>
                     </div>
                     <div class="col-md-7">
                       <input type="text" name="PLPROJECTD_NAME" id="PLPROJECTD_NAME" class="form-control"
-                        placeholder="ชื่อตัวชี้วัด" [(ngModel)]="dataAdd.PLPROJECTD_NAME[i]">
+                        placeholder="ชื่อตัวชี้วัด" [(ngModel)]="dataAdd.PLPROJECTD_NAME[i]" [disabled]="isChangeMode">
                     </div>
                     <div class="col-md-2">
                       <input type="text" name="PLPROJECTD_VALUE" id="PLPROJECTD_VALUE" class="form-control"
-                        placeholder="ค่าเป้าหมาย" [(ngModel)]="dataAdd.PLPROJECTD_VALUE[i]">
+                        placeholder="ค่าเป้าหมาย" [(ngModel)]="dataAdd.PLPROJECTD_VALUE[i]" [disabled]="isChangeMode">
 
                     </div>
                   </div>
@@ -2582,25 +2636,34 @@
   <div class="modal-dialog modal-xl">
     <div class="modal-content">
       <div class="modal-header bg-primary">
-        <h5 class="modal-title text-white" id="exampleModalToggleLabel">นำเข้าข้อมูล</h5>
+        <h5 class="modal-title text-white" id="exampleModalToggleLabel">{{ isChangeMode ? 'ดึงโครงการจากระบบคำขอ (เพื่อโอนเปลี่ยนแปลง)' : 'นำเข้าข้อมูล' }}</h5>
         <button type="button" class="btn-close bg-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <div class="row">
-          <div align="right" class="col-md-3">
+        <div class="row g-2 mb-2">
+          <div align="right" [ngClass]="isChangeMode ? 'col-md-2' : 'col-md-3'">
             <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.IMPRYEARASSET_CODE"
               (change)="fetchdatalistimport()">
               <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYearimport">{{year.PLYEARBUDGET_CODE}}
               </option>
             </select>
           </div>
-          <div align="right" class="col-md-7">
+          <div *ngIf="isChangeMode" class="col-md-3">
+            <select name="imp_alloc_type" id="imp_alloc_type" class="form-select" [(ngModel)]="dataAdd.IMPRPLPROJECT_TYPE"
+              (change)="fetchdatalistimport()">
+              <option value="">ทุกประเภท (ประจำปี / ระหว่างปี)</option>
+              <option value="1">ระหว่างปี</option>
+              <option value="0">ประจำปี</option>
+              <option value="2">โอนเปลี่ยนแปลง (เคยเปลี่ยนแล้ว)</option>
+            </select>
+          </div>
+          <div align="right" [ngClass]="isChangeMode ? 'col-md-5' : 'col-md-7'">
             <input type="text" class="form-control" (keyup)="fetchdatalistimport()" placeholder="ค้นหาข้อมูล"
               [(ngModel)]="dataAdd.searchimport">
           </div>
           <div align="right" class="col-md-2">
             <button type="button" (click)="insertdataimport()" class="btn btn-danger"><i class="fa fa-plus-circle">
-                นำเข้าข้อมูล</i></button>
+                {{ isChangeMode ? 'ดึงโครงการที่เลือก' : 'นำเข้าข้อมูล' }}</i></button>
           </div>
         </div>
         <div class="row justify-content-center center-screen" *ngIf="loadingimport">
@@ -2618,16 +2681,30 @@
           <tbody>
             <!--  <tr *ngFor="let p of dataYear ; index as i" >+' ตำบล'+data[0].SUB_DISTRICT_NAME_TH+' อำเภอ'+data[0].DISTRICT_NAME_TH+' จังหวัด'+data[0].PROVINCE_TNAME;-->
 
-            <tr *ngFor="let p of datalistimport ; let i = index">
+            <tr *ngFor="let p of datalistimport ; let i = index" [class.table-light]="p.IS_CHANGING == 1" [class.opacity-75]="p.IS_CHANGING == 1">
               <td width="5%" align="center">{{(page*tableSize)-tableSize+i+1}}</td>
               <td>{{p.PRREGISASSET_NAME}}
                 <br>
-                <i class="text-secondary" *ngIf="p.STF_FNAME">[{{p.STF_FNAME}}]</i>
+                <span *ngIf="p.PLINCOME_NAME" class="badge bg-info bg-opacity-10 text-info border border-info-subtle me-1">{{p.PLINCOME_NAME}}</span>
+                <span *ngIf="p.ORIG_PLPROJECTST_NAME || p.PLPROJECTST_NAME" class="badge me-1"
+                  [ngClass]="((p.ORIG_PLPROJECTST_NAME || p.PLPROJECTST_NAME)?.indexOf('ระหว่างปี') !== -1)
+                    ? 'bg-warning bg-opacity-25 text-dark border border-warning fw-semibold'
+                    : 'bg-secondary bg-opacity-10 text-secondary border border-secondary-subtle'">{{p.ORIG_PLPROJECTST_NAME || p.PLPROJECTST_NAME}}</span>
+                <span *ngIf="p.PRPLPROJECT_CHANGE_NUM > 0"
+                  class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle me-1">
+                  <i class="fa-solid fa-arrows-rotate me-1"></i>โอนเปลี่ยนแปลง (ครั้งที่ {{p.PRPLPROJECT_CHANGE_NUM}})
+                </span>
+                <span *ngIf="p.IS_CHANGING == 1"
+                  class="badge bg-warning text-dark border border-warning fw-semibold me-1">
+                  <i class="fa-solid fa-clock me-1"></i>อยู่ระหว่างโอนเปลี่ยนแปลง
+                </span>
+                <i class="text-secondary" *ngIf="!isChangeMode && p.STF_FNAME">[{{p.STF_FNAME}}]</i>
               </td>
               <td align="right">{{p.PRASSET_MONEY| number : '1.2-2'}}</td>
               <td width="6%" align="center">
                 <input class="form-check-input filled-in" name="cnk_code" id="cnk_code4" type="checkbox"
-                  [(ngModel)]="dataAdd.checkimport[i]">
+                  [(ngModel)]="dataAdd.checkimport[i]" [disabled]="p.IS_CHANGING == 1"
+                  [title]="p.IS_CHANGING == 1 ? 'อยู่ระหว่างโอนเปลี่ยนแปลง' : ''">
                 <input name="IMPORTASSET_CODE" type="hidden" id="IMPORTASSET_CODE" size="10"
                   [(ngModel)]="dataAdd.IMPORTASSET_CODE[i]" />
 
@@ -2640,7 +2717,7 @@
         </table>
       </div>
       <div class="modal-footer">
-        <button id="ModalClose" type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
+        <button id="ModalCloseImport" type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
       </div>
     </div>
   </div>
