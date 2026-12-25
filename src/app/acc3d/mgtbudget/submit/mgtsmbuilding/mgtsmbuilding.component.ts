@@ -1,7 +1,9 @@
-import { Component, OnInit, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, ElementRef, HostListener, ViewChild } from '@angular/core';
 import { ApiPdoService } from '../../../../_services/api-pui.service';
 import { TokenStorageService } from '../../../../_services/token-storage.service';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
+import { PDFDocument } from 'pdf-lib';
+import { resolveAllocationWatermark, stampReportPages } from '../../../../_helpers/pdf-stamp.util';
 import { first, map, startWith } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 import { Router, ActivatedRoute, ParamMap } from '@angular/router';
@@ -13,7 +15,7 @@ import Swal from 'sweetalert2';
   templateUrl: './mgtsmbuilding.component.html',
   styleUrls: ['./mgtsmbuilding.component.scss']
 })
-export class MgtsmbuildingComponent implements OnInit {
+export class MgtsmbuildingComponent implements OnInit, OnDestroy {
 dataFac: any;
   dataIncome: any;
   dataCrpart: any;
@@ -316,13 +318,83 @@ dataFac: any;
           }
         });
       } 
-    previewPdf(url: string) {
-    this.previewPdfUrl = url;
-    this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url + '#navpanes=0');
+  safePdfOpenUrl: SafeUrl = '';
+  private currentBlobUrl: string = '';
+  loadingPdf: boolean = false;
+  private pdfRequestSeq: number = 0;
+
+  ngOnDestroy(): void {
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
+  }
+
+  async previewPdf(url: string, item?: any) {
+    if (!url) {
+      return;
+    }
+    const cleanUrl = String(url).trim();
+    const reqId = ++this.pdfRequestSeq;
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
+    if (!item) {
+      this.loadingPdf = false;
+      this.previewPdfUrl = cleanUrl;
+      this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(cleanUrl + '#navpanes=0');
+      this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(cleanUrl);
+      return;
+    }
+    const watermarkText = resolveAllocationWatermark(item, 'building');
+    this.previewPdfUrl = cleanUrl;
+    this.safePdfUrl = '';
+    this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(cleanUrl);
+    this.loadingPdf = true;
+    try {
+      const res = await fetch(cleanUrl);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const pdfBytes = await res.arrayBuffer();
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+      const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+      await stampReportPages(pdfDoc, pdfDoc.getPages(), { qrUrl: cleanUrl, watermarkText });
+      const stampedBytes = await pdfDoc.save();
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+      const blob = new Blob([stampedBytes as any], { type: 'application/pdf' });
+      const blobUrl = URL.createObjectURL(blob);
+      this.currentBlobUrl = blobUrl;
+      this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl + '#navpanes=0');
+      this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(blobUrl);
+    } catch (err) {
+      console.warn('ไม่สามารถฝังลายน้ำ/QR Code ใน PDF ได้ กำลังแสดงไฟล์ต้นฉบับ:', err);
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+      this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(cleanUrl + '#navpanes=0');
+      this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(cleanUrl);
+    } finally {
+      if (reqId === this.pdfRequestSeq) {
+        this.loadingPdf = false;
+      }
+    }
   }
   closePdfPreview() {
+    this.pdfRequestSeq++;
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
     this.previewPdfUrl = '';
     this.safePdfUrl = '';
-  } 
+    this.safePdfOpenUrl = '';
+    this.loadingPdf = false;
+  }
 
 }

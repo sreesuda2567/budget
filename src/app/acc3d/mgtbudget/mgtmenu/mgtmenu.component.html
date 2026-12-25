@@ -32,76 +32,71 @@
             <i class="fa-solid fa-hand-holding-dollar me-1 text-success"></i>บริหารงานงบประมาณ
           </a>
           <ul class="dropdown-menu shadow" aria-labelledby="navbarDropdown">
-            <!-- 2. ระหว่างปี -->
+            <!-- 1. ครุภัณฑ์ -->
             <li class="dropdown-submenu">
               <a class="dropdown-item dropdown-toggle d-flex align-items-center justify-content-between"
                 href="javascript:void(0);" (click)="toggleSubmenu($event)">
                 <span>
-                  <i class="fa-solid fa-calendar-plus me-2 text-success"></i>ระหว่างปี
+                  <i class="fa-solid fa-computer me-2 text-primary"></i>ครุภัณฑ์
                 </span>
                 <i class="fa-solid fa-chevron-right submenu-arrow ms-2"></i>
               </a>
               <ul class="dropdown-menu">
-                <!-- 2.1 ครุภัณฑ์ (ระหว่างปี) -->
-                <li class="dropdown-submenu">
-                  <a class="dropdown-item dropdown-toggle d-flex align-items-center justify-content-between"
-                    href="javascript:void(0);" (click)="toggleSubmenu($event)">
-                    <span>
-                      <i class="fa-solid fa-computer me-2 text-primary"></i>ครุภัณฑ์
-                    </span>
-                    <i class="fa-solid fa-chevron-right submenu-arrow ms-2"></i>
+                <li>
+                  <a class="dropdown-item" [routerLink]="['mgtasset']" [queryParams]="{ PRPLPROJECT_TYPE: 1, mode: 'between_year', action: 'add' }" (click)="setProjectType(1)">
+                    <i class="fa-solid fa-circle-plus me-2 text-success"></i>อนุมัติเพิ่มระหว่างปี
                   </a>
-                  <ul class="dropdown-menu">
-                    <li>
-                      <a class="dropdown-item" [routerLink]="['mgtasset']" [queryParams]="{ PRPLPROJECT_TYPE: 1, mode: 'between_year', action: 'add' }" (click)="setProjectType(1)">
-                        <i class="fa-solid fa-circle-plus me-2 text-success"></i>อนุมัติเพิ่มระหว่างปี
-                      </a>
-                    </li>
-
-                  </ul>
                 </li>
-                
-                <!-- 2.2 สิ่งก่อสร้าง (ระหว่างปี) -->
-                <li class="dropdown-submenu">
-                  <a class="dropdown-item dropdown-toggle d-flex align-items-center justify-content-between"
-                    href="javascript:void(0);" (click)="toggleSubmenu($event)">
-                    <span>
-                      <i class="fa-solid fa-building me-2 text-success"></i>สิ่งก่อสร้าง
-                    </span>
-                    <i class="fa-solid fa-chevron-right submenu-arrow ms-2"></i>
+                <li>
+                  <a class="dropdown-item" [routerLink]="['mgtasset']" [queryParams]="{ PRPLPROJECT_TYPE: 2, mode: 'between_year', action: 'change' }" (click)="setProjectType(2)">
+                    <i class="fa-solid fa-arrows-rotate me-2 text-warning"></i>เปลี่ยนแปลงครุภัณฑ์
                   </a>
-                  <ul class="dropdown-menu">
-                  <li>
-                      <a class="dropdown-item" [routerLink]="['mgtbuilding']" [queryParams]="{ PRPLPROJECT_TYPE: 1, mode: 'between_year', action: 'add' }" (click)="setProjectType(1)">
-                        <i class="fa-solid fa-circle-plus me-2 text-success"></i>อนุมัติเพิ่มระหว่างปี
-                      </a>
-                    </li>
-
-                  </ul>
                 </li>
+              </ul>
+            </li>
 
-                <!-- 2.3 โครงการ (ระหว่างปี) -->
-                <li class="dropdown-submenu">
-                  <a class="dropdown-item dropdown-toggle d-flex align-items-center justify-content-between"
-                    href="javascript:void(0);" (click)="toggleSubmenu($event)">
-                    <span>
-                      <i class="fa-solid fa-diagram-project me-2 text-warning"></i>โครงการ
-                    </span>
-                    <i class="fa-solid fa-chevron-right submenu-arrow ms-2"></i>
+            <!-- 2. สิ่งก่อสร้าง -->
+            <li class="dropdown-submenu">
+              <a class="dropdown-item dropdown-toggle d-flex align-items-center justify-content-between"
+                href="javascript:void(0);" (click)="toggleSubmenu($event)">
+                <span>
+                  <i class="fa-solid fa-building me-2 text-success"></i>สิ่งก่อสร้าง
+                </span>
+                <i class="fa-solid fa-chevron-right submenu-arrow ms-2"></i>
+              </a>
+              <ul class="dropdown-menu">
+                <li>
+                  <a class="dropdown-item" [routerLink]="['mgtbuilding']" [queryParams]="{ PRPLPROJECT_TYPE: 1, mode: 'between_year', action: 'add' }" (click)="setProjectType(1)">
+                    <i class="fa-solid fa-circle-plus me-2 text-success"></i>อนุมัติเพิ่มระหว่างปี
                   </a>
-                  <ul class="dropdown-menu">
-                    <li>
-                      <a class="dropdown-item" [routerLink]="['mgtproject']" [queryParams]="{ PRPLPROJECT_TYPE: 1, mode: 'between_year', action: 'add' }" (click)="setProjectType(1)">
-                        <i class="fa-solid fa-circle-plus me-2 text-success"></i>อนุมัติเพิ่มระหว่างปี
-                      </a>
-                    </li>
-                    <li>
-                      <a class="dropdown-item" [routerLink]="['mgtproject']" [queryParams]="{ PRPLPROJECT_TYPE: 2, mode: 'between_year', action: 'change' }" (click)="setProjectType(2)">
-                        <i class="fa-solid fa-arrows-rotate me-2 text-warning"></i>เปลี่ยนแปลงโครงการ
-                      </a>
-                    </li>
+                </li>
+                <li>
+                  <a class="dropdown-item" [routerLink]="['mgtbuilding']" [queryParams]="{ PRPLPROJECT_TYPE: 2, mode: 'between_year', action: 'change' }" (click)="setProjectType(2)">
+                    <i class="fa-solid fa-arrows-rotate me-2 text-warning"></i>เปลี่ยนแปลงสิ่งก่อสร้าง
+                  </a>
+                </li>
+              </ul>
+            </li>
 
-                  </ul>
+            <!-- 3. โครงการ -->
+            <li class="dropdown-submenu">
+              <a class="dropdown-item dropdown-toggle d-flex align-items-center justify-content-between"
+                href="javascript:void(0);" (click)="toggleSubmenu($event)">
+                <span>
+                  <i class="fa-solid fa-diagram-project me-2 text-warning"></i>โครงการ
+                </span>
+                <i class="fa-solid fa-chevron-right submenu-arrow ms-2"></i>
+              </a>
+              <ul class="dropdown-menu">
+                <li>
+                  <a class="dropdown-item" [routerLink]="['mgtproject']" [queryParams]="{ PRPLPROJECT_TYPE: 1, mode: 'between_year', action: 'add' }" (click)="setProjectType(1)">
+                    <i class="fa-solid fa-circle-plus me-2 text-success"></i>อนุมัติเพิ่มระหว่างปี
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item" [routerLink]="['mgtproject']" [queryParams]="{ PRPLPROJECT_TYPE: 2, mode: 'between_year', action: 'change' }" (click)="setProjectType(2)">
+                    <i class="fa-solid fa-arrows-rotate me-2 text-warning"></i>เปลี่ยนแปลงโครงการ
+                  </a>
                 </li>
               </ul>
             </li>

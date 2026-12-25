@@ -40,6 +40,17 @@ export class Writecheck1Component implements OnInit {
   datalistapp: any;
   previewPdfUrl: string | null = null;
   safePdfUrl: SafeResourceUrl | null = null;
+  searchTerm: string = '';
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
+
+  get selectedCount(): number {
+    if (!Array.isArray(this.dataAdd?.check)) {
+      return 0;
+    }
+    return this.dataAdd.check.filter((v: any) => v === true).length;
+  }
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
@@ -143,8 +154,12 @@ export class Writecheck1Component implements OnInit {
     this.dataAdd.STATUS = status;
     this.datalist = null;
     this.datalistapp = null;
+    this.filteredList = [];
+    this.dataAdd.checkall = false;
     this.loading = true;
     this.dataAdd.FNANNALS_CODE = [];
+    this.dataAdd.FNANNALSMAP_CODE = [];
+    this.dataAdd.FNANNALS_RSTATUS = [];
     this.dataAdd.check = [];
     this.dataAdd.opt = "readAll";
     this.rownum = null;
@@ -155,16 +170,19 @@ export class Writecheck1Component implements OnInit {
           this.datalist = data.data;
           this.loading = null;
           this.rownum = 'true';
-           for (let i = 0; i < this.datalist.length; i++) {
+          for (let i = 0; i < this.datalist.length; i++) {
+            this.datalist[i]._origIdx = i;
             this.dataAdd.FNANNALS_CODE[i] = this.datalist[i].FNANNALS_CODE;
             this.dataAdd.FNANNALSMAP_CODE[i] = this.datalist[i].FNANNALSMAP_CODE;
             this.dataAdd.FNANNALS_RSTATUS[i] = this.datalist[i].FNANNALS_RSTATUS;
             this.dataAdd.check[i] = false;
           }
+          this.updateFilteredLists();
         } else {
           this.datalist = data.data;
           this.loading = null;
           this.rownum = null;
+          this.updateFilteredLists();
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
       });
@@ -278,16 +296,89 @@ export class Writecheck1Component implements OnInit {
           });
     }
   }
-    checkall() {
-    if (this.dataAdd.checkall == true) {
-      for (let i = 0; i < this.datalist.length; i++) {
-        this.dataAdd.check[i] = false;
-      }
+  onFilterChange(): void {
+    this.fetchdatalist(this.dataAdd.STATUS ?? '0');
+  }
+
+  onSearchChange(): void {
+    this.updateFilteredLists();
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.updateFilteredLists();
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
     } else {
-      for (let i = 0; i < this.datalist.length; i++) {
-        this.dataAdd.check[i] = true;
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.updateFilteredLists();
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc'
+      ? 'fa-sort-up sort-icon-active'
+      : 'fa-sort-down sort-icon-active';
+  }
+
+  updateFilteredLists(): void {
+    const term = (this.searchTerm ?? '').toString().trim().toLowerCase();
+    const numericCols = new Set(['FNANNALS_AMOUNT']);
+
+    let rows = Array.isArray(this.datalist) ? [...this.datalist] : [];
+    if (term) {
+      rows = rows.filter((row: any) => {
+        if (!row || typeof row !== 'object') {
+          return false;
+        }
+        return Object.entries(row).some(
+          ([key, val]) => key !== '_origIdx' && val !== null && val !== undefined && String(val).toLowerCase().includes(term)
+        );
+      });
+    }
+    if (this.sortColumn) {
+      const col = this.sortColumn;
+      const dir = this.sortDirection === 'asc' ? 1 : -1;
+      rows.sort((a: any, b: any) => {
+        const va = a?.[col];
+        const vb = b?.[col];
+        if (numericCols.has(col)) {
+          const na = parseFloat(String(va ?? '0').replace(/,/g, '')) || 0;
+          const nb = parseFloat(String(vb ?? '0').replace(/,/g, '')) || 0;
+          return (na - nb) * dir;
+        }
+        const sa = (va ?? '').toString().trim();
+        const sb = (vb ?? '').toString().trim();
+        return sa.localeCompare(sb, 'th', { numeric: true, sensitivity: 'base' }) * dir;
+      });
+    }
+    this.filteredList = rows;
+    this.syncCheckAll();
+  }
+
+  onToggleCheckAll(checked: boolean): void {
+    this.dataAdd.checkall = checked;
+    for (const row of this.filteredList) {
+      if (row && row._origIdx !== undefined) {
+        this.dataAdd.check[row._origIdx] = checked;
       }
     }
+  }
+
+  syncCheckAll(): void {
+    this.dataAdd.checkall = this.filteredList.length > 0 &&
+      this.filteredList.every((row: any) => row && this.dataAdd.check[row._origIdx] === true);
+  }
+
+  checkall() {
+    this.onToggleCheckAll(!this.dataAdd.checkall);
   }
 
   previewPdf(url: string) {

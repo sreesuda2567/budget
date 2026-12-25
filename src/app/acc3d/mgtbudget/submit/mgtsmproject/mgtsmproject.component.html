@@ -122,6 +122,11 @@
                     <a role="button" title="รายงาน" class="btn btn-sm btn-success text-white" (click)="previewPdf(p.link, p)">
                       <i class="fas fa-file-alt"></i>
                     </a>
+                    <a *ngIf="p.PRPLPROJECT_TYPE == '2' || p.PRPLPROJECT_CHANGE_NUM > 0 || p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') !== -1"
+                      role="button" title="รายงานเปรียบเทียบ (เดิม - ใหม่)" class="btn btn-sm text-white"
+                      style="background-color: #7c3aed;" (click)="previewDiffPdf(p)">
+                      <i class="fa-solid fa-code-compare"></i>
+                    </a>
                     <a role="button" title="ส่งคืน" class="btn btn-sm btn-primary text-white text-nowrap"
                       (click)="returnedit(p.PRPLPROJECT_CODE, p.PRREGISPROJECT_NAME)">
                       <i class="fa fa-reply me-1"></i>ส่งคืน

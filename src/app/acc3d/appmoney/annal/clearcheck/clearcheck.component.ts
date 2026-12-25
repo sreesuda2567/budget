@@ -46,7 +46,24 @@ export class ClearcheckComponent implements OnInit {
   number = 0;
   tableSize = 40;
   tableSizes = [40, 100, 200];
-  searchTerm: any;
+  searchTerm: any = '';
+  activeTab: 'pending' | 'approved' = 'pending';
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
+  filteredAppList: any[] = [];
+
+  get currentTotal(): number {
+    return this.rownum1 ? this.filteredAppList.length : this.filteredList.length;
+  }
+
+  get displayStart(): number {
+    return this.currentTotal === 0 ? 0 : (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    return Math.min(this.page * this.tableSize, this.currentTotal);
+  }
   previewPdfUrl: string = '';
   safePdfUrl: SafeResourceUrl = '';
   constructor(
@@ -169,8 +186,12 @@ export class ClearcheckComponent implements OnInit {
       });
   }
   fetchdatalist() {
+    this.activeTab = 'pending';
+    this.page = 1;
     this.datalist = null;
     this.datalistapp = null;
+    this.filteredList = [];
+    this.filteredAppList = [];
     this.loading = true;
     this.dataAdd.opt = "readAll";
     if (this.dataAdd.DATENOWS != '') {
@@ -191,6 +212,7 @@ export class ClearcheckComponent implements OnInit {
           this.datalist = data.data;
           this.loading = null;
           this.rownum = 'true';
+          this.updateFilteredLists();
           // Count pages for PDFs
           if (this.datalist && this.datalist.length > 0) {
             this.datalist.forEach((p: any) => {
@@ -201,15 +223,20 @@ export class ClearcheckComponent implements OnInit {
           this.datalist = data.data;
           this.loading = null;
           this.rownum = null;
+          this.updateFilteredLists();
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
       });
   }
   fetchdatalistapp() {
     // console.log(1);
+    this.activeTab = 'approved';
+    this.page = 1;
     this.loading = true;
     this.datalist = null;
     this.datalistapp = null;
+    this.filteredList = [];
+    this.filteredAppList = [];
     if (this.dataAdd.DATENOWS != '') {
       this.applyLocale('thBeLocale');
       this.dataAdd.DATENOWS1 = this.datenow(this.dataAdd.DATENOWS);
@@ -231,6 +258,7 @@ export class ClearcheckComponent implements OnInit {
           this.datalistapp = data.data;
           this.loading = null;
           this.rownum1 = 1;
+          this.updateFilteredLists();
           // Count pages for PDFs
           if (this.datalistapp && this.datalistapp.length > 0) {
             this.datalistapp.forEach((p: any) => {
@@ -241,6 +269,7 @@ export class ClearcheckComponent implements OnInit {
           this.rownum1 = null;
           this.loading = null;
           this.datalistapp = data.data;
+          this.updateFilteredLists();
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
       });
@@ -374,23 +403,93 @@ export class ClearcheckComponent implements OnInit {
     }
 
   }
-  // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
-  onTableDataChange(event: any) {
-    this.page = event;
-    if (this.rownum1) {
+  onFilterChange(): void {
+    if (this.activeTab === 'approved') {
       this.fetchdatalistapp();
     } else {
       this.fetchdatalist();
     }
   }
-  onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+
+  onSearchChange(): void {
     this.page = 1;
-    if (this.rownum1) {
-      this.fetchdatalistapp();
+    this.updateFilteredLists();
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.page = 1;
+    this.updateFilteredLists();
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
     } else {
-      this.fetchdatalist();
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
     }
+    this.page = 1;
+    this.updateFilteredLists();
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc'
+      ? 'fa-sort-up sort-icon-active'
+      : 'fa-sort-down sort-icon-active';
+  }
+
+  updateFilteredLists(): void {
+    const term = (this.searchTerm ?? '').toString().trim().toLowerCase();
+    const numericCols = new Set(['FNLISTBW_VOUC_M', 'FNLISTBW_CASH_M', 'FNANNALS_AMOUNT']);
+
+    const filterAndSort = (source: any): any[] => {
+      let rows = Array.isArray(source) ? [...source] : [];
+      if (term) {
+        rows = rows.filter((row: any) => {
+          if (!row || typeof row !== 'object') {
+            return false;
+          }
+          return Object.values(row).some(
+            (val: any) => val !== null && val !== undefined && String(val).toLowerCase().includes(term)
+          );
+        });
+      }
+      if (this.sortColumn) {
+        const col = this.sortColumn;
+        const dir = this.sortDirection === 'asc' ? 1 : -1;
+        rows.sort((a: any, b: any) => {
+          const va = a?.[col];
+          const vb = b?.[col];
+          if (numericCols.has(col)) {
+            const na = parseFloat(String(va ?? '0').replace(/,/g, '')) || 0;
+            const nb = parseFloat(String(vb ?? '0').replace(/,/g, '')) || 0;
+            return (na - nb) * dir;
+          }
+          const sa = (va ?? '').toString().trim();
+          const sb = (vb ?? '').toString().trim();
+          return sa.localeCompare(sb, 'th', { numeric: true, sensitivity: 'base' }) * dir;
+        });
+      }
+      return rows;
+    };
+
+    this.filteredList = filterAndSort(this.datalist);
+    this.filteredAppList = filterAndSort(this.datalistapp);
+  }
+
+  // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
+  onTableDataChange(event: any) {
+    this.page = event;
+  }
+  onTableSizeChange(sizeOrEvent: any): void {
+    const value = typeof sizeOrEvent === 'object' ? sizeOrEvent?.target?.value : sizeOrEvent;
+    const parsed = Number(value);
+    this.tableSize = parsed > 0 ? parsed : 40;
+    this.page = 1;
   }
   previewPdf(url: string) {
     this.previewPdfUrl = url;

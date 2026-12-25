@@ -5,356 +5,354 @@
         </div>
         <div class="col-auto">
             <div class="btn-group shadow-sm rounded-3" role="group">
-                <a class="btn btn-danger text-white" (click)="fetchdatalist()">
+                <a class="btn" [ngClass]="activeTab === 'pending' ? 'btn-danger text-white fw-semibold' : 'btn-outline-danger text-danger bg-white'" (click)="fetchdatalist()">
                     <i class="fa-solid fa-plus-circle me-1"></i> เสนอเขียนเช็ค</a>
-                <button type="submit" class="btn btn-primary" id="submitinsert"
-                    (click)="fetchdatalistapp()"><i
-                            class="fa-solid fa-search me-1"></i> รายการเช็ค</button>
+                <button type="button" class="btn" [ngClass]="activeTab === 'approved' ? 'btn-primary fw-semibold' : 'btn-outline-primary bg-white'" (click)="fetchdatalistapp()">
+                    <i class="fa-solid fa-search me-1"></i> รายการเช็ค</button>
             </div>
         </div>
     </div>
-    
-    <div>
-        <div class="shadow alert alert-info" role="alert">
-            <div class="row">
-                <div class="col">
-                    <!-- BASIC TABLE -->
-                    <div class="panel">
-                        <div class="panel-heading">
-                            <div class="row">
-                                 <div class="col-md-1">
-                                    <label for="name">แสดงข้อมูล</label>
-                                    <select (change)="onTableSizeChange($event)" class="form-select">
-                                        <option *ngFor="let size of tableSizes" [ngValue]="size">
-                                            {{ size }}
-                                        </option>
-                                    </select>
-                                </div>
-                                <div class="col-md-3"></div>
-                                <div class="col-md-4 text-secondary">
-                                    <label for="name">คณะ /หน่วยงาน</label>
-                                    <select name="f_code" id="f_code" class="form-select"
-                                        [(ngModel)]="dataAdd.FACULTY_CODE" (change)="rownum1 ? fetchdatalistapp() : fetchdatalist()">
-                                         <option *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A'" value="" >ทั้งหมด</option>
-                                        <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">
-                                            {{fac.FACULTY_TNAME}}</option>
 
-                                    </select>
-                                </div>
-                                <div class="col-md-1">
-                                    <label for="name">ปีงบประมาณ</label>
-                                    <select name="y_code" id="y_code" class="form-select"
-                                        [(ngModel)]="dataAdd.PLYEARBUDGET_CODE">
-                                        <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">
-                                            {{year.PLYEARBUDGET_CODE}}
-                                        </option>
-                                    </select>
-                                </div>
-                                 <div class="col-md-3 text-secondary" style="font-size: 10pt">
-                                    <br>
-                                    <div class="input-group">
-                                        <input class="form-control border-end-0 border" type="search"
-                                            placeholder="ค้นหาข้อมูล" id="example-search-input"
-                                            [(ngModel)]="searchTerm">
-                                        <span class="input-group-append">
-                                            <button
-                                                class="btn btn-outline-secondary bg-white border-start-0 border-bottom-0 border ms-n5"
-                                                type="button">
-                                                <i class="fa fa-search"></i>
-                                            </button>
-                                        </span>
-                                    </div>
-                                </div> 
-                             <!--  <div class="col-md-2 text-secondary">
-                                    <label> จากวันที่: </label>
-                                    <input placeholder="จากวันที่" type="text" class="form-control" bsDatepicker
-                                        #dp="bsDatepicker" [(ngModel)]="dataAdd.DATENOWS" readonly>
-                                    <i style="margin-top: -1.6rem;float: right;font-size:15px; margin-right: 6px;"
-                                        class="fa-solid fa-calendar-days cursor-p text-primary" (click)="dp.toggle()">
-                                    </i>
-                                </div>
-                                <div class="col-md-2 text-secondary">
-                                    <label> ถึงวันที่: </label>
-                                    <input placeholder="ถึงวันที่" type="text" class="form-control" bsDatepicker
-                                        #dp2="bsDatepicker" [(ngModel)]="dataAdd.DATENOWT" readonly>
-                                    <i style="margin-top: -1.6rem;float: right;font-size:15px; margin-right: 6px;"
-                                        class="fa-solid fa-calendar-days cursor-p text-primary"
-                                        (click)="dp2.toggle()"></i>
-                                </div>--> 
-                               
-                            </div>
-                        </div>
-                        <div class="row justify-content-center center-screen" *ngIf="loading">
-                            <div class="spinner-border " role="status" id="loading"></div>
-                        </div>
-                    </div>
+    <div>
+        <div class="row justify-content-center center-screen" *ngIf="loading">
+            <div class="spinner-border" role="status" id="loading"></div>
+        </div>
+
+        <div class="writecheck-toolbar">
+            <div class="writecheck-toolbar-left">
+                <span class="toolbar-label"><i class="fas fa-list-ul me-1 text-primary"></i> แสดง:</span>
+                <select class="form-select toolbar-size-select" [ngModel]="tableSize"
+                    (ngModelChange)="onTableSizeChange($event)">
+                    <option *ngFor="let size of tableSizes" [ngValue]="size">{{ size }}</option>
+                </select>
+                <span class="toolbar-label">รายการต่อหน้า</span>
+                <span class="toolbar-range-badge">
+                    แสดง {{ displayStart }}–{{ displayEnd }} จาก {{ currentTotal | number }} รายการ
+                </span>
+            </div>
+            <div class="writecheck-toolbar-right">
+                <select name="f_code" id="f_code" class="form-select toolbar-faculty-select"
+                    [(ngModel)]="dataAdd.FACULTY_CODE" (change)="onFilterChange()" title="คณะ / หน่วยงาน">
+                    <option *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A'" value="">ทั้งหมด</option>
+                    <option [value]="fac.FACULTY_CODE" *ngFor="let fac of dataFac">
+                        {{fac.FACULTY_TNAME}}</option>
+                </select>
+                <select name="y_code" id="y_code" class="form-select toolbar-year-select"
+                    [(ngModel)]="dataAdd.PLYEARBUDGET_CODE" (change)="onFilterChange()" title="ปีงบประมาณ">
+                    <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">
+                        {{year.PLYEARBUDGET_CODE}}
+                    </option>
+                </select>
+                <div class="writecheck-toolbar-search">
+                    <i class="fa fa-search search-icon"></i>
+                    <input class="form-control toolbar-search-input" type="search" placeholder="ค้นหาข้อมูล..."
+                        id="example-search-input" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()">
+                    <button *ngIf="searchTerm" type="button" class="search-clear-btn" (click)="clearSearch()"
+                        title="ล้างคำค้นหา">
+                        <i class="fa fa-times"></i>
+                    </button>
                 </div>
             </div>
         </div>
-        <div class="table-responsive-lg">
-        <table *ngIf="rownum" width="100%" id="example" class="shadow table table-bordered  table-striped table-hover">
-            <thead>
-                <tr class="bg-primary text-white">
-                    <th>
-                        <div align="center">ที่</div>
-                    </th>
-                    <th>
-                        <div align="center">วันที่ดำเนินการ</div>
-                    </th>
-                    <th>
-                        <div align="center">ชื่อ-สกุลผู้ทำรายการ</div>
-                    </th>
-                    <th>
-                        <div align="center">หน่วยงาน</div>
-                    </th>
-                    <th>
-                        <div align="center">ประเภทเงิน</div>
-                    </th>
-                    <th>
-                        <div align="center">ประเภท</div>
-                    </th>
-                    <th>
-                        <div align="center">เลขสัญญา</div>
-                    </th>
-                    <th>
-                        <div align="center">จำนวนเงิน</div>
-                    </th>
-                    <th>
-                        <div align="center">รายงาน</div>
-                    </th>
-                    <th>
-                        <div align="center">เสนอเขียนเช็ค</div>
-                    </th>
 
-                </tr>
-            </thead>
-            <tbody>
-                <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
-
-                <tr *ngFor="let p of datalist|filter:searchTerm|paginate : {
+        <div class="table-responsive-lg writecheck-table-wrap">
+            <table *ngIf="rownum" width="100%" id="example" class="table writecheck-table tableFixHead btn-font3 mb-0">
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width: 56px;">#</th>
+                        <th class="sortable text-center text-nowrap" (click)="sortBy('FNANNALS_BOOK_SDATE')">
+                            <i class="fa-regular fa-calendar-days me-1"></i>วันที่ดำเนินการ
+                            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNANNALS_BOOK_SDATE')"></i>
+                        </th>
+                        <th class="sortable text-start" (click)="sortBy('FSTF_FNAME')">
+                            <i class="fa-regular fa-user me-1"></i>ชื่อ-สกุลผู้ทำรายการ
+                            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FSTF_FNAME')"></i>
+                        </th>
+                        <th class="sortable text-start" (click)="sortBy('FACULTY_TNAME')">
+                            <i class="fa-solid fa-building-columns me-1"></i>หน่วยงาน
+                            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FACULTY_TNAME')"></i>
+                        </th>
+                        <th class="sortable text-center text-nowrap" (click)="sortBy('FNANNALS_BOOK_SUB')">
+                            <i class="fa-solid fa-wallet me-1"></i>ประเภทเงิน
+                            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNANNALS_BOOK_SUB')"></i>
+                        </th>
+                        <th class="sortable text-center text-nowrap" (click)="sortBy('FNTYPESUBJECT_NAME')">
+                            <i class="fa-solid fa-tag me-1"></i>ประเภท
+                            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNTYPESUBJECT_NAME')"></i>
+                        </th>
+                        <th class="sortable text-center text-nowrap" (click)="sortBy('FNALLBW_CTNO')">
+                            <i class="fa-solid fa-file-contract me-1"></i>เลขสัญญา
+                            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNALLBW_CTNO')"></i>
+                        </th>
+                        <th class="sortable text-end text-nowrap" (click)="sortBy('FNANNALS_AMOUNT')">
+                            <i class="fa-solid fa-baht-sign me-1"></i>จำนวนเงิน
+                            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNANNALS_AMOUNT')"></i>
+                        </th>
+                        <th class="text-center text-nowrap"><i class="fa-solid fa-file-pdf me-1"></i>รายงาน</th>
+                        <th class="text-center text-nowrap"><i class="fa-solid fa-sliders me-1"></i>เสนอเขียนเช็ค</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let p of filteredList | paginate : {
+                      id: 'writecheckPager',
                       itemsPerPage: tableSize,
-                      currentPage: page,
-                      totalItems: count
+                      currentPage: page
                       }; let i = index">
-                    <td align="center" data-label="ที่:">{{i+1}}</td>
-                    <td data-label="วันที่ดำเนินการ:">{{p.FNANNALS_BOOK_SDATE}}</td>
-                    <td data-label="ชื่อ-สกุลผู้ทำรายการ:">{{p.FSTF_FNAME}}</td>
-                    <td data-label="หน่วยงาน:">{{p.FACULTY_TNAME}}</td>
-                    <td data-label="ประเภทเงิน:">{{p.FNANNALS_BOOK_SUB}}</td>
-                    <td data-label="ประเภท:">{{p.FNTYPESUBJECT_NAME}}</td>
-                    <td align="center" data-label="เลขสัญญา:">{{p.FNALLBW_CTNO}}</td>
-                    <td data-label="จำนวนเงิน:" align="right">{{p.FNANNALS_AMOUNT| number : '1.2-2'}}</td>
-                    <td data-label="รายงาน:">
-                     <!--  <span *ngIf="p.link1">
-                            <a role="button" title="เอกสานแนบedoc" class="btn btn-danger text-white" href="{{p.link1}}"
-                                target="_blank"><i class="fa-solid fa-paperclip"></i></a>
-                            &nbsp;
-                        </span>
-                        <span *ngIf="p.FNANNALS_LINK">
-                            <a role="button" title="เอกสานแนบเพิ่มเติม" class="btn btn-secondary text-white"
-                                href="{{p.FNANNALS_LINK}}" target="_blank"><i class="fa-solid fa-paperclip"></i> </a>
-                            &nbsp;
-                        </span>
-                        <span *ngIf="p.link2 && p.FNANNALS_CODE2">
-                            <a role="button" title="ขออนุญาต" class="btn btn-warning text-white" href="{{p.link2}}"
-                                target="_blank"> <i class="fa-solid fa-person-walking-luggage"></i></a>
-                            &nbsp; </span>
-                        <span *ngIf="p.link3">
-                            <a role="button" title="ขออนุมัติเงิน" class="btn btn-success text-white" 
-                            (click)="previewPdf(p.link3)"><i class="fas fa-file-alt"></i></a>
-                            &nbsp; </span>--> 
-                        <span *ngIf="p.CONTRACT_LINK" class="position-relative d-inline-block me-2"><a role="button" title="รายงานสัญญา"
-                                class="btn btn-primary text-white" (click)="previewPdf(p.CONTRACT_LINK)"><i
-                                    class="fa-solid fa-file-contract"></i></a>
-                            <span *ngIf="p.CONTRACT_LINK_pages" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm" style="font-size: 0.65rem; z-index: 10;">
-                                {{p.CONTRACT_LINK_pages}}
-                            </span>
-                        </span>
-                        <span *ngIf="p.linkclear" class="position-relative d-inline-block me-2"><a role="button" title="รายงานใบเบิก"
-                                class="btn btn-secondary text-white" (click)="previewPdf(p.linkclear)"><i
-                                    class="fa-solid fa-file-contract"></i></a>
-                            <span *ngIf="p.linkclear_pages" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm" style="font-size: 0.65rem; z-index: 10;">
-                                {{p.linkclear_pages}}
-                            </span>
-                        </span>
-                        <span *ngIf="p.disbursement" class="position-relative d-inline-block me-2"><a role="button" title="รายงานใบปะหน้า"
-                                class="btn btn-warning text-white" (click)="previewPdf(p.disbursement)"><i
-                                    class="fa-solid fa-file-contract"></i></a>
-                            <span *ngIf="p.disbursement_pages" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm" style="font-size: 0.65rem; z-index: 10;">
-                                {{p.disbursement_pages}}
-                            </span>
-                        </span>     
-                    </td>
-                    <td align="center" data-label="เลือก:">
-                        <a *ngIf="p.CONTRACT_LINK || p.disbursement" role="button" title="ลงนาม" class="btn btn-info text-white"
-                                (click)="openPdfAnnotator(p)"><i class="fa-solid fa-file-pen">
-                                </i></a> &nbsp;
-                        <button type="submit" class="btn btn-primary" id="submitinsert" data-bs-toggle="modal"
-                            data-bs-target="#exampleModalupdate" (click)="editdata(p.FNANNALS_CODE,p.FNANNALSMAP_CODE)"
-                            ><i class="fa fa-arrow-circle-right"></i>&nbsp;เสนอ</button>
-                    </td>
-                </tr>
-                <tr *ngIf="!rownum">
-                    <td colspan="8">ไม่มีข้อมูล{{rownum}}</td>
-                </tr>
-            </tbody>
-        </table>
-        <table *ngIf="rownum1" width="100%" id="example" class="shadow table table-bordered  table-striped table-hover">
-            <thead>
-                <tr class="bg-primary text-white">
-                    <th>
-                        <div align="center">ที่</div>
-                    </th>
-                    <th>
-                        <div align="center">วันที่ดำเนินการ</div>
-                    </th>
-                    <th>
-                        <div align="center">ชื่อ-สกุลผู้ทำรายการ</div>
-                    </th>
-                    <th>
-                        <div align="center">หน่วยงาน</div>
-                    </th>
-                    <th>
-                        <div align="center">ประเภทเงิน</div>
-                    </th>
-                    <th>
-                        <div align="center">ประเภท</div>
-                    </th>
-                    <th>
-                        <div align="center">เลขสัญญา</div>
-                    </th>
-                    <th>
-                        <div align="center">จำนวนเงิน</div>
-                    </th>
-                    <th>
-                        <div align="center">รายงาน</div>
-                    </th>
-                    <th>
-                        <div align="center">แก้ไข</div>
-                    </th>
-
-                </tr>
-            </thead>
-            <tbody>
-                <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
-
-                <tr *ngFor="let p of datalistapp|filter:searchTerm|paginate : {
+                        <td class="text-center" data-label="ที่:">
+                            <span class="row-index-badge">{{ (page - 1) * tableSize + i + 1 }}</span>
+                        </td>
+                        <td class="text-center text-nowrap" data-label="วันที่ดำเนินการ:">{{p.FNANNALS_BOOK_SDATE || '-'}}</td>
+                        <td class="fw-medium text-dark" data-label="ชื่อ-สกุลผู้ทำรายการ:">{{p.FSTF_FNAME}}</td>
+                        <td data-label="หน่วยงาน:">{{p.FACULTY_TNAME}}</td>
+                        <td class="text-center" data-label="ประเภทเงิน:">
+                            <span *ngIf="p.FNANNALS_BOOK_SUB" class="income-pill">{{p.FNANNALS_BOOK_SUB}}</span>
+                            <span *ngIf="!p.FNANNALS_BOOK_SUB" class="cell-empty">-</span>
+                        </td>
+                        <td class="text-center" data-label="ประเภท:">
+                            <span *ngIf="p.FNTYPESUBJECT_NAME" class="type-pill">{{p.FNTYPESUBJECT_NAME}}</span>
+                            <span *ngIf="!p.FNTYPESUBJECT_NAME" class="cell-empty">-</span>
+                        </td>
+                        <td class="text-center" data-label="เลขสัญญา:">
+                            <span *ngIf="p.FNALLBW_CTNO" class="contract-pill">{{p.FNALLBW_CTNO}}</span>
+                            <span *ngIf="!p.FNALLBW_CTNO" class="cell-empty">-</span>
+                        </td>
+                        <td class="text-end money-cell" data-label="จำนวนเงิน:">{{p.FNANNALS_AMOUNT| number : '1.2-2'}}</td>
+                        <td class="text-center" data-label="รายงาน:">
+                            <div class="d-inline-flex align-items-center gap-2">
+                                <span *ngIf="p.CONTRACT_LINK" class="position-relative d-inline-block">
+                                    <a role="button" title="รายงานสัญญา" class="btn btn-sm btn-primary text-white"
+                                        (click)="previewPdf(p.CONTRACT_LINK)"><i class="fa-solid fa-file-contract"></i></a>
+                                    <span *ngIf="p.CONTRACT_LINK_pages"
+                                        class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm"
+                                        style="font-size: 0.65rem; z-index: 10;">
+                                        {{p.CONTRACT_LINK_pages}}
+                                    </span>
+                                </span>
+                                <span *ngIf="p.linkclear" class="position-relative d-inline-block">
+                                    <a role="button" title="รายงานใบเบิก" class="btn btn-sm btn-secondary text-white"
+                                        (click)="previewPdf(p.linkclear)"><i class="fa-solid fa-file-contract"></i></a>
+                                    <span *ngIf="p.linkclear_pages"
+                                        class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm"
+                                        style="font-size: 0.65rem; z-index: 10;">
+                                        {{p.linkclear_pages}}
+                                    </span>
+                                </span>
+                                <span *ngIf="p.disbursement" class="position-relative d-inline-block">
+                                    <a role="button" title="รายงานใบปะหน้า" class="btn btn-sm btn-warning text-white"
+                                        (click)="previewPdf(p.disbursement)"><i class="fa-solid fa-file-contract"></i></a>
+                                    <span *ngIf="p.disbursement_pages"
+                                        class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm"
+                                        style="font-size: 0.65rem; z-index: 10;">
+                                        {{p.disbursement_pages}}
+                                    </span>
+                                </span>
+                            </div>
+                        </td>
+                        <td class="text-center" data-label="เสนอเขียนเช็ค:">
+                            <div class="d-inline-flex flex-wrap justify-content-center gap-1">
+                                <a *ngIf="p.CONTRACT_LINK || p.disbursement" role="button" title="ลงนาม"
+                                    class="btn btn-sm btn-info text-white" (click)="openPdfAnnotator(p)">
+                                    <i class="fa-solid fa-file-pen"></i>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal"
+                                    data-bs-target="#exampleModalupdate" (click)="editdata(p.FNANNALS_CODE,p.FNANNALSMAP_CODE)">
+                                    <i class="fa fa-arrow-circle-right me-1"></i>เสนอ
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr *ngIf="!loading && filteredList.length === 0" class="writecheck-empty-row">
+                        <td colspan="10"><i class="fa-regular fa-folder-open fa-lg mb-2 d-block"></i>ไม่มีข้อมูล</td>
+                    </tr>
+                </tbody>
+            </table>
+            <table *ngIf="rownum1" width="100%" id="example" class="table writecheck-table tableFixHead btn-font3 mb-0">
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width: 56px;">#</th>
+                        <th class="sortable text-center text-nowrap" (click)="sortBy('FNANNALS_BOOK_SDATE')">
+                            <i class="fa-regular fa-calendar-days me-1"></i>วันที่ดำเนินการ
+                            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNANNALS_BOOK_SDATE')"></i>
+                        </th>
+                        <th class="sortable text-start" (click)="sortBy('FSTF_FNAME')">
+                            <i class="fa-regular fa-user me-1"></i>ชื่อ-สกุลผู้ทำรายการ
+                            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FSTF_FNAME')"></i>
+                        </th>
+                        <th class="sortable text-start" (click)="sortBy('FACULTY_TNAME')">
+                            <i class="fa-solid fa-building-columns me-1"></i>หน่วยงาน
+                            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FACULTY_TNAME')"></i>
+                        </th>
+                        <th class="sortable text-center text-nowrap" (click)="sortBy('FNANNALS_BOOK_SUB')">
+                            <i class="fa-solid fa-wallet me-1"></i>ประเภทเงิน
+                            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNANNALS_BOOK_SUB')"></i>
+                        </th>
+                        <th class="sortable text-center text-nowrap" (click)="sortBy('FNTYPESUBJECT_NAME')">
+                            <i class="fa-solid fa-tag me-1"></i>ประเภท
+                            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNTYPESUBJECT_NAME')"></i>
+                        </th>
+                        <th class="sortable text-center text-nowrap" (click)="sortBy('FNALLBW_CTNO')">
+                            <i class="fa-solid fa-file-contract me-1"></i>เลขสัญญา
+                            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNALLBW_CTNO')"></i>
+                        </th>
+                        <th class="sortable text-end text-nowrap" (click)="sortBy('FNANNALS_AMOUNT')">
+                            <i class="fa-solid fa-baht-sign me-1"></i>จำนวนเงิน
+                            <i class="fa-solid ms-1" [ngClass]="getSortIcon('FNANNALS_AMOUNT')"></i>
+                        </th>
+                        <th class="text-center text-nowrap"><i class="fa-solid fa-file-pdf me-1"></i>รายงาน</th>
+                        <th class="text-center text-nowrap"><i class="fa-solid fa-sliders me-1"></i>แก้ไข</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let p of filteredAppList | paginate : {
+                      id: 'writecheckPager',
                       itemsPerPage: tableSize,
-                      currentPage: page,
-                      totalItems: count
+                      currentPage: page
                       }; let i = index">
-                    <td align="center" data-label="ที่:">{{i+1}}</td>
-                    <td data-label="วันที่ดำเนินการ:">{{p.FNANNALS_BOOK_SDATE}}</td>
-                    <td data-label="ชื่อ-สกุลผู้ทำรายการ:">{{p.FSTF_FNAME}}</td>
-                    <td data-label="หน่วยงาน:">{{p.FACULTY_TNAME}}</td>
-                    <td data-label="ประเภทเงิน:">{{p.FNANNALS_BOOK_SUB}}</td>
-                    <td align="center" data-label="ประเภท:">{{p.FNTYPESUBJECT_NAME}}</td>
-                    <td data-label="เลขสัญญา:">{{p.FNALLBW_CTNO}}</td>
-                    <td data-label="จำนวนเงิน:" align="right">{{p.FNANNALS_AMOUNT| number : '1.2-2'}}</td>
-                    <td data-label="รายงาน:">
-                     <!--  <span *ngIf="p.link1">
-                            <a role="button" title="เอกสานแนบedoc" class="btn btn-danger text-white" href="{{p.link1}}"
-                                target="_blank"><i class="fa-solid fa-paperclip"></i></a>
-                            &nbsp;
-                        </span>
-                        <span *ngIf="p.FNANNALS_LINK">
-                            <a role="button" title="เอกสานแนบเพิ่มเติม" class="btn btn-secondary text-white"
-                                href="{{p.FNANNALS_LINK}}" target="_blank"><i class="fa-solid fa-paperclip"></i> </a>
-                            &nbsp;
-                        </span>
-                        <span *ngIf="p.link2 && p.FNANNALS_CODE2">
-                            <a role="button" title="ขออนุญาต" class="btn btn-warning text-white" href="{{p.link2}}"
-                                target="_blank"> <i class="fa-solid fa-person-walking-luggage"></i></a>
-                            &nbsp; </span>
-                        <span *ngIf="p.link3">
-                            <a role="button" title="ขออนุมัติเงิน" class="btn btn-success text-white" href="{{p.link3}}"
-                                target="_blank"><i class="fas fa-file-alt"></i></a>
-                            &nbsp; </span>--> 
-                        <span *ngIf="p.CONTRACT_LINK" class="position-relative d-inline-block me-2"><a role="button" title="รายงานสัญญา"
-                                class="btn btn-primary text-white" (click)="previewPdf(p.CONTRACT_LINK)"><i
-                                    class="fa-solid fa-file-contract"></i></a>
-                            <span *ngIf="p.CONTRACT_LINK_pages" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm" style="font-size: 0.65rem; z-index: 10;">
-                                {{p.CONTRACT_LINK_pages}}
-                            </span>
-                        </span>
-                        <span *ngIf="p.linkclear" class="position-relative d-inline-block me-2"><a role="button" title="รายงานใบเบิก"
-                                class="btn btn-secondary text-white" (click)="previewPdf(p.linkclear)"><i
-                                    class="fa-solid fa-file-contract"></i></a>
-                            <span *ngIf="p.linkclear_pages" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm" style="font-size: 0.65rem; z-index: 10;">
-                                {{p.linkclear_pages}}
-                            </span>
-                        </span>
-                         <span *ngIf="p.disbursement" class="position-relative d-inline-block me-2"><a role="button" title="รายงานใบปะหน้า"
-                                class="btn btn-warning text-white" (click)="previewPdf(p.disbursement)"><i
-                                    class="fa-solid fa-file-contract"></i></a>
-                            <span *ngIf="p.disbursement_pages" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm" style="font-size: 0.65rem; z-index: 10;">
-                                {{p.disbursement_pages}}
-                            </span>
-                        </span>         
-                    </td>
-                    <td align="center" data-label="เลือก:">
-                        <a *ngIf="p.CONTRACT_LINK || p.linkclear || p.disbursement" role="button" title="ลงนาม" class="btn btn-info text-white"
-                                (click)="openPdfAnnotator(p)"><i class="fa-solid fa-file-pen">
-                                </i></a> &nbsp;
-                        <button *ngIf="p.FNANNALSMAP_RSTATUS=='1' || p.FNANNALSMAP_RSTATUS=='2' || dataAdd.PRIVILEGE_RSTATUS=='A'  " type="submit" class="btn btn-primary" id="submitinsert" data-bs-toggle="modal"
-                            data-bs-target="#exampleModalupdate"
-                            (click)="editdatapp(p.FNANNALSMAP_CODE,p.CITIZEN_IDC1,p.CITIZEN_IDC2)"
-                            ><i class="fa fa-arrow-circle-right"></i>&nbsp;แก้ไข</button>
-                    </td>
-                </tr>
-                <tr *ngIf="!rownum1">
-                    <td colspan="8">ไม่มีข้อมูล{{rownum}}</td>
-                </tr>
-            </tbody>
-        </table>
-        <div *ngIf="rownum1" class="d-flex justify-content-left">
-            <pagination-controls previousLabel="Prev" nextLabel="Next" (pageChange)="onTableDataChange($event)">
-            </pagination-controls>
-        </div> 
+                        <td class="text-center" data-label="ที่:">
+                            <span class="row-index-badge">{{ (page - 1) * tableSize + i + 1 }}</span>
+                        </td>
+                        <td class="text-center text-nowrap" data-label="วันที่ดำเนินการ:">{{p.FNANNALS_BOOK_SDATE || '-'}}</td>
+                        <td class="fw-medium text-dark" data-label="ชื่อ-สกุลผู้ทำรายการ:">{{p.FSTF_FNAME}}</td>
+                        <td data-label="หน่วยงาน:">{{p.FACULTY_TNAME}}</td>
+                        <td class="text-center" data-label="ประเภทเงิน:">
+                            <span *ngIf="p.FNANNALS_BOOK_SUB" class="income-pill">{{p.FNANNALS_BOOK_SUB}}</span>
+                            <span *ngIf="!p.FNANNALS_BOOK_SUB" class="cell-empty">-</span>
+                        </td>
+                        <td class="text-center" data-label="ประเภท:">
+                            <span *ngIf="p.FNTYPESUBJECT_NAME" class="type-pill">{{p.FNTYPESUBJECT_NAME}}</span>
+                            <span *ngIf="!p.FNTYPESUBJECT_NAME" class="cell-empty">-</span>
+                        </td>
+                        <td class="text-center" data-label="เลขสัญญา:">
+                            <span *ngIf="p.FNALLBW_CTNO" class="contract-pill">{{p.FNALLBW_CTNO}}</span>
+                            <span *ngIf="!p.FNALLBW_CTNO" class="cell-empty">-</span>
+                        </td>
+                        <td class="text-end money-cell" data-label="จำนวนเงิน:">{{p.FNANNALS_AMOUNT| number : '1.2-2'}}</td>
+                        <td class="text-center" data-label="รายงาน:">
+                            <div class="d-inline-flex align-items-center gap-2">
+                                <span *ngIf="p.CONTRACT_LINK" class="position-relative d-inline-block">
+                                    <a role="button" title="รายงานสัญญา" class="btn btn-sm btn-primary text-white"
+                                        (click)="previewPdf(p.CONTRACT_LINK)"><i class="fa-solid fa-file-contract"></i></a>
+                                    <span *ngIf="p.CONTRACT_LINK_pages"
+                                        class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm"
+                                        style="font-size: 0.65rem; z-index: 10;">
+                                        {{p.CONTRACT_LINK_pages}}
+                                    </span>
+                                </span>
+                                <span *ngIf="p.linkclear" class="position-relative d-inline-block">
+                                    <a role="button" title="รายงานใบเบิก" class="btn btn-sm btn-secondary text-white"
+                                        (click)="previewPdf(p.linkclear)"><i class="fa-solid fa-file-contract"></i></a>
+                                    <span *ngIf="p.linkclear_pages"
+                                        class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm"
+                                        style="font-size: 0.65rem; z-index: 10;">
+                                        {{p.linkclear_pages}}
+                                    </span>
+                                </span>
+                                <span *ngIf="p.disbursement" class="position-relative d-inline-block">
+                                    <a role="button" title="รายงานใบปะหน้า" class="btn btn-sm btn-warning text-white"
+                                        (click)="previewPdf(p.disbursement)"><i class="fa-solid fa-file-contract"></i></a>
+                                    <span *ngIf="p.disbursement_pages"
+                                        class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm"
+                                        style="font-size: 0.65rem; z-index: 10;">
+                                        {{p.disbursement_pages}}
+                                    </span>
+                                </span>
+                            </div>
+                        </td>
+                        <td class="text-center" data-label="แก้ไข:">
+                            <div class="d-inline-flex flex-wrap justify-content-center gap-1">
+                                <a *ngIf="p.CONTRACT_LINK || p.linkclear || p.disbursement" role="button" title="ลงนาม"
+                                    class="btn btn-sm btn-info text-white" (click)="openPdfAnnotator(p)">
+                                    <i class="fa-solid fa-file-pen"></i>
+                                </a>
+                                <button *ngIf="p.FNANNALSMAP_RSTATUS=='1' || p.FNANNALSMAP_RSTATUS=='2' || dataAdd.PRIVILEGE_RSTATUS=='A'"
+                                    type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal"
+                                    data-bs-target="#exampleModalupdate"
+                                    (click)="editdatapp(p.FNANNALSMAP_CODE,p.CITIZEN_IDC1,p.CITIZEN_IDC2)">
+                                    <i class="fa fa-arrow-circle-right me-1"></i>แก้ไข
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr *ngIf="!loading && filteredAppList.length === 0" class="writecheck-empty-row">
+                        <td colspan="10"><i class="fa-regular fa-folder-open fa-lg mb-2 d-block"></i>ไม่มีข้อมูล</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div *ngIf="!loading && !rownum && !rownum1" class="writecheck-empty-state">
+                <i class="fa-regular fa-folder-open fa-lg mb-2 d-block"></i>ไม่มีข้อมูล
+            </div>
+        </div>
+        <div class="writecheck-pagination-bar mt-3" *ngIf="(rownum || rownum1) && currentTotal > 0">
+            <pagination-template #pg="paginationApi" id="writecheckPager" [maxSize]="7"
+                (pageChange)="onTableDataChange($event)" (pageBoundsCorrection)="onTableDataChange($event)">
+                <div class="writecheck-pagination">
+                    <button type="button" class="pg-btn" [disabled]="pg.isFirstPage()" (click)="pg.setCurrent(1)" title="หน้าแรก">&laquo;</button>
+                    <button type="button" class="pg-btn pg-nav" [disabled]="pg.isFirstPage()" (click)="pg.previous()">&lsaquo; ก่อนหน้า</button>
+                    <ng-container *ngFor="let item of pg.pages">
+                        <span *ngIf="item.label === '...'" class="pg-ellipsis">...</span>
+                        <button *ngIf="item.label !== '...'" type="button" class="pg-btn"
+                            [class.active]="pg.getCurrent() === item.value" (click)="pg.setCurrent(item.value)">
+                            {{ item.label }}
+                        </button>
+                    </ng-container>
+                    <button type="button" class="pg-btn pg-nav" [disabled]="pg.isLastPage()" (click)="pg.next()">ถัดไป &rsaquo;</button>
+                    <button type="button" class="pg-btn" [disabled]="pg.isLastPage()" (click)="pg.setCurrent(pg.getLastPage())" title="หน้าสุดท้าย">&raquo;</button>
+                </div>
+            </pagination-template>
+        </div>
     </div>
 </div>
 <!-- Modal -->
 <div class="modal fade" data-bs-focus="false" id="exampleModalupdate" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false"
     aria-labelledby="exampleModalToggleLabel" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content shadow-lg border-0 rounded-3">
-            <div class="modal-header bg-primary text-white border-bottom-0 pb-3">
-                <h5 class="modal-title fw-bold" id="exampleModalToggleLabel"><i class="fa-solid fa-money-check me-2"></i>เสนอเขียนเช็ค</h5>
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content writecheck-modal-content shadow-lg border-0">
+            <div class="modal-header writecheck-modal-header border-0">
+                <h5 class="modal-title fw-bold text-white d-flex align-items-center mb-0" id="exampleModalToggleLabel">
+                    <i class="fa-solid fa-money-check me-2"></i>เสนอเขียนเช็ค
+                </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-4 bg-light">
-                <div class="card border-0 shadow-sm">
-                    <div class="card-body bg-white rounded-3 p-4">
-                        <div class="row g-4">
-                            <div class="col-md-12">
-                                <label class="form-label fw-bold text-secondary mb-2"><i class="fa-solid fa-signature me-1"></i>ลงนามเช็คคนที่ 1</label>
-                                <select name="f_code_c1" id="f_code_c1" class="form-select form-select-lg fs-6" [(ngModel)]="dataAdd.CITIZEN_IDC1">
-                                    <option [value]="name.CITIZEN_ID" *ngFor="let name of dataName">
-                                        {{name.STF_FNAME}}
-                                    </option>
-                                </select>
-                            </div>
+            <div class="modal-body writecheck-modal-body">
+                <div class="modal-section-card mb-0">
+                    <div class="modal-section-header">
+                        <span class="modal-section-title">
+                            <i class="fa-solid fa-signature text-primary me-2"></i>เลือกผู้ลงนามเช็ค
+                        </span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label for="f_code_c1" class="modal-field-label">
+                                <i class="fa-solid fa-user-check me-1 text-info"></i>ลงนามเช็คคนที่ 1
+                            </label>
+                            <select name="f_code_c1" id="f_code_c1" class="form-select modal-control" [(ngModel)]="dataAdd.CITIZEN_IDC1">
+                                <option [value]="name.CITIZEN_ID" *ngFor="let name of dataName">
+                                    {{name.STF_FNAME}}
+                                </option>
+                            </select>
+                        </div>
 
-                            <div class="col-md-12">
-                                <label class="form-label fw-bold text-secondary mb-2"><i class="fa-solid fa-signature me-1"></i>ลงนามเช็คคนที่ 2</label>
-                                <select name="f_code_c2" id="f_code_c2" class="form-select form-select-lg fs-6" [(ngModel)]="dataAdd.CITIZEN_IDC2">
-                                    <option [value]="name.CITIZEN_ID" *ngFor="let name of dataName">
-                                        {{name.STF_FNAME}}
-                                    </option>
-                                </select>
-                            </div>
+                        <div class="col-md-12">
+                            <label for="f_code_c2" class="modal-field-label">
+                                <i class="fa-solid fa-user-check me-1 text-success"></i>ลงนามเช็คคนที่ 2
+                            </label>
+                            <select name="f_code_c2" id="f_code_c2" class="form-select modal-control" [(ngModel)]="dataAdd.CITIZEN_IDC2">
+                                <option [value]="name.CITIZEN_ID" *ngFor="let name of dataName">
+                                    {{name.STF_FNAME}}
+                                </option>
+                            </select>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="modal-footer border-top-0 pt-0 pb-4 px-4 bg-light">
-                <button id="ModalClose" type="button" class="btn btn-outline-secondary px-4 fw-bold rounded-pill" data-bs-dismiss="modal">
+            <div class="modal-footer writecheck-modal-footer">
+                <button id="ModalClose" type="button" class="btn btn-outline-secondary px-4 fw-semibold rounded-pill" data-bs-dismiss="modal">
                     <i class="fa-solid fa-times me-1"></i> ปิด
                 </button>
-                <button *ngIf="rowpbi" type="button" class="btn btn-primary px-4 fw-bold rounded-pill shadow-sm" (click)="insertdata()">
+                <button *ngIf="rowpbi" type="button" class="btn btn-primary px-4 fw-semibold rounded-pill shadow-sm" (click)="insertdata()">
                     <i class="fa-solid fa-save me-1"></i> บันทึกข้อมูล
                 </button>
-                <button *ngIf="rowpbu" type="button" class="btn btn-primary px-4 fw-bold rounded-pill shadow-sm" (click)="updatedata()">
+                <button *ngIf="rowpbu" type="button" class="btn btn-primary px-4 fw-semibold rounded-pill shadow-sm" (click)="updatedata()">
                     <i class="fa-solid fa-save me-1"></i> แก้ไขข้อมูล
                 </button>
             </div>

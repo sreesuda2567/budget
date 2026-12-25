@@ -128,9 +128,16 @@
                 </td>
                 <td class="text-end money-cell">{{ p.PRPLPROJECT_MONEY | number : '1.2-2' }}</td>
                 <td class="text-center">
-                  <a role="button" title="รายงาน" class="btn btn-sm btn-success text-white" (click)="previewPdf(p.link, p)">
-                    <i class="fas fa-file-alt"></i>
-                  </a>
+                  <div class="d-inline-flex align-items-center gap-1">
+                    <a role="button" title="รายงาน" class="btn btn-sm btn-success text-white" (click)="previewPdf(p.link, p)">
+                      <i class="fas fa-file-alt"></i>
+                    </a>
+                    <a *ngIf="p.PRPLPROJECT_TYPE == '2' || p.PRPLPROJECT_CHANGE_NUM > 0 || p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') !== -1"
+                      role="button" title="รายงานเปรียบเทียบ (เดิม - ใหม่)" class="btn btn-sm text-white"
+                      style="background-color: #7c3aed;" (click)="previewDiffPdf(p)">
+                      <i class="fa-solid fa-code-compare"></i>
+                    </a>
+                  </div>
                 </td>
                 <td class="text-center">
                   <input class="form-check-input filled-in" [name]="'cnk_code_' + p._origIndex" type="checkbox"

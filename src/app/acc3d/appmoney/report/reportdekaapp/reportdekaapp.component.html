@@ -1,216 +1,241 @@
-<div class="shadow alert border bg-white mx-4 mt-4" role="alert">
-    <div class="row mb-3">
-        <div class="col-md-10">
-            <h5 class="fw-bold"><i class="fa-solid fa-receipt me-2 text-primary"></i>รายงานทะเบียนคุมเลขฎีกา </h5>
-        </div>
-        <div class="col-md-2" align="right">
+<div class="shadow-sm border rounded-4 bg-white mx-4 mt-4 p-4 reportdekaapp-card" role="alert">
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3 reportdekaapp-header">
+    <h5 class="fw-bold mb-0 reportdekaapp-title">
+      <i class="fa-solid fa-receipt me-2 text-primary"></i>รายงานทะเบียนคุมเลขฎีกา
+    </h5>
+    <button *ngIf="rownum" type="button" class="btn btn-success rounded-pill px-4 shadow-sm" (click)="exportexcel()">
+      <i class="fa-solid fa-file-excel me-1"></i> Export Excel
+    </button>
+  </div>
 
-        </div>
+  <!-- Inline Toolbar -->
+  <div class="reportdekaapp-toolbar">
+    <input type="hidden" class="form-control" name="PRIVILEGE_RSTATUS" id="PRIVILEGE_RSTATUS"
+      [(ngModel)]="dataAdd.PRIVILEGE_RSTATUS">
+    <div class="reportdekaapp-toolbar-left">
+      <span class="reportdekaapp-count-pill">
+        แสดง {{ filteredList.length | number }} จาก {{ (datalist?.length || 0) | number }} รายการ
+      </span>
     </div>
 
-    <div>
-        <div class="row">
-            <div class="col">
-                <!-- BASIC TABLE -->
-                <div class="panel">
-                    <div class="panel-heading">
-                        <div class="shadow alert alert-info" role="alert">
-
-                            <div class="row">
-                                <div class="col-md-5 text-secondary" style="font-size: 10pt">
-                                    <label> หน่วยเบิกจ่าย: </label>
-                                    <input type="hidden" class="form-control" name="PRIVILEGE_RSTATUS"
-                                        id="PRIVILEGE_RSTATUS" [(ngModel)]="dataAdd.PRIVILEGE_RSTATUS">
-                                    <select name="f_code" id="f_code" class="form-select"
-                                        [(ngModel)]="dataAdd.CAMPUS_CODE">
-                                        <option value=""
-                                            *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A' || dataAdd.PRIVILEGE_RSTATUS !='1'">
-                                            ทุกวิทยาเขต
-                                        </option>
-                                        <option [value]="cam.CAMPUS_CODE" *ngFor="let cam of dataCam">
-                                            {{cam.CAMPUS_TNAME}}</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-1" style="font-size: 10pt">
-                                    <label> ปีงบประมาณ: </label>
-                                    <select name="y_code" id="y_code" class="form-select"
-                                        [(ngModel)]="dataAdd.PLYEARBUDGET_CODE">
-                                        <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">
-                                            {{year.PLYEARBUDGET_CODE}}
-                                        </option>
-
-                                    </select>
-                                </div>
-
-
-                                <div class="col-md-2" style="font-size: 10pt">
-                                    <label> ตั้งแต่วันที่: </label>
-                                    <input placeholder="จากวันที่" type="text" class="form-control" bsDatepicker
-                                        #dp="bsDatepicker" [(ngModel)]="dataAdd.DATENOWS" readonly>
-                                    <i style="margin-top: -1.6rem;float: right;font-size:15px; margin-right: 6px;cursor:pointer;"
-                                        class="fa-solid fa-calendar-days cursor-p text-primary" (click)="dp.toggle()">
-                                    </i>
-                                </div>
-                                <div class="col-md-2" style="font-size: 10pt">
-                                    <label> ถึงวันที่: </label>
-                                    <input placeholder="ถึงวันที่" type="text" class="form-control" bsDatepicker
-                                        #dp2="bsDatepicker" [(ngModel)]="dataAdd.DATENOWT" readonly>
-                                    <i style="margin-top: -1.6rem;float: right;font-size:15px; margin-right: 6px;cursor:pointer;"
-                                        class="fa-solid fa-calendar-days cursor-p text-primary" (click)="dp2.toggle()">
-                                    </i>
-                                </div>
-                                <div class="col-md-2">
-                                    <br>
-                                    <button type="submit" class="btn btn-primary" id="submitinsert"
-                                        (click)="fetchdatalist()"><i class="fa fa-search"></i>&nbsp;ค้นหา</button>
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
-
-                    <div class="row justify-content-center center-screen" *ngIf="loading">
-                        <div class="spinner-border " role="status" id="loading"></div>
-                    </div>
-                    <div class="shadow alert alert-secondary" role="alert">
-                        <div class="row">
-                            <div class="col-md-2">
-
-                                <button *ngIf="rownum" type="button" class="btn btn-success"
-                                    (click)="exportexcel()">Export
-                                    Excel</button>
-                            </div>
-                            <div class="col-md-7"></div>
-                            <div class="col-md-3">
-                                <div class="input-group">
-                                    <input class="form-control border-end-0 border" type="search"
-                                        placeholder="ค้นหาข้อมูล" id="example-search-input" [(ngModel)]="searchTerm">
-                                    <span class="input-group-append">
-                                        <button
-                                            class="btn btn-outline-secondary bg-white border-start-0 border-bottom-0 border ms-n5"
-                                            type="button">
-                                            <i class="fa fa-search"></i>
-                                        </button>
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <div class="row justify-content-center center-screen" *ngIf="loadingdetail">
-                        <div class="spinner-border " role="status" id="loadingdetail"></div>
-                    </div>
-                    <div style="width:100%; height:500px; overflow:auto;">
-                        <table id="excel-table" border="1"
-                            class="table card-table table-bordered table-striped table-vcenter tableFixHead">
-                            <thead>
-                                <tr style="background-color:rgb(131, 187, 243);">
-                                    <td align="center"><strong>ที่</strong></td>
-                                    <td align="center"><strong>วันที่</strong></td>
-                                    <td align="center"><strong>เลขที่ฎีกา</strong></td>
-                                    <td align="center"><strong>ประเภทเงิน</strong></td> 
-                                    <td align="center"><strong>ผลผลิต</strong></td>                                    
-                                    <td align="center"><strong>เรื่อง</strong></td>
-                                    
-                                    <td align="center"><strong>เลข3ดี</strong></td>
-                                    <td align="center"><strong>จำนวนเงินขอเบิก</strong></td>
-                                    <td align="center"><strong>จำนวนหักส่ง</strong></td>
-                                    <td align="center"><strong>ค่าปรับ</strong></td>
-                                    <td align="center"><strong>จำนวนเงินขอรับ</strong></td>
-                                    <td align="center"><strong>วันที่ผ่านรายการ</strong></td>
-                                    <td align="center"><strong>เลขที่รับฎีกา</strong></td>
-                                    <td align="center"><strong>วันที่จ่าย</strong></td>
-                                    <td align="center"><strong>เลขเอกสาร</strong></td>
-                                    <td align="center"><strong>ผู้ทำรายการ</strong></td>
-                                </tr>
-
-                            </thead>
-                            <tbody>
-                                <tr *ngFor="let item of datalist|filter:searchTerm ; let i = index">
-                                    <td align="center">{{i+1}}</td>
-                                    <td> {{item.FNDEKA_DATE1}}</td>
-                                    <td> {{item.FNDEKA_DEKA}}/{{item.PLYEARBUDGET_CODE}}</td>
-                                    <td>{{item.PLINCOMENAME_LIST}}</td>
-                                    <td>{{item.PLGPRODUCT_LIST}}</td>
-                                    <td> {{item.FNDEKA_REMARK}}</td>
-                                    
-                                    <td> {{item.FNEXPENSES_STEP_LIST}}</td>
-                                    <td align="right"> {{item.FNEXPENSES_AMONEY_TOTAL| number : '1.2-2'}}</td>
-                                    <td align="right"> {{item.FNDEKA_TAX| number : '1.2-2'}}</td>
-                                    <td align="right"> {{item.FNDEKA_FINE| number : '1.2-2'}}</td>
-                                    <td align="right"> 
-                                        <a href="javascript:void(0)" class="text-primary text-decoration-none" data-bs-toggle="modal" data-bs-target="#exampleModal" (click)="fetchdataexpen(item.FNDEKA_CODE)">
-                                            {{item.FNEXPENSES_AMONEY_TOTAL-item.FNDEKA_TAX-item.FNDEKA_FINE| number : '1.2-2'}}
-                                        </a>
-                                    </td>
-                                    <td> {{item.FNEXPENSES_MDATE}}</td>
-                                    <td> {{item.FNEXPENSES_NUMBER_LIST}}</td>
-                                    <td> {{item.FNEXACCPAYDATE_DATEPD_LIST}}</td>
-                                    <td> {{item.FNEXACCPAYDATE_NUMBER_LIST}}</td>
-                                    <td> {{item.FNDEKA_NAME}}</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-
-
-                </div>
-            </div>
-        </div>
+    <div class="reportdekaapp-toolbar-right">
+      <div class="reportdekaapp-filter-group">
+        <select name="f_code" id="f_code" class="form-select toolbar-campus-select"
+          [(ngModel)]="dataAdd.CAMPUS_CODE" title="หน่วยเบิกจ่าย">
+          <option value="" *ngIf="dataAdd.PRIVILEGE_RSTATUS=='A' || dataAdd.PRIVILEGE_RSTATUS !='1'">
+            ทุกวิทยาเขต
+          </option>
+          <option [value]="cam.CAMPUS_CODE" *ngFor="let cam of dataCam">
+            {{ cam.CAMPUS_TNAME }}
+          </option>
+        </select>
+      </div>
+      <div class="reportdekaapp-filter-group">
+        <select name="y_code" id="y_code" class="form-select toolbar-year-select"
+          [(ngModel)]="dataAdd.PLYEARBUDGET_CODE" title="ปีงบประมาณ">
+          <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYear">
+            {{ year.PLYEARBUDGET_CODE }}
+          </option>
+        </select>
+      </div>
+      <div class="reportdekaapp-date-box">
+        <input placeholder="ตั้งแต่วันที่" type="text" class="form-control toolbar-date-input" bsDatepicker
+          #dp="bsDatepicker" [(ngModel)]="dataAdd.DATENOWS" readonly>
+        <i class="fa-solid fa-calendar-days date-icon text-primary" (click)="dp.toggle()"></i>
+      </div>
+      <div class="reportdekaapp-date-box">
+        <input placeholder="ถึงวันที่" type="text" class="form-control toolbar-date-input" bsDatepicker
+          #dp2="bsDatepicker" [(ngModel)]="dataAdd.DATENOWT" readonly>
+        <i class="fa-solid fa-calendar-days date-icon text-primary" (click)="dp2.toggle()"></i>
+      </div>
+      <button type="button" class="btn btn-primary toolbar-search-btn" id="submitinsert" (click)="fetchdatalist()">
+        <i class="fa fa-search me-1"></i>ค้นหา
+      </button>
+      <div class="reportdekaapp-search-box">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input class="form-control toolbar-search-input" type="search" placeholder="ค้นหาในตาราง..."
+          id="example-search-input" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()">
+        <button *ngIf="searchTerm" type="button" class="reportdekaapp-search-clear" (click)="clearSearch()"
+          title="ล้างคำค้นหา">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
     </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="text-center py-5" *ngIf="loading">
+    <div class="spinner-border text-primary" role="status" id="loading"></div>
+    <div class="text-muted small mt-2">กำลังโหลดข้อมูล...</div>
+  </div>
+
+  <!-- Main Scrollable Table (16 columns, no pagination for full Excel export) -->
+  <div class="reportdekaapp-table-wrap" *ngIf="!loading && filteredList.length > 0">
+    <table id="excel-table" class="table reportdekaapp-table mb-0">
+      <thead>
+        <tr>
+          <th class="text-center" style="width: 52px;">ที่</th>
+          <th class="sortable text-center" (click)="sortBy('FNDEKA_DATE1')">
+            วันที่ <i [ngClass]="getSortIcon('FNDEKA_DATE1')" class="ms-1"></i>
+          </th>
+          <th class="sortable text-center" (click)="sortBy('FNDEKA_DEKA')">
+            เลขที่ฎีกา <i [ngClass]="getSortIcon('FNDEKA_DEKA')" class="ms-1"></i>
+          </th>
+          <th class="sortable text-center" (click)="sortBy('PLINCOMENAME_LIST')">
+            ประเภทเงิน <i [ngClass]="getSortIcon('PLINCOMENAME_LIST')" class="ms-1"></i>
+          </th>
+          <th class="sortable" (click)="sortBy('PLGPRODUCT_LIST')">
+            ผลผลิต <i [ngClass]="getSortIcon('PLGPRODUCT_LIST')" class="ms-1"></i>
+          </th>
+          <th class="sortable" style="min-width: 240px;" (click)="sortBy('FNDEKA_REMARK')">
+            เรื่อง <i [ngClass]="getSortIcon('FNDEKA_REMARK')" class="ms-1"></i>
+          </th>
+          <th class="sortable text-center" (click)="sortBy('FNEXPENSES_STEP_LIST')">
+            เลข3ดี <i [ngClass]="getSortIcon('FNEXPENSES_STEP_LIST')" class="ms-1"></i>
+          </th>
+          <th class="sortable text-end" (click)="sortBy('FNEXPENSES_AMONEY_TOTAL')">
+            จำนวนเงินขอเบิก <i [ngClass]="getSortIcon('FNEXPENSES_AMONEY_TOTAL')" class="ms-1"></i>
+          </th>
+          <th class="sortable text-end" (click)="sortBy('FNDEKA_TAX')">
+            จำนวนหักส่ง <i [ngClass]="getSortIcon('FNDEKA_TAX')" class="ms-1"></i>
+          </th>
+          <th class="sortable text-end" (click)="sortBy('FNDEKA_FINE')">
+            ค่าปรับ <i [ngClass]="getSortIcon('FNDEKA_FINE')" class="ms-1"></i>
+          </th>
+          <th class="sortable text-end" (click)="sortBy('NET_AMOUNT')">
+            จำนวนเงินขอรับ <i [ngClass]="getSortIcon('NET_AMOUNT')" class="ms-1"></i>
+          </th>
+          <th class="sortable text-center" (click)="sortBy('FNEXPENSES_MDATE')">
+            วันที่ผ่านรายการ <i [ngClass]="getSortIcon('FNEXPENSES_MDATE')" class="ms-1"></i>
+          </th>
+          <th class="sortable text-center" (click)="sortBy('FNEXPENSES_NUMBER_LIST')">
+            เลขที่รับฎีกา <i [ngClass]="getSortIcon('FNEXPENSES_NUMBER_LIST')" class="ms-1"></i>
+          </th>
+          <th class="sortable text-center" (click)="sortBy('FNEXACCPAYDATE_DATEPD_LIST')">
+            วันที่จ่าย <i [ngClass]="getSortIcon('FNEXACCPAYDATE_DATEPD_LIST')" class="ms-1"></i>
+          </th>
+          <th class="sortable text-center" (click)="sortBy('FNEXACCPAYDATE_NUMBER_LIST')">
+            เลขเอกสาร <i [ngClass]="getSortIcon('FNEXACCPAYDATE_NUMBER_LIST')" class="ms-1"></i>
+          </th>
+          <th class="sortable" (click)="sortBy('FNDEKA_NAME')">
+            ผู้ทำรายการ <i [ngClass]="getSortIcon('FNDEKA_NAME')" class="ms-1"></i>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of filteredList; let i = index">
+          <td class="text-center">
+            <span class="row-index-badge">{{ i + 1 }}</span>
+          </td>
+          <td class="text-center text-nowrap">{{ item.FNDEKA_DATE1 }}</td>
+          <td class="text-center text-nowrap">
+            <span class="deka-pill">{{ item.FNDEKA_DEKA }}/{{ item.PLYEARBUDGET_CODE }}</span>
+          </td>
+          <td class="text-center">
+            <span *ngIf="item.PLINCOMENAME_LIST" class="income-pill">{{ item.PLINCOMENAME_LIST }}</span>
+          </td>
+          <td>{{ item.PLGPRODUCT_LIST }}</td>
+          <td style="min-width: 240px;">{{ item.FNDEKA_REMARK }}</td>
+          <td class="text-center text-nowrap">{{ item.FNEXPENSES_STEP_LIST }}</td>
+          <td class="text-end money-cell">{{ item.FNEXPENSES_AMONEY_TOTAL | number : '1.2-2' }}</td>
+          <td class="text-end money-cell">{{ item.FNDEKA_TAX | number : '1.2-2' }}</td>
+          <td class="text-end money-cell">{{ item.FNDEKA_FINE | number : '1.2-2' }}</td>
+          <td class="text-end money-cell">
+            <a href="javascript:void(0)" class="clickable-amount-link" data-bs-toggle="modal"
+              data-bs-target="#exampleModal" (click)="fetchdataexpen(item.FNDEKA_CODE)"
+              title="คลิกดูรายละเอียดแสดงค่าใช้จ่าย">{{ item.FNEXPENSES_AMONEY_TOTAL - item.FNDEKA_TAX - item.FNDEKA_FINE | number : '1.2-2' }}</a>
+          </td>
+          <td class="text-center text-nowrap">{{ item.FNEXPENSES_MDATE }}</td>
+          <td class="text-center text-nowrap">{{ item.FNEXPENSES_NUMBER_LIST }}</td>
+          <td class="text-center text-nowrap">{{ item.FNEXACCPAYDATE_DATEPD_LIST }}</td>
+          <td class="text-center text-nowrap">{{ item.FNEXACCPAYDATE_NUMBER_LIST }}</td>
+          <td class="text-nowrap">{{ item.FNDEKA_NAME }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Empty State (outside #excel-table so Excel export stays clean) -->
+  <div class="reportdekaapp-empty-state border" *ngIf="!loading && filteredList.length === 0">
+    <i class="fa-regular fa-folder-open fa-2x mb-2 d-block"></i>
+    {{ rownum ? 'ไม่พบข้อมูลที่ตรงกับคำค้นหา' : 'ไม่มีข้อมูล' }}
+  </div>
 </div>
-<!-- The Modal -->
-<div class="modal fade" data-bs-focus="false" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel"
-    aria-hidden="true">
-    <div class="modal-dialog modal-xl">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title " id="exampleModalLabel">รายละเอียดแสดงค่าใช้จ่าย</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row justify-content-center center-screen" *ngIf="loadingdetail">
-                    <div class="spinner-border " role="status" id="loadingdetail"></div>
-                </div>
-                <div class="table-responsive">
-                    <table width="100%" border="1" cellpadding="0" cellspacing="0"
-                        class="table table-bordered table-striped" id="excel-table-detail">
-                        <thead>
-                            <tr style="background-color:rgb(131, 187, 243);">
-                                <td width="5%" align="center"><strong>ที่</strong></td>
-                                <td align="center"><strong>ประเภทเงิน</strong></td>
-                                <td align="center"><strong>เลขที่ฎีกา</strong></td>
-                                <td align="center"><strong>รหัสบัญชี<br>แยกประเภท</strong></td>
-                                <td align="center"><strong>ชื่อรายการบัญชีแยกประเภท</strong></td>
-                                <td align="center"><strong>ชื่อโครงการ/ชื่อเรื่อง</strong></td>
-                                <td align="center"><strong>วันที่ทำรายการ</strong></td>
-                                <td align="center"><strong>จำนวนเงิน</strong></td>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr *ngFor="let item of datalistdetail | filter:searchTermDetail; let i = index">
-                                <td align="center">{{i+1}}</td>
-                                <td align="center">{{item.PLINCOME_NAME}}</td>
-                                <td align="center">{{item.FNEXPENSES_DEKA}}</td>
-                                <td align="center">{{item.FRACC_CODE}}</td>
-                                <td>{{item.FRACC_TNAME}}</td>
-                                <td>
-                                    {{item.FNEXPENSES_TITLE}}<br>
-                                    <span class="text-danger" *ngIf="item.FACULTY_TNAME || item.FNEXPENSES_STEP">({{item.FACULTY_TNAME}} 3D:{{item.FNEXPENSES_STEP}})</span>
-                                </td>
-                                <td align="center">{{item.FNEXPENSES_CCDATE}}</td>
-                                <td align="right">{{item.FNEXACC_MONEY| number : '1.2-2'}}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
 
-            </div>
+<!-- Modal: รายละเอียดแสดงค่าใช้จ่าย -->
+<div class="modal fade" data-bs-focus="false" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content shadow-lg border-0 reportdekaapp-modal-content">
+      <div class="modal-header text-white border-bottom-0 reportdekaapp-modal-header">
+        <h5 class="modal-title fw-bold" id="exampleModalLabel">
+          <i class="fa-solid fa-file-invoice-dollar me-2"></i>รายละเอียดแสดงค่าใช้จ่าย
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body reportdekaapp-modal-body">
+        <div class="text-center py-4" *ngIf="loadingdetail">
+          <div class="spinner-border text-primary" role="status" id="loadingdetail"></div>
+          <div class="text-muted small mt-2">กำลังโหลดข้อมูล...</div>
         </div>
+        <div class="modal-section-card mb-0" *ngIf="!loadingdetail">
+          <div class="modal-section-header">
+            <span class="modal-section-title">
+              <i class="fa-solid fa-list-ul me-2 text-primary"></i>รายการบัญชีแยกประเภท
+            </span>
+            <div class="reportdekaapp-search-box modal-search-box">
+              <i class="fa-solid fa-magnifying-glass search-icon"></i>
+              <input class="form-control toolbar-search-input" type="search" placeholder="ค้นหารายละเอียด..."
+                [(ngModel)]="searchTermDetail">
+            </div>
+          </div>
+          <div class="table-responsive rounded-3 border">
+            <table width="100%" class="table modal-detail-table align-middle mb-0" id="excel-table-detail">
+              <thead>
+                <tr>
+                  <th width="5%" class="text-center">ที่</th>
+                  <th class="text-center">ประเภทเงิน</th>
+                  <th class="text-center">เลขที่ฎีกา</th>
+                  <th class="text-center">รหัสบัญชีแยกประเภท</th>
+                  <th>ชื่อรายการบัญชีแยกประเภท</th>
+                  <th>ชื่อโครงการ/ชื่อเรื่อง</th>
+                  <th class="text-center">วันที่ทำรายการ</th>
+                  <th class="text-end">จำนวนเงิน</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of datalistdetail | filter:searchTermDetail; let i = index">
+                  <td class="text-center">
+                    <span class="row-index-badge">{{ i + 1 }}</span>
+                  </td>
+                  <td class="text-center">
+                    <span *ngIf="item.PLINCOME_NAME" class="income-pill">{{ item.PLINCOME_NAME }}</span>
+                  </td>
+                  <td class="text-center text-nowrap">
+                    <span *ngIf="item.FNEXPENSES_DEKA" class="deka-pill">{{ item.FNEXPENSES_DEKA }}</span>
+                  </td>
+                  <td class="text-center text-nowrap">{{ item.FRACC_CODE }}</td>
+                  <td>{{ item.FRACC_TNAME }}</td>
+                  <td>
+                    <div>{{ item.FNEXPENSES_TITLE }}</div>
+                    <span class="text-danger small" *ngIf="item.FACULTY_TNAME || item.FNEXPENSES_STEP">
+                      ({{ item.FACULTY_TNAME }} 3D:{{ item.FNEXPENSES_STEP }})
+                    </span>
+                  </td>
+                  <td class="text-center text-nowrap">{{ item.FNEXPENSES_CCDATE }}</td>
+                  <td class="text-end money-cell">{{ item.FNEXACC_MONEY | number : '1.2-2' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer reportdekaapp-modal-footer">
+        <button type="button" class="btn btn-outline-secondary px-4 fw-bold rounded-pill" data-bs-dismiss="modal">
+          <i class="fa-solid fa-times me-1"></i> ปิด
+        </button>
+      </div>
     </div>
+  </div>
 </div>

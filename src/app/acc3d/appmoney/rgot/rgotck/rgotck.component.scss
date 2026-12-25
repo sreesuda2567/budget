@@ -1,6 +1,3 @@
-#excel-table { overflow: auto; font-size: 16px;}
-.tableFixHead thead  { position: sticky; top: 60px; z-index: 1; }
-
 .timeline-with-icons {
   border-left: 1px solid hsl(0, 0%, 90%);
   position: relative;
@@ -59,6 +56,7 @@
     top: auto !important;
     z-index: auto !important;
   }
+
   &.open {
     right: 0;
   }
@@ -80,8 +78,382 @@
     border: none;
   }
 }
+
 @media (max-width: 991.98px) {
   .tableFixHead thead {
     position: static;
+  }
+}
+
+/* ========================================================
+   Modernized Rgotck UI
+   ======================================================== */
+.rgotck-card {
+  border-color: #e2e8f0 !important;
+}
+
+.rgotck-title {
+  color: #1e293b;
+  font-size: 1.15rem;
+}
+
+.rgotck-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 4px;
+  margin-bottom: 12px;
+}
+
+.rgotck-toolbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.rgotck-toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.rgotck-count-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.rgotck-search-box {
+  position: relative;
+  width: 260px;
+  min-width: 200px;
+  max-width: 300px;
+}
+
+.rgotck-search-box .search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  font-size: 13.5px;
+  pointer-events: none;
+}
+
+.toolbar-search-input {
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  padding: 6px 32px 6px 36px;
+  font-size: 14px;
+  color: #1e293b;
+  box-shadow: none;
+}
+
+.toolbar-search-input:focus {
+  border-color: #3b71f7;
+  box-shadow: 0 0 0 3px rgba(59, 113, 247, 0.14);
+}
+
+.rgotck-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.rgotck-search-clear:hover {
+  color: #475569;
+}
+
+.rgotck-table-wrap {
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  background: #ffffff;
+}
+
+.rgotck-table {
+  width: 100%;
+  margin-top: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.rgotck-table thead {
+  position: sticky;
+  top: 60px;
+  z-index: 10;
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+.rgotck-table thead tr {
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  color: #ffffff;
+}
+
+.rgotck-table thead th {
+  background: transparent;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 12px 10px;
+  border: none;
+  white-space: nowrap;
+  vertical-align: middle;
+  user-select: none;
+}
+
+.rgotck-table thead th:first-child {
+  border-top-left-radius: 11px;
+}
+
+.rgotck-table thead th:last-child {
+  border-top-right-radius: 11px;
+}
+
+.rgotck-table thead th.sortable {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.rgotck-table thead th.sortable:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.sort-icon-idle {
+  opacity: 0.55;
+  font-size: 11px;
+}
+
+.sort-icon-active {
+  opacity: 1;
+  font-size: 12px;
+}
+
+.rgotck-table tbody tr:not(.rgotck-empty-row) {
+  transition: background-color 0.15s ease;
+}
+
+.rgotck-table tbody tr:not(.rgotck-empty-row):nth-child(even) {
+  background-color: #fafcff;
+}
+
+.rgotck-table tbody tr:not(.rgotck-empty-row):hover {
+  background-color: #eff6ff;
+}
+
+.rgotck-table tbody td {
+  border-bottom: 1px solid #eef2f7;
+  border-top: none;
+  padding: 11px 10px;
+  vertical-align: middle;
+  font-size: 13.5px;
+  color: #334155;
+}
+
+.rgotck-table tbody tr:last-child td:first-child {
+  border-bottom-left-radius: 11px;
+}
+
+.rgotck-table tbody tr:last-child td:last-child {
+  border-bottom-right-radius: 11px;
+}
+
+.row-index-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.staff-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #dbeafe;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.money-cell {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.cell-empty {
+  color: #cbd5e1;
+}
+
+.action-icon-btn,
+.pdf-doc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.rgotck-empty-row td,
+.rgotck-empty-state {
+  padding: 36px 16px;
+  color: #94a3b8;
+  text-align: center;
+  background: #ffffff;
+  border-radius: 12px;
+}
+
+/* ========================================================
+   Modernized Modals
+   ======================================================== */
+.rgotck-modal-content {
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.rgotck-modal-header {
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  padding: 14px 22px;
+}
+
+.rgotck-modal-body {
+  background: #f8fafc;
+  padding: 20px;
+}
+
+.modal-section-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.modal-field-label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 6px;
+}
+
+.modal-textarea {
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  font-size: 14px;
+  color: #1e293b;
+  background-color: #f8fafc;
+}
+
+.modal-textarea:focus {
+  border-color: #3b71f7;
+  box-shadow: 0 0 0 3px rgba(59, 113, 247, 0.14);
+}
+
+.modal-detail-table thead tr {
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  color: #ffffff;
+}
+
+.modal-detail-table thead th {
+  background: transparent;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 10px;
+  border: none;
+  white-space: nowrap;
+}
+
+.modal-detail-table tbody td {
+  border-bottom: 1px solid #eef2f7;
+  padding: 10px;
+  font-size: 13.5px;
+  color: #334155;
+}
+
+.modal-detail-table tbody tr:hover {
+  background-color: #eff6ff;
+}
+
+.rgotck-modal-footer {
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  padding: 12px 22px;
+  gap: 8px;
+}
+
+/* Responsive */
+@media (max-width: 1399.98px) {
+  .rgotck-table thead {
+    position: static;
+  }
+
+  .rgotck-table-wrap {
+    overflow-x: auto;
+  }
+}
+
+@media (min-width: 1400px) {
+  .rgotck-table-wrap {
+    overflow: visible;
+  }
+}
+
+@media (max-width: 992px) {
+  .rgotck-toolbar {
+    align-items: stretch;
+  }
+
+  .rgotck-toolbar-left,
+  .rgotck-toolbar-right {
+    width: 100%;
+  }
+
+  .rgotck-search-box {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .rgotck-card {
+    margin-left: 0.75rem !important;
+    margin-right: 0.75rem !important;
   }
 }

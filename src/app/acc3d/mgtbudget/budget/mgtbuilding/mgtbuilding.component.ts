@@ -169,6 +169,29 @@ export class MgtbuildingComponent implements OnInit, OnDestroy {
   private currentBlobUrl: string = '';
   loadingPdf: boolean = false;
   private pdfRequestSeq: number = 0;
+  dataRegisBuildingList: any[] = [];
+  regisBuildingSearch: string = '';
+  loadingRegisBuildingList: boolean = false;
+
+  get isChangeMode(): boolean {
+    return Number(this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE) === 2;
+  }
+
+  get filteredRegisBuildingList(): any[] {
+    const keyword = (this.regisBuildingSearch || '').trim().toLowerCase();
+    if (!keyword) {
+      return this.dataRegisBuildingList;
+    }
+    const selectedCode = String(this.dataAdd?.SELECTED_PRREGISBUILDING_CODE || '');
+    return this.dataRegisBuildingList.filter((rp: any) => {
+      const code = String(rp?.PRREGISBUILDING_CODE || '');
+      if (selectedCode && code === selectedCode) {
+        return true;
+      }
+      const name = String(rp?.PRREGISBUILDING_NAME || '').toLowerCase();
+      return name.includes(keyword);
+    });
+  }
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
@@ -538,6 +561,22 @@ export class MgtbuildingComponent implements OnInit, OnDestroy {
         //this.onChangesubdistrict(data[0].DISTRICT_ID);
         this.dataAdd.PRBUILDING_CODE = data[0].PRBUILDING_CODE;
         this.dataAdd.PRBUILDING_NAME = data[0].PRREGISBUILDING_NAME + ' ตำบล' + data[0].SUB_DISTRICT_NAME_TH + ' อำเภอ' + data[0].DISTRICT_NAME_TH + ' จังหวัด' + data[0].PROVINCE_TNAME;
+        const currentRegisCode = data[0].PRREGISBUILDING_CODE_SRC || data[0].PRREGISBUILDING_CODE || '';
+        const bldgFaculty = data[0].FACULTY_CODE_SRC || this.dataAdd.FACULTY_CODE || '';
+        this.dataAdd.SELECTED_PRREGISBUILDING_CODE = currentRegisCode;
+        this.regisBuildingSearch = '';
+        if (this.isChangeMode) {
+          this.loadRegisBuildingList(
+            bldgFaculty,
+            currentRegisCode,
+            data[0].PRREGISBUILDING_NAME,
+            data[0].SUB_DISTRICT_NAME_TH,
+            data[0].DISTRICT_NAME_TH,
+            data[0].PROVINCE_TNAME,
+            data[0].GCUNIT_CODE,
+            data[0].PLBUILDINGTYPE_CODE
+          );
+        }
         this.dataAdd.RPLINCOME_CODE = data[0].PLINCOME_CODE;
         this.onChangecrpartrister();
         this.dataAdd.RCRPART_ID = data[0].CRPART_ID;
@@ -1126,17 +1165,87 @@ export class MgtbuildingComponent implements OnInit, OnDestroy {
         }
       });
   }
+  loadRegisBuildingList(
+    facultyCode: any,
+    currentCode?: any,
+    currentName?: any,
+    subDist?: any,
+    dist?: any,
+    prov?: any,
+    gcunitCode?: any,
+    buildingTypeCode?: any
+  ): void {
+    this.loadingRegisBuildingList = true;
+    this.apiService
+      .getdata({ opt: 'readregis', FACULTY_CODE: facultyCode || '', searchregis: '', forChange: 1 }, this.url)
+      .pipe(first())
+      .subscribe(
+        (data: any) => {
+          const list = (data && data.status == 1 && Array.isArray(data.data)) ? [...data.data] : [];
+          if (currentCode && !list.some((x: any) => String(x?.PRREGISBUILDING_CODE) === String(currentCode))) {
+            list.unshift({
+              PRREGISBUILDING_CODE: currentCode,
+              PRREGISBUILDING_NAME: currentName || currentCode,
+              SUB_DISTRICT_NAME_TH: subDist || '',
+              DISTRICT_NAME_TH: dist || '',
+              PROVINCE_TNAME: prov || '',
+              GCUNIT_CODE: gcunitCode || '',
+              PLBUILDINGTYPE_CODE: buildingTypeCode || ''
+            });
+          }
+          this.dataRegisBuildingList = list;
+          this.loadingRegisBuildingList = false;
+        },
+        () => {
+          const fallback: any[] = [];
+          if (currentCode) {
+            fallback.push({
+              PRREGISBUILDING_CODE: currentCode,
+              PRREGISBUILDING_NAME: currentName || currentCode,
+              SUB_DISTRICT_NAME_TH: subDist || '',
+              DISTRICT_NAME_TH: dist || '',
+              PROVINCE_TNAME: prov || '',
+              GCUNIT_CODE: gcunitCode || '',
+              PLBUILDINGTYPE_CODE: buildingTypeCode || ''
+            });
+          }
+          this.dataRegisBuildingList = fallback;
+          this.loadingRegisBuildingList = false;
+        }
+      );
+  }
+
+  onChangeRegisBuilding(): void {
+    const selectedCode = String(this.dataAdd?.SELECTED_PRREGISBUILDING_CODE || '');
+    const found = this.dataRegisBuildingList.find((x: any) => String(x?.PRREGISBUILDING_CODE) === selectedCode);
+    if (found) {
+      const addr = [
+        found.SUB_DISTRICT_NAME_TH ? 'ตำบล' + found.SUB_DISTRICT_NAME_TH : '',
+        found.DISTRICT_NAME_TH ? 'อำเภอ' + found.DISTRICT_NAME_TH : '',
+        found.PROVINCE_TNAME ? 'จังหวัด' + found.PROVINCE_TNAME : ''
+      ].filter(Boolean).join(' ');
+      this.dataAdd.PRBUILDING_NAME = addr ? `${found.PRREGISBUILDING_NAME} ${addr}` : found.PRREGISBUILDING_NAME;
+      if (found.GCUNIT_CODE) {
+        this.dataAdd.GCUNIT_CODE = found.GCUNIT_CODE;
+      }
+      if (found.PLBUILDINGTYPE_CODE) {
+        this.dataAdd.PRBUILDING_TYPE = found.PLBUILDINGTYPE_CODE;
+      }
+    }
+  }
+
   insertdataimport() {
-    //console.log(this.dataAdd.PRASSET_COURSET );
-    if (this.dataAdd.checkimport.length == 0) {
-      this.toastr.warning("แจ้งเตือน:กรุณาเลือกรายการครุภัณฑ์");
+    const selectedCount = Array.isArray(this.dataAdd.checkimport)
+      ? this.dataAdd.checkimport.filter((v: any, idx: number) => (v === true || v === 'true') && (!this.datalistimport?.[idx] || Number(this.datalistimport[idx]?.IS_CHANGING) !== 1)).length
+      : 0;
+    if (selectedCount == 0) {
+      this.toastr.warning("แจ้งเตือน:กรุณาเลือกรายการสิ่งก่อสร้าง");
     } else {
       this.dataAdd.opt = "insertimport";
       this.apiService
         .getupdate(this.dataAdd, this.url)
         .pipe(first())
         .subscribe((data: any) => {
-          //console.log(data.status);       
           if (data.status == 1) {
             this.toastr.success("แจ้งเตือน:เพิ่มข้อมูลเรียบร้อยแล้ว");
             this.fetchdatalist();
@@ -1148,6 +1257,7 @@ export class MgtbuildingComponent implements OnInit, OnDestroy {
   // ฟังก์ขันสำหรับการดึงปีการนำเข้า
   onChangeyearimport() {
     this.dataAdd.searchimport = '';
+    this.dataAdd.importAllocType = '';
     //รายการปี
     this.dataAdd.opt = "viewyearduringimport";
     this.dataYearimport = null;
@@ -1156,7 +1266,9 @@ export class MgtbuildingComponent implements OnInit, OnDestroy {
       .pipe(first())
       .subscribe((data: any) => {
         this.dataYearimport = data;
-        this.dataAdd.IMPRYEARASSET_CODE = data[0].PLYEARBUDGET_CODE;
+        this.dataAdd.IMPRYEARASSET_CODE = this.isChangeMode
+          ? (this.dataAdd.PLYEARBUDGET_CODE || data[0].PLYEARBUDGET_CODE)
+          : data[0].PLYEARBUDGET_CODE;
         this.fetchdatalistimport();
       });
   }
@@ -1295,10 +1407,13 @@ export class MgtbuildingComponent implements OnInit, OnDestroy {
       return;
     }
     const cleanUrl = String(url).trim();
-    const watermarkText = resolveAllocationWatermark(
-      item?.PLPROJECTST_NAME ?? item?.PRPLPROJECT_TYPE ?? this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE,
-      'building'
-    );
+    const watermarkSource = item
+      ? {
+          ...item,
+          PRPLPROJECT_TYPE: item.PRPLPROJECT_TYPE ?? item.PRBUILDING_BTYPE ?? this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE
+        }
+      : (this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE);
+    const watermarkText = resolveAllocationWatermark(watermarkSource, 'building');
     const reqId = ++this.pdfRequestSeq;
 
     if (this.currentBlobUrl) {

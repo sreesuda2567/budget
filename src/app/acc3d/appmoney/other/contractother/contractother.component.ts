@@ -47,13 +47,30 @@ export class ContractotherComponent implements OnInit {
   number = 0;
   tableSize = 20;
   tableSizes = [20, 30, 40, 100, 200];
-  searchTerm: any;
+  searchTerm: any = '';
+  activeTab: 'pending' | 'approved' = 'pending';
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
+  filteredAppList: any[] = [];
   dataSeq: any;
   datacampus: any;
   dataIncome: any;
   dataProduct: any;
   previewPdfUrl: string = '';
   safePdfUrl: SafeResourceUrl = '';
+
+  get currentTotal(): number {
+    return this.activeTab === 'approved' ? this.filteredAppList.length : this.filteredList.length;
+  }
+
+  get displayStart(): number {
+    return this.currentTotal === 0 ? 0 : (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    return Math.min(this.page * this.tableSize, this.currentTotal);
+  }
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
@@ -162,6 +179,9 @@ export class ContractotherComponent implements OnInit {
   }
 
   fetchdatalist() {
+    this.activeTab = 'pending';
+    this.page = 1;
+    this.filteredList = [];
     this.datalist = null;
     this.datalistapp = null;
     this.loading = true;
@@ -184,6 +204,7 @@ export class ContractotherComponent implements OnInit {
           this.datalist = data.data;
           this.loading = null;
           this.rownum = 'true';
+          this.updateFilteredLists();
           // Count pages for PDFs
           if (this.datalist && this.datalist.length > 0) {
             this.datalist.forEach((p: any) => {
@@ -194,12 +215,16 @@ export class ContractotherComponent implements OnInit {
           this.datalist = data.data;
           this.loading = null;
           this.rownum = null;
+          this.updateFilteredLists();
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
       });
   }
   fetchdatalistapp() {
     // console.log(1);
+    this.activeTab = 'approved';
+    this.page = 1;
+    this.filteredAppList = [];
     this.loading = true;
     this.datalist = null;
     this.datalistapp = null;
@@ -224,6 +249,7 @@ export class ContractotherComponent implements OnInit {
           this.datalistapp = data.data;
           this.loading = null;
           this.rownum1 = 1;
+          this.updateFilteredLists();
           // Count pages for PDFs
           if (this.datalistapp && this.datalistapp.length > 0) {
             this.datalistapp.forEach((p: any) => {
@@ -234,6 +260,7 @@ export class ContractotherComponent implements OnInit {
           this.rownum1 = null;
           this.loading = null;
           this.datalistapp = data.data;
+          this.updateFilteredLists();
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
       });
@@ -275,6 +302,7 @@ export class ContractotherComponent implements OnInit {
     this.dataAdd.PLGPRODUCT_CODE = product;
     this.dataAdd.FNANNALSMAP_DEKA = deka;
     this.rowpbi = true;
+    this.rowpbu = '';
   }
   // ฟังก์ขันสำหรับการนำข้อมูลมาแสดงเพื่อแก้ไข
   editdatapp(id: any, link: any, ciz: any, number: any, date1: any, date2: any, code: any, money: any, campus: any, income: any, product: any) {
@@ -389,22 +417,109 @@ export class ContractotherComponent implements OnInit {
     window.open(url, '_blank');
   }
   // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
-  onTableDataChange(event: any) {
-    this.page = event;
-    if (this.rownum1) {
+  onFilterChange() {
+    if (this.activeTab === 'approved') {
       this.fetchdatalistapp();
     } else {
       this.fetchdatalist();
     }
   }
-  onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+  onSearchChange() {
     this.page = 1;
-    if (this.rownum1) {
-      this.fetchdatalistapp();
+    this.updateFilteredLists();
+  }
+  clearSearch() {
+    this.searchTerm = '';
+    this.page = 1;
+    this.updateFilteredLists();
+  }
+  sortBy(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
     } else {
-      this.fetchdatalist();
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
     }
+    this.page = 1;
+    this.updateFilteredLists();
+  }
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-solid fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc'
+      ? 'fa-solid fa-sort-up sort-icon-active'
+      : 'fa-solid fa-sort-down sort-icon-active';
+  }
+  updateFilteredLists() {
+    this.filteredList = this.filterAndSort(Array.isArray(this.datalist) ? this.datalist : []);
+    this.filteredAppList = this.filterAndSort(Array.isArray(this.datalistapp) ? this.datalistapp : []);
+  }
+  private filterAndSort(items: any[]): any[] {
+    const term = (this.searchTerm || '').toString().trim().toLowerCase();
+    let result = term
+      ? items.filter((item) => {
+          const fields = [
+            item.FNANNALS_BOOK_SDATE,
+            item.FSTF_FNAME,
+            item.FACULTY_TNAME,
+            item.FNANNALS_BOOK_SUB,
+            item.FNTYPESUBJECT_NAME,
+            item.FNCSTATUS_NAME,
+            item.FNANNALS_NUMBER,
+            item.FNANNALS_AMOUNT,
+            item.FNANNALSMAP_DATEDU1,
+            item.FNANNALSMAP_DATER1,
+          ];
+          return fields.some((f) => (f !== null && f !== undefined ? String(f).toLowerCase().includes(term) : false));
+        })
+      : [...items];
+
+    if (this.sortColumn) {
+      const col = this.sortColumn;
+      const dir = this.sortDirection === 'asc' ? 1 : -1;
+      result.sort((a, b) => {
+        let cmp = 0;
+        if (col === 'FNANNALS_AMOUNT') {
+          const va = parseFloat(a[col]) || 0;
+          const vb = parseFloat(b[col]) || 0;
+          cmp = va - vb;
+        } else if (col === 'FNANNALS_BOOK_SDATE' || col === 'FNANNALSMAP_DATEDU1' || col === 'FNANNALSMAP_DATER1') {
+          const da = this.parseThaiDate(a[col]);
+          const db = this.parseThaiDate(b[col]);
+          if (da > 0 || db > 0) {
+            cmp = da - db;
+          } else {
+            cmp = (a[col] ?? '').toString().localeCompare((b[col] ?? '').toString(), 'th');
+          }
+        } else {
+          const sa = (a[col] ?? '').toString();
+          const sb = (b[col] ?? '').toString();
+          cmp = sa.localeCompare(sb, 'th');
+        }
+        return cmp * dir;
+      });
+    }
+    return result;
+  }
+  private parseThaiDate(val: any): number {
+    if (!val) return 0;
+    const firstPart = String(val).split('-')[0].trim();
+    const parts = firstPart.split('/');
+    if (parts.length === 3) {
+      const d = parseInt(parts[0], 10) || 0;
+      const m = parseInt(parts[1], 10) || 0;
+      const y = parseInt(parts[2], 10) || 0;
+      return y * 10000 + m * 100 + d;
+    }
+    return 0;
+  }
+  onTableDataChange(event: any) {
+    this.page = event;
+  }
+  onTableSizeChange(event: any): void {
+    this.tableSize = Number(event.target.value);
+    this.page = 1;
   }
   previewPdf(url: string) {
     this.previewPdfUrl = url;

@@ -43,14 +43,31 @@ export class LoaddktbComponent implements OnInit {
   datalistapp: any;
   dataEdoc: any;
   datachief: any;
-     page = 1;
+  page = 1;
   count = 0;
   number = 0;
   tableSize = 40;
-  tableSizes = [40,100,200];
+  tableSizes = [20, 40, 100, 200];
   searchTerm: any;
-    previewPdfUrl: string = '';
+  activeTab: 'pending' | 'approved' = 'pending';
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
+  filteredAppList: any[] = [];
+  previewPdfUrl: string = '';
   safePdfUrl: SafeResourceUrl = '';
+
+  get currentTotal(): number {
+    return (this.activeTab === 'pending' ? this.filteredList : this.filteredAppList).length;
+  }
+
+  get displayStart(): number {
+    return this.currentTotal === 0 ? 0 : (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    return Math.min(this.page * this.tableSize, this.currentTotal);
+  }
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
@@ -183,8 +200,12 @@ export class LoaddktbComponent implements OnInit {
       
         }
   fetchdatalist() {
+    this.activeTab = 'pending';
+    this.page = 1;
     this.datalist = null;
     this.datalistapp = null;
+    this.filteredList = [];
+    this.filteredAppList = [];
     this.loading = true;
     this.dataAdd.opt = "readAll";
     if (this.dataAdd.DATENOWS != '') {
@@ -200,30 +221,45 @@ export class LoaddktbComponent implements OnInit {
     this.rownum1 = null;
     this.apiService.getdata(this.dataAdd, this.url)
       .pipe(first())
-      .subscribe((data: any) => {
-        if (data.status == 1) {
-          this.datalist = data.data;
-          this.loading = null;
-          this.rownum = 'true';
-          // Count pages for PDFs
-          if (this.datalist && this.datalist.length > 0) {
-            this.datalist.forEach((p: any) => {
-              if (p.load3df) this.countPdfPages(p.load3df, p, 'load3df_pages');
-            });
+      .subscribe({
+        next: (data: any) => {
+          if (data && data.status == 1) {
+            this.datalist = data.data || [];
+            this.loading = null;
+            this.rownum = 'true';
+            this.updateFilteredLists();
+            // Count pages for PDFs
+            if (this.datalist && this.datalist.length > 0) {
+              this.datalist.forEach((p: any) => {
+                if (p.load3df) this.countPdfPages(p.load3df, p, 'load3df_pages');
+              });
+            }
+          } else {
+            this.datalist = (data && Array.isArray(data.data)) ? data.data : [];
+            this.loading = null;
+            this.rownum = null;
+            this.updateFilteredLists();
+            this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
           }
-        } else {
-          this.datalist = data.data;
+        },
+        error: () => {
+          this.datalist = [];
           this.loading = null;
           this.rownum = null;
+          this.updateFilteredLists();
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
       });
   }
   fetchdatalistapp() {
     // console.log(1);
+    this.activeTab = 'approved';
+    this.page = 1;
     this.loading = true;
     this.datalist = null;
     this.datalistapp = null;
+    this.filteredList = [];
+    this.filteredAppList = [];
     if (this.dataAdd.DATENOWS != '') {
       this.applyLocale('thBeLocale');
       this.dataAdd.DATENOWS1 = this.datenow(this.dataAdd.DATENOWS);
@@ -233,28 +269,38 @@ export class LoaddktbComponent implements OnInit {
       this.dataAdd.DATENOWT2 = '';
       //console.log(this.dataAdd.DATENOWS);  
     }
-    this.loading = true;
     this.rownum = null;
     this.rownum1 = null;
     this.dataAdd.opt = "readapp";
     this.apiService
       .getdata(this.dataAdd, this.url)
       .pipe(first())
-      .subscribe((data: any) => {
-        if (data.status == '1') {
-          this.datalistapp = data.data;
-          this.loading = null;
-          this.rownum1 = 1;
-          // Count pages for PDFs
-          if (this.datalistapp && this.datalistapp.length > 0) {
-            this.datalistapp.forEach((p: any) => {
-              if (p.loadktb) this.countPdfPages(p.loadktb, p, 'loadktb_pages');
-            });
+      .subscribe({
+        next: (data: any) => {
+          if (data && data.status == '1') {
+            this.datalistapp = data.data || [];
+            this.loading = null;
+            this.rownum1 = 1;
+            this.updateFilteredLists();
+            // Count pages for PDFs
+            if (this.datalistapp && this.datalistapp.length > 0) {
+              this.datalistapp.forEach((p: any) => {
+                if (p.loadktb) this.countPdfPages(p.loadktb, p, 'loadktb_pages');
+              });
+            }
+          } else {
+            this.rownum1 = null;
+            this.loading = null;
+            this.datalistapp = (data && Array.isArray(data.data)) ? data.data : [];
+            this.updateFilteredLists();
+            this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
           }
-        } else {
+        },
+        error: () => {
           this.rownum1 = null;
           this.loading = null;
-          this.datalistapp = data.data;
+          this.datalistapp = [];
+          this.updateFilteredLists();
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
       });
@@ -276,6 +322,8 @@ export class LoaddktbComponent implements OnInit {
     this.dataAdd.EBOOKREQ_FILE = '';
     this.dataAdd.FNANNALSMAP_CODE = '';
     this.dataAdd.FNANNALS_CODE = '';
+    this.dataAdd.CHIEF_CODE = '';
+    this.dataAdd.DEPARTMENT_CODE = '';
   }
   // ฟังก์ขันสำหรับการนำข้อมูลมาแสดงเพื่อแก้ไข
   editdata(id: any, id2: any,link: any) {
@@ -290,6 +338,7 @@ export class LoaddktbComponent implements OnInit {
     this.dataAdd.CITIZEN_IDA = ciz;
     this.dataAdd.FNANNALS_BOOK_SUB = sub;*/
     this.rowpbi = true;
+    this.rowpbu = '';
   }
     // ฟังก์ขันสำหรับการนำข้อมูลมาแสดงเพื่อแก้ไข
   editdatappf(id: any, link: any, ciz: any, linkreport: any = null) {
@@ -448,7 +497,7 @@ export class LoaddktbComponent implements OnInit {
               if (data.status == 1) {
                 this.fetchdatalistapp();
                 this.toastr.success("แจ้งเตือน:แก้ไขข้อมูลเรียบร้อยแล้ว");
-                document.getElementById("ModalClose")?.click();
+                document.getElementById("ModalClosef")?.click();
               }
             });
        
@@ -460,8 +509,10 @@ export class LoaddktbComponent implements OnInit {
       .getdata(this.dataAdd, this.url1)
       .pipe(first())
       .subscribe((data: any) => {
-        this.dataEdoc = data.data;
-         this.dataAdd.DEPARTMENT_CODE = data.data[0].mapSectionCode;
+        this.dataEdoc = data?.data || [];
+        if (!this.dataAdd.DEPARTMENT_CODE && this.dataEdoc.length > 0) {
+          this.dataAdd.DEPARTMENT_CODE = this.dataEdoc[0].mapSectionCode;
+        }
       });
   }
     onChangechief() {
@@ -471,27 +522,163 @@ export class LoaddktbComponent implements OnInit {
       .getdata(this.dataAdd, this.url1)
       .pipe(first())
       .subscribe((data: any) => {
-        this.datachief = data;
-        this.dataAdd.CHIEF_CODE = data[0].CHIEF_CODE;
+        this.datachief = Array.isArray(data) ? data : [];
+        if (!this.dataAdd.CHIEF_CODE && this.datachief.length > 0) {
+          this.dataAdd.CHIEF_CODE = this.datachief[0].CHIEF_CODE;
+        }
       });
   }
-        // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
-  onTableDataChange(event: any) {
-    this.page = event;
-    if (this.rownum1) {
+  onFilterChange(): void {
+    if (this.activeTab === 'approved') {
       this.fetchdatalistapp();
     } else {
       this.fetchdatalist();
     }
   }
-  onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+
+  onSearchChange(): void {
     this.page = 1;
-    if (this.rownum1) {
-      this.fetchdatalistapp();
+    this.updateFilteredLists();
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.page = 1;
+    this.updateFilteredLists();
+  }
+
+  sortBy(column: string): void {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
     } else {
-      this.fetchdatalist();
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
     }
+    this.page = 1;
+    this.updateFilteredLists();
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort';
+    }
+    return this.sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down';
+  }
+
+  updateFilteredLists(): void {
+    this.filteredList = this.filterAndSort(Array.isArray(this.datalist) ? this.datalist : []);
+    this.filteredAppList = this.filterAndSort(Array.isArray(this.datalistapp) ? this.datalistapp : []);
+    const total = this.currentTotal;
+    const maxPage = Math.max(1, Math.ceil(total / (this.tableSize || 40)));
+    if (this.page > maxPage) {
+      this.page = maxPage;
+    }
+    if (this.page < 1) {
+      this.page = 1;
+    }
+  }
+
+  private parseThaiDate(value: any): number {
+    if (!value) {
+      return 0;
+    }
+    const raw = String(value).trim();
+    const firstPart = raw.split('-')[0].trim();
+
+    const slashMatch = firstPart.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (slashMatch) {
+      const day = parseInt(slashMatch[1], 10);
+      const month = parseInt(slashMatch[2], 10) - 1;
+      let year = parseInt(slashMatch[3], 10);
+      if (year > 2400) {
+        year -= 543;
+      }
+      return new Date(year, month, day).getTime() || 0;
+    }
+
+    const thaiMonths: { [key: string]: number } = {
+      'ม.ค.': 0, 'มกราคม': 0,
+      'ก.พ.': 1, 'กุมภาพันธ์': 1,
+      'มี.ค.': 2, 'มีนาคม': 2,
+      'เม.ย.': 3, 'เมษายน': 3,
+      'พ.ค.': 4, 'พฤษภาคม': 4,
+      'มิ.ย.': 5, 'มิถุนายน': 5,
+      'ก.ค.': 6, 'กรกฎาคม': 6,
+      'ส.ค.': 7, 'สิงหาคม': 7,
+      'ก.ย.': 8, 'กันยายน': 8,
+      'ต.ค.': 9, 'ตุลาคม': 9,
+      'พ.ย.': 10, 'พฤศจิกายน': 10,
+      'ธ.ค.': 11, 'ธันวาคม': 11
+    };
+    const thaiMatch = firstPart.match(/(\d{1,2})\s+([^\s]+)\s+(\d{4})/);
+    if (thaiMatch && thaiMonths[thaiMatch[2]] !== undefined) {
+      const day = parseInt(thaiMatch[1], 10);
+      const month = thaiMonths[thaiMatch[2]];
+      let year = parseInt(thaiMatch[3], 10);
+      if (year > 2400) {
+        year -= 543;
+      }
+      return new Date(year, month, day).getTime() || 0;
+    }
+
+    const parsed = Date.parse(raw);
+    return isNaN(parsed) ? 0 : parsed;
+  }
+
+  private filterAndSort(source: any[]): any[] {
+    const term = (this.searchTerm || '').toString().trim().toLowerCase();
+    let result = source.slice();
+
+    if (term) {
+      result = result.filter((item: any) => {
+        const fields = [
+          item.FNANNALS_BOOK_SDATE,
+          item.FSTF_FNAME,
+          item.FSTF_LNAME,
+          item.FNANNALS_BOOK_SUB,
+          item.FNTYPESUBJECT_NAME,
+          item.FNANNALSMAP_DEKA,
+          item.FNANNALS_AMOUNT
+        ];
+        return fields.some((val: any) =>
+          val !== null && val !== undefined && String(val).toLowerCase().includes(term)
+        );
+      });
+    }
+
+    if (this.sortColumn) {
+      const col = this.sortColumn;
+      const dir = this.sortDirection === 'asc' ? 1 : -1;
+      result.sort((a: any, b: any) => {
+        if (col === 'FNANNALS_AMOUNT') {
+          const aNum = parseFloat(String(a[col] ?? '').replace(/,/g, '')) || 0;
+          const bNum = parseFloat(String(b[col] ?? '').replace(/,/g, '')) || 0;
+          return (aNum - bNum) * dir;
+        }
+        if (col === 'FNANNALS_BOOK_SDATE') {
+          return (this.parseThaiDate(a[col]) - this.parseThaiDate(b[col])) * dir;
+        }
+        if (col === 'FSTF_FNAME') {
+          const aName = `${a.FSTF_FNAME ?? ''} ${a.FSTF_LNAME ?? ''}`.trim();
+          const bName = `${b.FSTF_FNAME ?? ''} ${b.FSTF_LNAME ?? ''}`.trim();
+          return aName.localeCompare(bName, 'th') * dir;
+        }
+        const aVal = String(a[col] ?? '');
+        const bVal = String(b[col] ?? '');
+        return aVal.localeCompare(bVal, 'th') * dir;
+      });
+    }
+
+    return result;
+  }
+
+  // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
+  onTableDataChange(event: any) {
+    this.page = event;
+  }
+  onTableSizeChange(event: any): void {
+    this.tableSize = Number(event.target.value) || 40;
+    this.page = 1;
   }
     previewPdf(url: string) {
     this.previewPdfUrl = url;

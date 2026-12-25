@@ -25,12 +25,14 @@ export function resolveAllocationWatermark(
     if (rawOrig !== null && rawOrig !== undefined) {
       origType = String(rawOrig).trim();
     }
-    const rawChangeNum = source.PRPLPROJECT_CHANGE_NUM ?? source.CHANGE_COUNT ?? 0;
+    const rawChangeNum = source.PRPLPROJECT_CHANGE_NUM ?? source.PRASSET_CHANGE_NUM ?? source.PRBUILDING_CHANGE_NUM ?? source.CHANGE_COUNT ?? 0;
     changeNum = Number(rawChangeNum) || 0;
     if (!inferredCategory) {
-      if (source.PRASSET_TYPE !== null && source.PRASSET_TYPE !== undefined && String(source.PRASSET_TYPE).trim() !== '') {
+      if ((source.PRASSET_TYPE !== null && source.PRASSET_TYPE !== undefined && String(source.PRASSET_TYPE).trim() !== '') ||
+          (source.PRASSET_ATYPE !== null && source.PRASSET_ATYPE !== undefined && String(source.PRASSET_ATYPE).trim() !== '')) {
         inferredCategory = 'asset';
-      } else if (source.PRBUILDING_TYPE !== null && source.PRBUILDING_TYPE !== undefined && String(source.PRBUILDING_TYPE).trim() !== '') {
+      } else if ((source.PRBUILDING_TYPE !== null && source.PRBUILDING_TYPE !== undefined && String(source.PRBUILDING_TYPE).trim() !== '') ||
+          (source.PRBUILDING_BTYPE !== null && source.PRBUILDING_BTYPE !== undefined && String(source.PRBUILDING_BTYPE).trim() !== '')) {
         inferredCategory = 'building';
       } else if (source.PRPLPROJECT_TYPE !== null && source.PRPLPROJECT_TYPE !== undefined && String(source.PRPLPROJECT_TYPE).trim() !== '') {
         inferredCategory = 'project';
@@ -39,6 +41,8 @@ export function resolveAllocationWatermark(
     const candidates = [
       source.PLPROJECTST_NAME,
       source.PRPLPROJECT_TYPE,
+      source.PRASSET_ATYPE,
+      source.PRBUILDING_BTYPE,
       source.PRASSET_TYPE,
       source.PRBUILDING_TYPE
     ];
@@ -54,10 +58,22 @@ export function resolveAllocationWatermark(
   }
   if (val.includes('เปลี่ยนแปลง') || val === '2') {
     if (inferredCategory === 'asset') {
-      return 'เปลี่ยนแปลงครุภัณฑ์';
+      let baseText = 'เปลี่ยนแปลงครุภัณฑ์';
+      if (origType === '0' || val.includes('ประจำปี')) {
+        baseText = 'ครุภัณฑ์เปลี่ยนแปลงจากจัดสรรประจำปี';
+      } else if (origType === '1' || val.includes('ระหว่างปี')) {
+        baseText = 'ครุภัณฑ์เปลี่ยนแปลงระหว่างปี';
+      }
+      return changeNum > 0 ? `${baseText} ครั้งที่ ${changeNum}` : baseText;
     }
     if (inferredCategory === 'building') {
-      return 'เปลี่ยนแปลงสิ่งก่อสร้าง';
+      let baseText = 'เปลี่ยนแปลงสิ่งก่อสร้าง';
+      if (origType === '0' || val.includes('ประจำปี')) {
+        baseText = 'สิ่งก่อสร้างเปลี่ยนแปลงจากจัดสรรประจำปี';
+      } else if (origType === '1' || val.includes('ระหว่างปี')) {
+        baseText = 'สิ่งก่อสร้างเปลี่ยนแปลงระหว่างปี';
+      }
+      return changeNum > 0 ? `${baseText} ครั้งที่ ${changeNum}` : baseText;
     }
     if (inferredCategory === 'project') {
       let baseText = 'เปลี่ยนแปลงโครงการ';

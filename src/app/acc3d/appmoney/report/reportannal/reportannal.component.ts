@@ -31,7 +31,7 @@ export class ReportannalComponent implements OnInit {
   loading: any;
   loadingdetail: any;
   dataAdd: any = { check: [], FNANNALSMAP_CODE: [] };
-  searchTerm: any;
+  searchTerm: any = '';
   show: any;
   dataPro: any;
   datarstatus: any;
@@ -46,13 +46,28 @@ export class ReportannalComponent implements OnInit {
   number = 0;
   tableSize = 20;
   tableSizes = [20, 30, 40, 100, 200];
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
   rowpbi: any;
   rowpbu: any;
   file: any;
   dataSeq: any;
-   previewPdfUrl: string = '';
+  previewPdfUrl: string = '';
   safePdfUrl: SafeResourceUrl = '';
   pdfUrlToView: SafeResourceUrl | null = null;
+
+  get currentTotal(): number {
+    return this.filteredList.length;
+  }
+
+  get displayStart(): number {
+    return this.currentTotal === 0 ? 0 : (this.page - 1) * this.tableSize + 1;
+  }
+
+  get displayEnd(): number {
+    return Math.min(this.page * this.tableSize, this.currentTotal);
+  }
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
@@ -225,6 +240,8 @@ export class ReportannalComponent implements OnInit {
     return yyyy + '-' + mm + '-' + dd;
   }
   fetchdatalist() {
+    this.page = 1;
+    this.filteredList = [];
     this.loading = true;
     this.datalist = null;
     this.dataAdd.opt = "readAll";
@@ -246,6 +263,7 @@ export class ReportannalComponent implements OnInit {
           this.dataAdd.PLINCOME_NAME = data.PLINCOME_NAME;
           this.loading = null;
           this.rownum = 1;
+          this.updateFilteredLists();
           // Count pages for PDFs
           if (this.datalist && this.datalist.length > 0) {
             this.datalist.forEach((p: any) => {
@@ -257,6 +275,7 @@ export class ReportannalComponent implements OnInit {
           this.rownum = null;
           this.loading = null;
           this.datalist = data.data;
+          this.updateFilteredLists();
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
       });
@@ -431,14 +450,90 @@ export class ReportannalComponent implements OnInit {
     this.fetchdataloadshow();
   }
   // ฟังก์ชัน การแสดงข้อมูลตามต้องการ
+  onSearchChange() {
+    this.page = 1;
+    this.updateFilteredLists();
+  }
+  clearSearch() {
+    this.searchTerm = '';
+    this.page = 1;
+    this.updateFilteredLists();
+  }
+  sortBy(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.page = 1;
+    this.updateFilteredLists();
+  }
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-solid fa-sort sort-icon-idle';
+    }
+    return this.sortDirection === 'asc'
+      ? 'fa-solid fa-sort-up sort-icon-active'
+      : 'fa-solid fa-sort-down sort-icon-active';
+  }
+  updateFilteredLists() {
+    this.filteredList = this.filterAndSort(Array.isArray(this.datalist) ? this.datalist : []);
+  }
+  private filterAndSort(items: any[]): any[] {
+    const term = (this.searchTerm || '').toString().trim().toLowerCase();
+    let result = term
+      ? items.filter((item) => {
+          const fields = [
+            item.FNANNALSMAPR_DATE1,
+            item.FNANNALSMAPR_NAME,
+            item.FNANNALSM_TNAME,
+          ];
+          return fields.some((f) => (f !== null && f !== undefined ? String(f).toLowerCase().includes(term) : false));
+        })
+      : [...items];
+
+    if (this.sortColumn) {
+      const col = this.sortColumn;
+      const dir = this.sortDirection === 'asc' ? 1 : -1;
+      result.sort((a, b) => {
+        let cmp = 0;
+        if (col === 'FNANNALSMAPR_DATE1') {
+          const da = this.parseThaiDate(a[col]);
+          const db = this.parseThaiDate(b[col]);
+          if (da > 0 || db > 0) {
+            cmp = da - db;
+          } else {
+            cmp = (a[col] ?? '').toString().localeCompare((b[col] ?? '').toString(), 'th');
+          }
+        } else {
+          const sa = (a[col] ?? '').toString();
+          const sb = (b[col] ?? '').toString();
+          cmp = sa.localeCompare(sb, 'th');
+        }
+        return cmp * dir;
+      });
+    }
+    return result;
+  }
+  private parseThaiDate(val: any): number {
+    if (!val) return 0;
+    const firstPart = String(val).split('-')[0].trim();
+    const parts = firstPart.split('/');
+    if (parts.length === 3) {
+      const d = parseInt(parts[0], 10) || 0;
+      const m = parseInt(parts[1], 10) || 0;
+      const y = parseInt(parts[2], 10) || 0;
+      return y * 10000 + m * 100 + d;
+    }
+    return 0;
+  }
   onTableDataChange(event: any) {
     this.page = event;
-    this.fetchdatalist();
   }
   onTableSizeChange(event: any): void {
-    this.tableSize = event.target.value;
+    this.tableSize = Number(event.target.value);
     this.page = 1;
-    this.fetchdatalist();
   }
     previewPdf(url: string) {
     this.previewPdfUrl = url;

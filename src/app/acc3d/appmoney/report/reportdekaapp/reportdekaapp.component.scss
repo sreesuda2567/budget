@@ -1,104 +1,436 @@
-.icon-app {
-  margin-left: 0px !important;
-  text-align: center;
+/* ========================================================
+   Modernized Reportdekaapp UI
+   ======================================================== */
+.reportdekaapp-card {
+  border-color: #e2e8f0 !important;
 }
 
-.icon-box {
-  border: 3px solid rgb(236, 146, 28);
-  width: 120px;
-  height: 100px;
-  padding-top: 6px;
-  background: white;
+.reportdekaapp-title {
+  color: #1e293b;
+  font-size: 1.15rem;
+}
 
-  text-align: center;
-  text-decoration: none;
-  display: inline-block;
-  font-size: 10px;
+.reportdekaapp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 4px;
+  margin-bottom: 12px;
+}
 
-  cursor: pointer;
-  -webkit-transition-duration: 0.4s;
-  /* Safari */
-  transition-duration: 0.4s;
+.reportdekaapp-toolbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.reportdekaapp-toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.reportdekaapp-count-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.reportdekaapp-filter-group {
+  display: flex;
+  align-items: center;
+}
+
+.toolbar-campus-select {
+  width: 240px;
+  max-width: 100%;
+  height: 38px;
   border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  font-size: 14px;
 }
 
-.icon-box a {
-  display: inline-block;
-  // text-decoration: none;
+.toolbar-year-select {
+  width: 96px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  font-size: 14px;
 }
 
-.icon-box:hover {
-  background: #fdb913;
-  color: #fff;
+.reportdekaapp-date-box {
+  position: relative;
+  width: 140px;
 }
 
-/*.icon_bt {
-    box-shadow: 0 8px 16px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
-  }*/
-p.a-half {
+.toolbar-date-input {
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  padding: 6px 32px 6px 12px;
+  font-size: 13.5px;
+  color: #1e293b;
+}
+
+.date-icon {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.toolbar-search-btn {
+  height: 38px;
+  border-radius: 10px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.reportdekaapp-search-box {
+  position: relative;
+  width: 220px;
+  min-width: 180px;
+  max-width: 260px;
+}
+
+.reportdekaapp-search-box .search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  font-size: 13.5px;
+  pointer-events: none;
+}
+
+.toolbar-search-input {
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  padding: 6px 32px 6px 36px;
+  font-size: 14px;
+  color: #1e293b;
+  box-shadow: none;
+}
+
+.toolbar-search-input:focus {
+  border-color: #3b71f7;
+  box-shadow: 0 0 0 3px rgba(59, 113, 247, 0.14);
+}
+
+.reportdekaapp-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  padding: 2px 6px;
   cursor: pointer;
 }
 
-@media (min-width: 1px) and (max-width: 650px) {
-  .display_sm_hide {
-    display: none;
+.reportdekaapp-search-clear:hover {
+  color: #475569;
+}
+
+.reportdekaapp-table-wrap {
+  max-width: 100%;
+  max-height: 600px;
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  background: #ffffff;
+}
+
+.reportdekaapp-table {
+  width: 100%;
+  margin-top: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.reportdekaapp-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+.reportdekaapp-table thead tr {
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  color: #ffffff;
+}
+
+.reportdekaapp-table thead th {
+  background: transparent;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 12px 10px;
+  border: none;
+  white-space: nowrap;
+  vertical-align: middle;
+  user-select: none;
+}
+
+.reportdekaapp-table thead th.sortable {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.reportdekaapp-table thead th.sortable:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.sort-icon-idle {
+  opacity: 0.55;
+  font-size: 11px;
+}
+
+.sort-icon-active {
+  opacity: 1;
+  font-size: 12px;
+}
+
+.reportdekaapp-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.reportdekaapp-table tbody tr:nth-child(even) {
+  background-color: #fafcff;
+}
+
+.reportdekaapp-table tbody tr:hover {
+  background-color: #eff6ff;
+}
+
+.reportdekaapp-table tbody td {
+  border-bottom: 1px solid #eef2f7;
+  border-top: none;
+  padding: 10px 10px;
+  vertical-align: middle;
+  font-size: 13.5px;
+  color: #334155;
+}
+
+.row-index-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.income-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #dbeafe;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.deka-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.money-cell {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.clickable-amount-link {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  text-decoration: none;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.clickable-amount-link:hover {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.reportdekaapp-empty-state {
+  padding: 36px 16px;
+  color: #94a3b8;
+  text-align: center;
+  background: #ffffff;
+  border-radius: 12px;
+}
+
+/* ========================================================
+   Modernized Modal (#exampleModal)
+   ======================================================== */
+.reportdekaapp-modal-content {
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.reportdekaapp-modal-header {
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  padding: 14px 22px;
+}
+
+.reportdekaapp-modal-body {
+  background: #f8fafc;
+  padding: 20px;
+}
+
+.modal-section-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.modal-section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.modal-section-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.modal-search-box {
+  width: 240px;
+  max-width: 100%;
+}
+
+.modal-detail-table thead tr {
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  color: #ffffff;
+}
+
+.modal-detail-table thead th {
+  background: transparent;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 10px;
+  border: none;
+  white-space: nowrap;
+}
+
+.modal-detail-table tbody td {
+  border-bottom: 1px solid #eef2f7;
+  padding: 10px;
+  font-size: 13.5px;
+  color: #334155;
+}
+
+.modal-detail-table tbody tr:hover {
+  background-color: #eff6ff;
+}
+
+.reportdekaapp-modal-footer {
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  padding: 12px 22px;
+  gap: 8px;
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+  .reportdekaapp-toolbar {
+    align-items: stretch;
+  }
+
+  .reportdekaapp-toolbar-left,
+  .reportdekaapp-toolbar-right {
+    width: 100%;
+  }
+
+  .toolbar-campus-select {
+    width: 100%;
+  }
+
+  .reportdekaapp-filter-group {
+    flex: 1 1 200px;
+  }
+
+  .reportdekaapp-date-box {
+    flex: 1 1 140px;
+  }
+
+  .reportdekaapp-search-box {
+    width: 100%;
+    max-width: none;
+    flex: 1 1 180px;
   }
 }
 
-.material-symbols-outlined {
-  font-variation-settings:
-    'FILL' 0,
-    'wght' 400,
-    'GRAD' 0,
-    'opsz' 48;
-  font-size: 75px;
-  margin-top: 3px;
-}
-
-.txt-font {
-  font-family: 'Prompt-Regular', sans-serif;
-  font-size: 18px;
-  text-align: center;
-}
-
-.txt-font2 {
-  font-family: 'Prompt-Regular', sans-serif;
-  font-size: 20px;
-  text-align: center;
-}
-
-.btn-font3 {
-  margin-top: 5px;
-  font-family: 'Prompt-Regular', sans-serif;
-  font-size: 14px;
-
-}
-
-.center-screen {
-  //color:  #FFFF00;
-  color: #0176f3;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  margin-top: -50px;
-  margin-left: -50px;
-  width: 100px;
-  height: 100px;
-  z-index: 100;
-
-}
-
-    .tableFixHead          {  overflow: scroll; }
-    .tableFixHead thead  { position: sticky; top: -17px; z-index: 1; }
-
-table  { border-collapse: collapse; width: 100%; }
-th, td { padding: 8px 12px; font-size: 15px;}
-th     { background:#b2e3fa; }
-
-@media (max-width: 991.98px) {
-  .tableFixHead thead {
-    position: static;
+@media (max-width: 768px) {
+  .reportdekaapp-card {
+    margin-left: 0.75rem !important;
+    margin-right: 0.75rem !important;
   }
 
+  .reportdekaapp-header {
+    flex-direction: column;
+    align-items: flex-start !important;
+  }
 
+  .toolbar-year-select,
+  .toolbar-search-btn {
+    width: 100%;
+  }
 }

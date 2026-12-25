@@ -217,6 +217,12 @@
                           (click)="previewPdf(entry.item.link, entry.item)">
                           <i class="fas fa-file-alt"></i>
                         </a>
+                        <a *ngIf="isChangeMode || entry.item.PRPLPROJECT_TYPE == '2' || entry.item.PRPLPROJECT_CHANGE_NUM > 0"
+                          role="button" title="รายงานเปรียบเทียบ (เดิม - ใหม่)" class="act-btn"
+                          style="background-color: #7c3aed; color: #fff;"
+                          (click)="previewDiffPdf(entry.item)">
+                          <i class="fa-solid fa-code-compare"></i>
+                        </a>
                       </div>
                     </td>
                   </tr>
@@ -276,6 +282,12 @@
                         <a role="button" title="รายงาน" class="act-btn act-report"
                           (click)="previewPdf(entry.item.link, entry.item)">
                           <i class="fas fa-file-alt"></i>
+                        </a>
+                        <a *ngIf="isChangeMode || entry.item.PRPLPROJECT_TYPE == '2' || entry.item.PRPLPROJECT_CHANGE_NUM > 0"
+                          role="button" title="รายงานเปรียบเทียบ (เดิม - ใหม่)" class="act-btn"
+                          style="background-color: #7c3aed; color: #fff;"
+                          (click)="previewDiffPdf(entry.item)">
+                          <i class="fa-solid fa-code-compare"></i>
                         </a>
                       </div>
                     </td>

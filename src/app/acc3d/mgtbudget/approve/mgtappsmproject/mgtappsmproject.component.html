@@ -187,8 +187,15 @@
                   </span>
                 </td>
                 <td>
-                  <a role="button" title="รายงาน" class="btn btn-success text-white" (click)="previewPdf(p.link, p)"><i
-                      class="fas fa-file-alt"></i></a>
+                  <div class="d-inline-flex align-items-center gap-1">
+                    <a role="button" title="รายงาน" class="btn btn-success text-white" (click)="previewPdf(p.link, p)"><i
+                        class="fas fa-file-alt"></i></a>
+                    <a *ngIf="p.PRPLPROJECT_TYPE == '2' || p.PRPLPROJECT_CHANGE_NUM > 0 || p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') !== -1"
+                      role="button" title="รายงานเปรียบเทียบ (เดิม - ใหม่)" class="btn text-white"
+                      style="background-color: #7c3aed;" (click)="previewDiffPdf(p, 'request')">
+                      <i class="fa-solid fa-code-compare"></i>
+                    </a>
+                  </div>
                 </td>
                 <td align="center">
                   <button class="btn btn-warning text-white" type="button"
@@ -230,9 +237,15 @@
                   </span>
                 </td>
                 <td align="center">
-
-                  <a role="button" title="รายงาน" class="btn btn-success text-white" (click)="previewPdf(p.link, p)"><i
-                      class="fas fa-file-alt"></i></a>
+                  <div class="d-inline-flex align-items-center gap-1">
+                    <a role="button" title="รายงาน" class="btn btn-success text-white" (click)="previewPdf(p.link, p)"><i
+                        class="fas fa-file-alt"></i></a>
+                    <a *ngIf="p.PRPLPROJECT_TYPE == '2' || p.PRPLPROJECT_CHANGE_NUM > 0 || p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') !== -1"
+                      role="button" title="รายงานเปรียบเทียบ (เดิม - ใหม่)" class="btn text-white"
+                      style="background-color: #7c3aed;" (click)="previewDiffPdf(p, 'request')">
+                      <i class="fa-solid fa-code-compare"></i>
+                    </a>
+                  </div>
                 </td>
                 <td align="center">
                   <button class="btn btn-warning text-white" type="button"
@@ -333,8 +346,15 @@
                   </span>
                 </td>
                 <td>
-                  <a role="button" title="รายงาน" class="btn btn-success text-white" (click)="previewPdf(p.link, p)"><i
-                      class="fas fa-file-alt"></i></a>
+                  <div class="d-inline-flex align-items-center gap-1">
+                    <a role="button" title="รายงาน" class="btn btn-success text-white" (click)="previewPdf(p.link, p)"><i
+                        class="fas fa-file-alt"></i></a>
+                    <a *ngIf="p.PRPLPROJECT_TYPE == '2' || p.PRPLPROJECT_CHANGE_NUM > 0 || p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') !== -1"
+                      role="button" title="รายงานเปรียบเทียบ (เดิม - ใหม่)" class="btn text-white"
+                      style="background-color: #7c3aed;" (click)="previewDiffPdf(p, 'app')">
+                      <i class="fa-solid fa-code-compare"></i>
+                    </a>
+                  </div>
                 </td>
                 <td align="center">
                   <div class="dropdown">
@@ -399,9 +419,15 @@
                   </span>
                 </td>
                 <td align="center">
-
-                  <a role="button" title="รายงาน" class="btn btn-success text-white" (click)="previewPdf(p.link, p)"><i
-                      class="fas fa-file-alt"></i></a>
+                  <div class="d-inline-flex align-items-center gap-1">
+                    <a role="button" title="รายงาน" class="btn btn-success text-white" (click)="previewPdf(p.link, p)"><i
+                        class="fas fa-file-alt"></i></a>
+                    <a *ngIf="p.PRPLPROJECT_TYPE == '2' || p.PRPLPROJECT_CHANGE_NUM > 0 || p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') !== -1"
+                      role="button" title="รายงานเปรียบเทียบ (เดิม - ใหม่)" class="btn text-white"
+                      style="background-color: #7c3aed;" (click)="previewDiffPdf(p, 'app')">
+                      <i class="fa-solid fa-code-compare"></i>
+                    </a>
+                  </div>
                 </td>
                 <td align="center">
                   <div class="dropdown">

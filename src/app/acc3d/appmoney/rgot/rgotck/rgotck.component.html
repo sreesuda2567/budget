@@ -1,189 +1,229 @@
-<div class="shadow alert border bg-white mx-4 mt-4" role="alert">
-  <div class="row mb-3">
-    <div class="col-md-10">
-      <h5 class="fw-bold mt-1"><i class="fa-solid fa-file-medical me-2 text-primary"></i>ตรวจสอบเอกสารปฏิบัติงานนอกเวลา</h5>
+<div class="shadow-sm border rounded-4 bg-white mx-4 mt-4 p-4 rgotck-card" role="alert">
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3 rgotck-header">
+    <h5 class="fw-bold mb-0 rgotck-title">
+      <i class="fa-solid fa-file-medical me-2 text-primary"></i>ตรวจสอบเอกสารปฏิบัติงานนอกเวลา
+    </h5>
+  </div>
+
+  <!-- Inline Toolbar -->
+  <div class="rgotck-toolbar" *ngIf="!loading && rownum">
+    <div class="rgotck-toolbar-left">
+      <span class="rgotck-count-pill">
+        แสดง {{ filteredList.length | number }} จาก {{ (datalist?.length || 0) | number }} รายการ
+      </span>
+    </div>
+    <div class="rgotck-toolbar-right">
+      <div class="rgotck-search-box">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input class="form-control toolbar-search-input" type="search" placeholder="ค้นหาข้อมูล..."
+          id="example-search-input" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()">
+        <button *ngIf="searchTerm" type="button" class="rgotck-search-clear" (click)="clearSearch()"
+          title="ล้างคำค้นหา">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
     </div>
   </div>
 
-  <div>
-    <div class="row">
-      <div class="col">
-        <!-- BASIC TABLE -->
-        <div class="panel">
-          <div class="panel-heading">
+  <!-- Loading -->
+  <div class="text-center py-5" *ngIf="loading">
+    <div class="spinner-border text-primary" role="status" id="loading"></div>
+    <div class="text-muted small mt-2">กำลังโหลดข้อมูล...</div>
+  </div>
 
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="row justify-content-center center-screen" *ngIf="loading">
-      <div class="spinner-border " role="status" id="loading"></div>
-    </div>
-    <div *ngIf="rownum" class="shadow alert alert-info" role="alert">
-      <div class="row">
-        <div class="col-md-9">
-
-        </div>
-        <div class="col-md-3">
-          <div class="input-group shadow-sm">
-            <input class="form-control border-end-0 border" type="search" placeholder="ค้นหาข้อมูล"
-              id="example-search-input" [(ngModel)]="searchTerm">
-            <span class="input-group-append">
-              <button class="btn btn-outline-secondary bg-white border-start-0 border-bottom-0 border ms-n5"
-                type="button">
-                <i class="fa fa-search"></i>
-              </button>
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="table-responsive-lg">
-      <table id="excel-table" width="100%"
-        class="table table-bordered table-striped table-hover table-vcenter tableFixHead">
-        <thead>
-          <tr class="bg-primary text-white text-center">
-            <td class="align-middle"><strong>ที่</strong></td>
-            <td class="align-middle"><strong>วันที่ทำรายการ</strong></td>
-            <td class="align-middle"><strong>คณะ/หน่วยงาน</strong></td>
-            <td class="align-middle"><strong>ชื่อ-สกุล</strong></td>
-            <td class="align-middle"><strong>ชื่อตำแหน่ง</strong></td>
-            <td class="align-middle"><strong>ประเภทบุคลากร</strong></td>
-            <td class="align-middle"><strong>จำนวนเงิน</strong></td>
-            <td class="align-middle"><strong>รายงาน</strong></td>
-          </tr>
-        </thead>
-        <tbody>
-          <!--  <tr *ngFor="let p of dataYear ; index as i" >-->
-
-          <tr class="btn-font2" *ngFor="let p of datalist|filter:searchTerm; let i = index">
-            <td width="5%" align="center">{{+i+1}}</td>
-            <td>{{p.FEREIM_DATE}}</td>
-            <td>{{p.FACULTY_TNAME}}</td>
-            <td>{{p.STF_FNAME}}</td>
-            <td>{{p.FPOSITION_WORK}}</td>
-            <td>{{p.STAFFTYPE_NAME}}</td>
-
-            <td align="right">{{p.FEREIM_WMONEY| number : '1.2-2'}} </td>
-            <td align="left">
-              <a role="button" title="สถานะ" class="btn btn-primary text-white"
+  <!-- Main Table -->
+  <div class="rgotck-table-wrap" *ngIf="!loading && rownum">
+    <table id="excel-table" class="table rgotck-table mb-0">
+      <thead>
+        <tr>
+          <th class="text-center" style="width: 56px;">#</th>
+          <th class="sortable text-center" (click)="sortBy('FEREIM_DATE')">
+            <i class="fa-regular fa-calendar me-1"></i>วันที่ทำรายการ
+            <i [ngClass]="getSortIcon('FEREIM_DATE')" class="ms-1"></i>
+          </th>
+          <th class="sortable" (click)="sortBy('FACULTY_TNAME')">
+            <i class="fa-solid fa-building-columns me-1"></i>คณะ/หน่วยงาน
+            <i [ngClass]="getSortIcon('FACULTY_TNAME')" class="ms-1"></i>
+          </th>
+          <th class="sortable" (click)="sortBy('STF_FNAME')">
+            <i class="fa-regular fa-user me-1"></i>ชื่อ-สกุล
+            <i [ngClass]="getSortIcon('STF_FNAME')" class="ms-1"></i>
+          </th>
+          <th class="sortable" (click)="sortBy('FPOSITION_WORK')">
+            <i class="fa-solid fa-id-badge me-1"></i>ชื่อตำแหน่ง
+            <i [ngClass]="getSortIcon('FPOSITION_WORK')" class="ms-1"></i>
+          </th>
+          <th class="sortable text-center" (click)="sortBy('STAFFTYPE_NAME')">
+            <i class="fa-solid fa-user-tag me-1"></i>ประเภทบุคลากร
+            <i [ngClass]="getSortIcon('STAFFTYPE_NAME')" class="ms-1"></i>
+          </th>
+          <th class="sortable text-end" (click)="sortBy('FEREIM_WMONEY')">
+            <i class="fa-solid fa-baht-sign me-1"></i>จำนวนเงิน
+            <i [ngClass]="getSortIcon('FEREIM_WMONEY')" class="ms-1"></i>
+          </th>
+          <th class="text-center">
+            <i class="fa-solid fa-sliders me-1"></i>รายงาน
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of filteredList; let i = index">
+          <td class="text-center">
+            <span class="row-index-badge">{{ i + 1 }}</span>
+          </td>
+          <td class="text-center text-nowrap">{{ p.FEREIM_DATE || '-' }}</td>
+          <td>{{ p.FACULTY_TNAME }}</td>
+          <td class="text-nowrap">{{ p.STF_FNAME }}</td>
+          <td>{{ p.FPOSITION_WORK }}</td>
+          <td class="text-center">
+            <span *ngIf="p.STAFFTYPE_NAME" class="staff-pill">{{ p.STAFFTYPE_NAME }}</span>
+            <span *ngIf="!p.STAFFTYPE_NAME" class="cell-empty">-</span>
+          </td>
+          <td class="text-end money-cell">{{ p.FEREIM_WMONEY | number : '1.2-2' }}</td>
+          <td class="text-center">
+            <div class="d-inline-flex align-items-center justify-content-center gap-2 flex-nowrap">
+              <a role="button" title="สถานะ" class="btn btn-primary btn-sm text-white action-icon-btn"
                 data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" aria-controls="offcanvasRight"
                 (click)="editdata(p.FEREIM_CODE,p.USERNAME_CISCO,p.STF_FNAME,p.FEREIM_WMONEY)">
-                <i class="fa-solid fa-eye"></i></a> &nbsp;
-              <span *ngIf="p.link">
-                <a role="button" title="รายงาน" class="btn btn-success text-white"
-                  (click)="previewPdf(p.link); editdatat(p.FEREIM_CODE)">
-                  <i class="fas fa-file-alt"></i></a>
-                &nbsp; </span>
-              <button type="submit" title="สถานะใบเสร็จ" class="btn btn-danger text-white" id="submitupdate"
+                <i class="fa-solid fa-eye"></i>
+              </a>
+              <a *ngIf="p.link" role="button" title="รายงาน"
+                class="btn btn-success btn-sm text-white pdf-doc-btn"
+                (click)="previewPdf(p.link); editdatat(p.FEREIM_CODE)">
+                <i class="fas fa-file-alt"></i>
+              </a>
+              <button type="button" title="สถานะใบเสร็จ" class="btn btn-danger btn-sm text-white text-nowrap"
                 data-bs-toggle="modal" data-bs-target="#modalEditreceipt"
-                (click)="editdata(p.FEREIM_CODE,p.USERNAME_CISCO,p.STF_FNAME,p.FEREIM_WMONEY)"><i
-                  class="fa-solid fa-file-invoice"></i>&nbsp;ตรวจสอบ</button>&nbsp;
-            </td>
-          </tr>
-          <tr *ngIf="!rownum">
-            <td colspan="11" class="text-center">ไม่มีข้อมูล</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+                (click)="editdata(p.FEREIM_CODE,p.USERNAME_CISCO,p.STF_FNAME,p.FEREIM_WMONEY)">
+                <i class="fa-solid fa-file-invoice me-1"></i>ตรวจสอบ
+              </button>
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="filteredList.length === 0" class="rgotck-empty-row">
+          <td colspan="8">
+            <i class="fa-regular fa-folder-open fa-2x mb-2 d-block"></i>
+            ไม่พบข้อมูลที่ตรงกับคำค้นหา
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="rgotck-empty-state border" *ngIf="!loading && !rownum">
+    <i class="fa-regular fa-folder-open fa-2x mb-2 d-block"></i>
+    ไม่มีข้อมูล
   </div>
 </div>
-<!-- The Modal -->
+
+<!-- Modal: รายละเอียดการเบิกค่ารักษาพยาบาล (#exampleModal) -->
 <div class="modal fade" data-bs-focus="false" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel"
   aria-hidden="true">
-  <div class="modal-dialog modal-xl">
-    <div class="modal-content">
-      <div class="modal-header bg-primary border-0">
-        <h5 class="modal-title fw-bold text-white" id="exampleModalLabel"><i
-            class="fa-solid fa-list-check me-2"></i>รายละเอียดการเบิกค่ารักษาพยาบาล ปีงบประมาณ
-          {{dataAdd.PLYEARBUDGET_CODE}} {{dataAdd.FEREIM_NAME}}</h5>
-        <button type="button" class="btn-close bg-white" data-bs-dismiss="modal" aria-label="Close"></button>
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content shadow-lg border-0 rgotck-modal-content">
+      <div class="modal-header text-white border-bottom-0 rgotck-modal-header">
+        <h5 class="modal-title fw-bold" id="exampleModalLabel">
+          <i class="fa-solid fa-list-check me-2"></i>รายละเอียดการเบิกค่ารักษาพยาบาล ปีงบประมาณ
+          {{ dataAdd.PLYEARBUDGET_CODE }} {{ dataAdd.FEREIM_NAME }}
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body">
-        <div class="row justify-content-center center-screen" *ngIf="loadingdetail">
-          <div class="spinner-border " role="status" id="loadingdetail"></div>
+      <div class="modal-body rgotck-modal-body">
+        <div class="text-center py-4" *ngIf="loadingdetail">
+          <div class="spinner-border text-primary" role="status" id="loadingdetail"></div>
+          <div class="text-muted small mt-2">กำลังโหลดข้อมูล...</div>
         </div>
-        <div class="table-responsive-lg">
-          <table width="100%" border="1" cellpadding="0" cellspacing="0"
-            class="table table-bordered table-striped table-hover">
-            <thead>
-              <tr class="bg-primary text-white text-center">
-                <td width="5%" class="align-middle"><strong>ลำดับ</strong></td>
-                <td class="align-middle"><strong>ชื่อ-สกุล</strong></td>
-                <td class="align-middle"><strong>ความสัมพันธ์</strong></td>
-                <td class="align-middle"><strong>เล่มที่/เลขที่ใบเสร็จ</strong></td>
-                <td class="align-middle"><strong>วันที่ใบเสร็จ</strong></td>
-                <td class="align-middle"><strong>จำนวนเงินใบเสร็จ</strong></td>
-                <td class="align-middle"><strong>ไฟล์แนบ</strong></td>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let item of datalistdetail; let i = index ">
-                <td width="5%" align="center">{{i+1}}</td>
-                <td>{{item.FEPIO_NAME}}</td>
-                <td align="center">{{item.FERELE_NAME}}</td>
-                <td>{{item.FEREIMREC_NUMBER}}</td>
-                <td align="center">{{item.FEREIMREC_DATE}}</td>
-                <td align="right">{{item.FEREIMREC_MONEY| number : '1.2-2'}}</td>
-                <td align="center">
-                  <a *ngIf="item.FEREIMREC_LINK" [href]="item.FEREIMREC_LINK" target="_blank"
-                    class="btn btn-outline-primary btn-sm">
-                    <i class="fa-solid fa-file-pdf me-1"></i>ดูไฟล์
-                  </a>
-                  <span *ngIf="!item.FEREIMREC_LINK" class="text-muted">-</span>
-                </td>
-              </tr>
-            </tbody>
-
-          </table>
+        <div class="modal-section-card mb-0" *ngIf="!loadingdetail">
+          <div class="table-responsive rounded-3 border">
+            <table width="100%" class="table modal-detail-table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th width="6%" class="text-center">ลำดับ</th>
+                  <th>ชื่อ-สกุล</th>
+                  <th class="text-center">ความสัมพันธ์</th>
+                  <th>เล่มที่/เลขที่ใบเสร็จ</th>
+                  <th class="text-center">วันที่ใบเสร็จ</th>
+                  <th class="text-end">จำนวนเงินใบเสร็จ</th>
+                  <th class="text-center">ไฟล์แนบ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of datalistdetail; let i = index">
+                  <td class="text-center">
+                    <span class="row-index-badge">{{ i + 1 }}</span>
+                  </td>
+                  <td>{{ item.FEPIO_NAME }}</td>
+                  <td class="text-center">{{ item.FERELE_NAME }}</td>
+                  <td>{{ item.FEREIMREC_NUMBER }}</td>
+                  <td class="text-center text-nowrap">{{ item.FEREIMREC_DATE }}</td>
+                  <td class="text-end money-cell">{{ item.FEREIMREC_MONEY | number : '1.2-2' }}</td>
+                  <td class="text-center">
+                    <a *ngIf="item.FEREIMREC_LINK" [href]="item.FEREIMREC_LINK" target="_blank"
+                      class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                      <i class="fa-solid fa-file-pdf me-1"></i>ดูไฟล์
+                    </a>
+                    <span *ngIf="!item.FEREIMREC_LINK" class="cell-empty">-</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
-      <div class="modal-footer border-0 pt-0">
-        <button type="button" class="btn btn-secondary rounded-pill px-4 shadow-sm" data-bs-dismiss="modal"><i
-            class="fa-solid fa-xmark me-2"></i>ปิด</button>
+      <div class="modal-footer rgotck-modal-footer">
+        <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold" data-bs-dismiss="modal">
+          <i class="fa-solid fa-xmark me-2"></i>ปิด
+        </button>
       </div>
     </div>
   </div>
 </div>
-<!-- Modal -->
+
+<!-- Modal: ตรวจสอบเอกสาร (#modalEditreceipt) -->
 <div class="modal fade" data-bs-focus="false" id="modalEditreceipt" data-bs-backdrop="static" data-bs-keyboard="false"
   tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header bg-primary border-0">
-        <h1 class="modal-title fw-bold fs-5 text-white" id="staticBackdropLabel"><i
-            class="fa-solid fa-file-invoice me-2"></i>ตรวสอบเอกสาร</h1>
-        <button type="button" class="btn-close bg-white" data-bs-dismiss="modal" aria-label="Close"></button>
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow-lg border-0 rgotck-modal-content">
+      <div class="modal-header text-white border-bottom-0 rgotck-modal-header">
+        <h5 class="modal-title fw-bold" id="staticBackdropLabel">
+          <i class="fa-solid fa-file-invoice me-2"></i>ตรวจสอบเอกสาร
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body">
-        <div class="row px-3 pt-3">
-          <div class="col-md-12">
-            <div class="form-check mb-2" *ngFor="let type of datareceipt; let i = index">
-              <input class="form-check-input filled-in" name="p_radio2" id="radio_{{i}}" type="radio"
-                value="{{type.FNRESTATUS_CODE}}" [(ngModel)]="dataAdd.FNRESTATUS_CODE">
-              <label class="form-check-label" for="radio_{{i}}">
-                {{type.FNRESTATUS_NAME}}
+      <div class="modal-body rgotck-modal-body">
+        <div class="modal-section-card mb-0">
+          <div class="row g-3">
+            <div class="col-md-12">
+              <div class="form-check mb-2" *ngFor="let type of datareceipt; let i = index">
+                <input class="form-check-input filled-in" name="p_radio2" id="radio_{{i}}" type="radio"
+                  value="{{type.FNRESTATUS_CODE}}" [(ngModel)]="dataAdd.FNRESTATUS_CODE">
+                <label class="form-check-label" for="radio_{{i}}">
+                  {{ type.FNRESTATUS_NAME }}
+                </label>
+              </div>
+            </div>
+            <div class="col-md-12">
+              <label for="FNEXACCTD_NOTE" class="modal-field-label">
+                <i class="fa-solid fa-comment-dots me-2 text-warning"></i>หมายเหตุ
               </label>
+              <textarea id="FNEXACCTD_NOTE" name="FNEXACCTD_NOTE" [(ngModel)]="dataAdd.FNEXACCTD_NOTE" rows="4"
+                cols="50" class="form-control modal-textarea" placeholder="ระบุหมายเหตุเพิ่มเติม..."></textarea>
             </div>
           </div>
         </div>
-        <div class="row mt-3 px-3">
-          <div class="form-group col-md-12 mb-3">
-            <label for="name" class="mb-2"><strong><i
-                  class="fa-solid fa-comment-dots me-2 text-warning"></i>หมายเหตุ</strong></label>
-            <textarea id="FNEXACCTD_NOTE" name="FNEXACCTD_NOTE" [(ngModel)]="dataAdd.FNEXACCTD_NOTE" rows="4" cols="50"
-              class="form-control rounded-3"></textarea>
-          </div>
-        </div>
       </div>
-      <div class="modal-footer border-0 pt-0">
-        <button id="ModalClose" type="button" class="btn btn-secondary rounded-pill px-4 shadow-sm"
-          data-bs-dismiss="modal"><i class="fa-solid fa-xmark me-2"></i>ปิด</button>
-        <button type="button" class="btn btn-danger rounded-pill px-4 shadow-sm" (click)="sendemail()"><i
-            class="fa-solid fa-envelope me-2"></i>ส่งคืนพร้อมส่งอีเมล</button>
-        <button type="button" class="btn btn-primary rounded-pill px-4 shadow-sm" (click)="updatereceipt()"><i
-            class="fa-solid fa-save me-2"></i>บันทึก</button>
+      <div class="modal-footer rgotck-modal-footer">
+        <button id="ModalClose" type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold"
+          data-bs-dismiss="modal">
+          <i class="fa-solid fa-xmark me-1"></i>ปิด
+        </button>
+        <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm" (click)="sendemail()">
+          <i class="fa-solid fa-envelope me-1"></i>ส่งคืนพร้อมส่งอีเมล
+        </button>
+        <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" (click)="updatereceipt()">
+          <i class="fa-solid fa-save me-1"></i>บันทึก
+        </button>
       </div>
     </div>
   </div>

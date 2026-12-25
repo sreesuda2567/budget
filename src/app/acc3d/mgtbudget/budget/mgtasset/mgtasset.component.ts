@@ -170,6 +170,29 @@ export class MgtassetComponent implements OnInit, OnDestroy {
   private currentBlobUrl: string = '';
   loadingPdf: boolean = false;
   private pdfRequestSeq: number = 0;
+  dataRegisAssetList: any[] = [];
+  regisAssetSearch: string = '';
+  loadingRegisAssetList: boolean = false;
+
+  get isChangeMode(): boolean {
+    return Number(this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE) === 2;
+  }
+
+  get filteredRegisAssetList(): any[] {
+    const keyword = (this.regisAssetSearch || '').trim().toLowerCase();
+    if (!keyword) {
+      return this.dataRegisAssetList;
+    }
+    const selectedCode = String(this.dataAdd?.SELECTED_PRREGISASSET_CODE || '');
+    return this.dataRegisAssetList.filter((rp: any) => {
+      const code = String(rp?.PRREGISASSET_CODE || '');
+      if (selectedCode && code === selectedCode) {
+        return true;
+      }
+      const name = String(rp?.PRREGISASSET_NAME || '').toLowerCase();
+      return name.includes(keyword);
+    });
+  }
   dataPlan: any;
   dataPstrategy: any;
   dataPlme: any;
@@ -955,6 +978,22 @@ export class MgtassetComponent implements OnInit, OnDestroy {
         }
         this.dataAdd.PRASSET_CODE = data[0].PRASSET_CODE;
         this.dataAdd.PRASSET_NAME = data[0].PRREGISASSET_NAME + ' ตำบล' + data[0].SUB_DISTRICT_NAME_TH + ' อำเภอ' + data[0].DISTRICT_NAME_TH + ' จังหวัด' + data[0].PROVINCE_TNAME;
+        const currentRegisCode = data[0].PRREGISASSET_CODE_SRC || data[0].PRREGISASSET_CODE || '';
+        const assetFaculty = data[0].FACULTY_CODE_SRC || this.dataAdd.FACULTY_CODE || '';
+        this.dataAdd.SELECTED_PRREGISASSET_CODE = currentRegisCode;
+        this.regisAssetSearch = '';
+        if (this.isChangeMode) {
+          this.loadRegisAssetList(
+            assetFaculty,
+            currentRegisCode,
+            data[0].PRREGISASSET_NAME,
+            data[0].SUB_DISTRICT_NAME_TH,
+            data[0].DISTRICT_NAME_TH,
+            data[0].PROVINCE_TNAME,
+            data[0].GCUNIT_CODE,
+            data[0].PLASSETTYPE_CODE
+          );
+        }
         this.dataAdd.PRASSET_NUMBER = data[0].PRASSET_NUMBER;
         this.dataAdd.RPLINCOME_CODE = data[0].PLINCOME_CODE;
         this.onChangecrpartrister();
@@ -1605,10 +1644,82 @@ export class MgtassetComponent implements OnInit, OnDestroy {
         }
       });
   }
+  loadRegisAssetList(
+    facultyCode: any,
+    currentCode?: any,
+    currentName?: any,
+    subDist?: any,
+    dist?: any,
+    prov?: any,
+    gcunitCode?: any,
+    assetTypeCode?: any
+  ): void {
+    this.loadingRegisAssetList = true;
+    this.apiService
+      .getdata({ opt: 'readregis', FACULTY_CODE: facultyCode || '', searchregis: '' }, this.url)
+      .pipe(first())
+      .subscribe(
+        (data: any) => {
+          const list = (data && data.status == 1 && Array.isArray(data.data)) ? [...data.data] : [];
+          if (currentCode && !list.some((x: any) => String(x?.PRREGISASSET_CODE) === String(currentCode))) {
+            list.unshift({
+              PRREGISASSET_CODE: currentCode,
+              PRREGISASSET_NAME: currentName || currentCode,
+              SUB_DISTRICT_NAME_TH: subDist || '',
+              DISTRICT_NAME_TH: dist || '',
+              PROVINCE_TNAME: prov || '',
+              GCUNIT_CODE: gcunitCode || '',
+              PLASSETTYPE_CODE: assetTypeCode || ''
+            });
+          }
+          this.dataRegisAssetList = list;
+          this.loadingRegisAssetList = false;
+        },
+        () => {
+          const fallback: any[] = [];
+          if (currentCode) {
+            fallback.push({
+              PRREGISASSET_CODE: currentCode,
+              PRREGISASSET_NAME: currentName || currentCode,
+              SUB_DISTRICT_NAME_TH: subDist || '',
+              DISTRICT_NAME_TH: dist || '',
+              PROVINCE_TNAME: prov || '',
+              GCUNIT_CODE: gcunitCode || '',
+              PLASSETTYPE_CODE: assetTypeCode || ''
+            });
+          }
+          this.dataRegisAssetList = fallback;
+          this.loadingRegisAssetList = false;
+        }
+      );
+  }
+
+  onChangeRegisAsset(): void {
+    const selectedCode = String(this.dataAdd?.SELECTED_PRREGISASSET_CODE || '');
+    const found = this.dataRegisAssetList.find((x: any) => String(x?.PRREGISASSET_CODE) === selectedCode);
+    if (found) {
+      const addr = [
+        found.SUB_DISTRICT_NAME_TH ? 'ตำบล' + found.SUB_DISTRICT_NAME_TH : '',
+        found.DISTRICT_NAME_TH ? 'อำเภอ' + found.DISTRICT_NAME_TH : '',
+        found.PROVINCE_TNAME ? 'จังหวัด' + found.PROVINCE_TNAME : ''
+      ].filter(Boolean).join(' ');
+      this.dataAdd.PRASSET_NAME = addr ? `${found.PRREGISASSET_NAME} ${addr}` : found.PRREGISASSET_NAME;
+      if (found.GCUNIT_CODE) {
+        this.dataAdd.GCUNIT_CODE = found.GCUNIT_CODE;
+      }
+      if (found.PLASSETTYPE_CODE) {
+        this.dataAdd.PLASSETTYPE_CODE = found.PLASSETTYPE_CODE;
+      }
+    }
+  }
+
   insertdataimport() {
-    //console.log(this.dataAdd.PRASSET_COURSET );
     this.loadingimport = true;
-    if (this.dataAdd.checkimport.length == 0) {
+    const selectedCount = Array.isArray(this.dataAdd.checkimport)
+      ? this.dataAdd.checkimport.filter((v: any, idx: number) => (v === true || v === 'true') && (!this.datalistimport?.[idx] || Number(this.datalistimport[idx]?.IS_CHANGING) !== 1)).length
+      : 0;
+    if (selectedCount == 0) {
+      this.loadingimport = null;
       this.toastr.warning("แจ้งเตือน:กรุณาเลือกรายการครุภัณฑ์");
     } else {
       this.dataAdd.opt = "insertimport";
@@ -1616,7 +1727,6 @@ export class MgtassetComponent implements OnInit, OnDestroy {
         .getupdate(this.dataAdd, this.url)
         .pipe(first())
         .subscribe((data: any) => {
-          //console.log(data.status);       
           if (data.status == 1) {
             this.loadingimport = null;
             this.toastr.success("แจ้งเตือน:เพิ่มข้อมูลเรียบร้อยแล้ว");
@@ -1629,6 +1739,7 @@ export class MgtassetComponent implements OnInit, OnDestroy {
   // ฟังก์ขันสำหรับการดึงปีการนำเข้า
   onChangeyearimport() {
     this.dataAdd.searchimport = '';
+    this.dataAdd.importAllocType = '';
     //รายการปี
     this.dataAdd.opt = "viewyearduringimport";
     this.dataYearimport = null;
@@ -1637,7 +1748,9 @@ export class MgtassetComponent implements OnInit, OnDestroy {
       .pipe(first())
       .subscribe((data: any) => {
         this.dataYearimport = data;
-        this.dataAdd.IMPRYEARASSET_CODE = data[0].PLYEARBUDGET_CODE;
+        this.dataAdd.IMPRYEARASSET_CODE = this.isChangeMode
+          ? (this.dataAdd.PLYEARBUDGET_CODE || data[0].PLYEARBUDGET_CODE)
+          : data[0].PLYEARBUDGET_CODE;
         this.fetchdatalistimport();
       });
   }
@@ -1777,10 +1890,13 @@ export class MgtassetComponent implements OnInit, OnDestroy {
       return;
     }
     const cleanUrl = String(url).trim();
-    const watermarkText = resolveAllocationWatermark(
-      item?.PLPROJECTST_NAME ?? item?.PRPLPROJECT_TYPE ?? this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE,
-      'asset'
-    );
+    const watermarkSource = item
+      ? {
+          ...item,
+          PRPLPROJECT_TYPE: item.PRPLPROJECT_TYPE ?? item.PRASSET_ATYPE ?? this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE
+        }
+      : (this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE);
+    const watermarkText = resolveAllocationWatermark(watermarkSource, 'asset');
     const reqId = ++this.pdfRequestSeq;
 
     if (this.currentBlobUrl && this.currentBlobUrl !== cleanUrl) {
