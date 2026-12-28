@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit } from '@angular/core';
 import { TokenStorageService } from '../../../_services/token-storage.service';
 import { ApiPdoService } from '../../../_services/api-pdo.service';
 import { first, map, startWith } from 'rxjs/operators';
@@ -12,9 +12,13 @@ export class MgtmenuComponent implements OnInit {
   datastatus:any;
   datastatusf:any;
   datastatusd:any;
+  isMobileNavOpen = false;
+  openDropdown: 'regis' | 'budget' | 'submit' | 'approve' | null = null;
+  openSubmenu: 'asset' | 'building' | 'project' | null = null;
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
+    private elRef: ElementRef,
   ) { }
 
   ngOnInit(): void {
@@ -42,28 +46,49 @@ export class MgtmenuComponent implements OnInit {
   });*/
   }
 
-  toggleSubmenu(event: MouseEvent): void {
+  toggleMobileNav(event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    const target = event.currentTarget as HTMLElement;
-    const parent = target.parentElement;
-    if (parent) {
-      const siblings = parent.parentElement?.querySelectorAll(':scope > .dropdown-submenu');
-      siblings?.forEach((sib) => {
-        if (sib !== parent) {
-          sib.classList.remove('show');
-          sib.querySelector(':scope > .dropdown-menu')?.classList.remove('show');
-        }
-      });
-      parent.classList.toggle('show');
-      const childMenu = parent.querySelector(':scope > .dropdown-menu');
-      if (childMenu) {
-        childMenu.classList.toggle('show');
-      }
+    this.isMobileNavOpen = !this.isMobileNavOpen;
+    if (!this.isMobileNavOpen) {
+      this.openDropdown = null;
+      this.openSubmenu = null;
     }
+  }
+
+  toggleDropdown(name: 'regis' | 'budget' | 'submit' | 'approve', event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.openDropdown = this.openDropdown === name ? null : name;
+    this.openSubmenu = null;
+  }
+
+  toggleSubmenu(name: 'asset' | 'building' | 'project', event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.openSubmenu = this.openSubmenu === name ? null : name;
+  }
+
+  closeAllMenus(): void {
+    this.openDropdown = null;
+    this.openSubmenu = null;
+    this.isMobileNavOpen = false;
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event): void {
+    if (!this.elRef.nativeElement.contains(event.target)) {
+      this.closeAllMenus();
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closeAllMenus();
   }
 
   setProjectType(type: any): void {
     sessionStorage.setItem('PRPLPROJECT_TYPE', type.toString());
+    this.closeAllMenus();
   }
 }

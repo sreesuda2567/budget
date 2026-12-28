@@ -3,6 +3,7 @@ import { ApiPdoService } from '../../../../_services/api-pui.service';
 import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
 import { PDFDocument } from 'pdf-lib';
 import { resolveAllocationWatermark, stampReportPages } from '../../../../_helpers/pdf-stamp.util';
+import { generateBuildingDiffPdfBlob, ProjectDiffResponse } from '../../../../_helpers/project-diff-pdf.util';
 import { TokenStorageService } from '../../../../_services/token-storage.service';
 import { first, map, startWith } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
@@ -141,6 +142,7 @@ export class MgtbuildingComponent implements OnInit, OnDestroy {
   dataYearimport: any;
   rownumimport: any;
   url = "/acc3d/mgtbudget/budget/rqbuilding.php";
+  diffUrl = "/acc3d/mgtbudget/budget/building_diff.php";
   url1 = "/acc3d/mgtbudget/userpermission.php";
   PRPLPROJECT_TYPE: any = 0;
   //dataAdd:any = {PRBOBJECT_NAME:[],PRBOBJECT_CODE:[],PRUSE_NAME:[],PRUSE_CODE:[]};
@@ -175,6 +177,14 @@ export class MgtbuildingComponent implements OnInit, OnDestroy {
 
   get isChangeMode(): boolean {
     return Number(this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE) === 2;
+  }
+
+  get isCancelMode(): boolean {
+    return Number(this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE) === 3;
+  }
+
+  get isAppPullMode(): boolean {
+    return this.isChangeMode || this.isCancelMode;
   }
 
   get filteredRegisBuildingList(): any[] {
@@ -560,6 +570,7 @@ export class MgtbuildingComponent implements OnInit, OnDestroy {
         //this.onChangedistrict(data[0].PROVINCE_ID);
         //this.onChangesubdistrict(data[0].DISTRICT_ID);
         this.dataAdd.PRBUILDING_CODE = data[0].PRBUILDING_CODE;
+        this.dataAdd.CANCEL_REASON = data[0].CANCEL_REASON || data[0].PRBUILDING_OTHER || '';
         this.dataAdd.PRBUILDING_NAME = data[0].PRREGISBUILDING_NAME + ' ตำบล' + data[0].SUB_DISTRICT_NAME_TH + ' อำเภอ' + data[0].DISTRICT_NAME_TH + ' จังหวัด' + data[0].PROVINCE_TNAME;
         const currentRegisCode = data[0].PRREGISBUILDING_CODE_SRC || data[0].PRREGISBUILDING_CODE || '';
         const bldgFaculty = data[0].FACULTY_CODE_SRC || this.dataAdd.FACULTY_CODE || '';
@@ -783,6 +794,10 @@ export class MgtbuildingComponent implements OnInit, OnDestroy {
   }
   //แก้ไขข้อมูล
   updatedata() {
+    if (this.isCancelMode) {
+      this.saveCancelReason();
+      return;
+    }
 
     /*if(this.dataAdd.RPLINCOME_CODE =='' || this.dataAdd.RCRPART_ID =='' || this.dataAdd.PLGPRODUCT_CODE =='' 
      || this.dataAdd.PRBUILDING_NUMBER =='' || this.dataAdd.PRBUILDING_MONEY ==''
@@ -1255,6 +1270,36 @@ export class MgtbuildingComponent implements OnInit, OnDestroy {
     }
   }
   // ฟังก์ขันสำหรับการดึงปีการนำเข้า
+  saveCancelReason() {
+    const reason = String(this.dataAdd?.CANCEL_REASON || '').trim();
+    if (!reason) {
+      Swal.fire('แจ้งเตือน', 'กรุณาระบุเหตุผลการขอยกเลิกสิ่งก่อสร้าง', 'warning');
+      return;
+    }
+    const payload = {
+      opt: 'update',
+      PRBUILDING_CODE: this.dataAdd.PRBUILDING_CODE,
+      CANCEL_REASON: reason,
+      CITIZEN_ID: this.dataAdd.CITIZEN_ID
+    };
+    this.apiService
+      .getupdate(payload, this.url)
+      .pipe(first())
+      .subscribe(
+        (res: any) => {
+          if (res && res.status == 1) {
+            Swal.fire('สำเร็จ', 'บันทึกเหตุผลการขอยกเลิกเรียบร้อยแล้ว', 'success');
+            this.fetchdatalist();
+          } else {
+            Swal.fire('ผิดพลาด', res?.message || 'ไม่สามารถบันทึกเหตุผลการขอยกเลิกได้', 'error');
+          }
+        },
+        () => {
+          Swal.fire('ผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
+        }
+      );
+  }
+
   onChangeyearimport() {
     this.dataAdd.searchimport = '';
     this.dataAdd.importAllocType = '';
@@ -1266,7 +1311,7 @@ export class MgtbuildingComponent implements OnInit, OnDestroy {
       .pipe(first())
       .subscribe((data: any) => {
         this.dataYearimport = data;
-        this.dataAdd.IMPRYEARASSET_CODE = this.isChangeMode
+        this.dataAdd.IMPRYEARASSET_CODE = this.isAppPullMode
           ? (this.dataAdd.PLYEARBUDGET_CODE || data[0].PLYEARBUDGET_CODE)
           : data[0].PLYEARBUDGET_CODE;
         this.fetchdatalistimport();
@@ -1481,6 +1526,65 @@ export class MgtbuildingComponent implements OnInit, OnDestroy {
     this.safePdfUrl = '';
     this.safePdfOpenUrl = '';
     this.loadingPdf = false;
+  }
+
+  previewDiffPdf(item: any, source: 'request' | 'app' = 'request') {
+    const code = item?.PRBUILDING_CODE;
+    if (!code) {
+      Swal.fire('แจ้งเตือน', 'ไม่พบรหัสสิ่งก่อสร้างสำหรับเปรียบเทียบ', 'warning');
+      return;
+    }
+    const reqId = ++this.pdfRequestSeq;
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
+    this.previewPdfUrl = 'diff://' + code;
+    this.safePdfUrl = '';
+    this.safePdfOpenUrl = '';
+    this.loadingPdf = true;
+
+    this.apiService
+      .getdata({ opt: 'readdiff', PRBUILDING_CODE: code, source }, this.diffUrl)
+      .pipe(first())
+      .subscribe(
+        async (res: any) => {
+          if (reqId !== this.pdfRequestSeq) {
+            return;
+          }
+          if (!res || res.status != 1) {
+            this.closePdfPreview();
+            Swal.fire('แจ้งเตือน', res?.message || 'ไม่พบข้อมูลเปรียบเทียบการเปลี่ยนแปลง', 'warning');
+            return;
+          }
+          try {
+            const blob = await generateBuildingDiffPdfBlob(res as ProjectDiffResponse);
+            if (reqId !== this.pdfRequestSeq) {
+              return;
+            }
+            const blobUrl = URL.createObjectURL(blob);
+            this.currentBlobUrl = blobUrl;
+            this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl + '#navpanes=0');
+            this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(blobUrl);
+          } catch (err) {
+            console.error('สร้างรายงานเปรียบเทียบ PDF ไม่สำเร็จ:', err);
+            if (reqId === this.pdfRequestSeq) {
+              this.closePdfPreview();
+              Swal.fire('ผิดพลาด', 'ไม่สามารถสร้างไฟล์ PDF เปรียบเทียบได้', 'error');
+            }
+          } finally {
+            if (reqId === this.pdfRequestSeq) {
+              this.loadingPdf = false;
+            }
+          }
+        },
+        () => {
+          if (reqId === this.pdfRequestSeq) {
+            this.closePdfPreview();
+            Swal.fire('ผิดพลาด', 'ไม่สามารถโหลดข้อมูลเปรียบเทียบจากเซิร์ฟเวอร์ได้', 'error');
+          }
+        }
+      );
   }
 
 }

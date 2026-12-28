@@ -138,6 +138,9 @@
                     {{p.PRREGISBUILDING_NAME}}
                     <br>
                     <i class="text-secondary">[{{p.STF_FNAME}}]</i>
+                    <div *ngIf="p.CANCEL_REASON" class="text-danger small mt-1">
+                      <i class="fa-solid fa-ban me-1"></i>เหตุผลขอยกเลิก: {{p.CANCEL_REASON}}
+                    </div>
                     <div *ngIf="p.PRASSET_NOTE" class="text-danger">
                       <br>
                       ({{p.PRASSET_NOTE}} :{{p.PRASSETFAC_DATE}})
@@ -154,7 +157,8 @@
                         'bg-info text-dark': p.PLPROJECTST_NAME?.indexOf('ประจำปี') !== -1,
                         'bg-warning text-dark': p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') !== -1,
                         'bg-primary text-white': p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') !== -1,
-                        'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1 && p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') === -1
+                        'bg-danger text-white': p.PLPROJECTST_NAME?.indexOf('ยกเลิก') !== -1 || p.PRBUILDING_BTYPE == '3' || p.PRPLPROJECT_TYPE == '3',
+                        'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1 && p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') === -1 && p.PLPROJECTST_NAME?.indexOf('ยกเลิก') === -1 && p.PRBUILDING_BTYPE != '3' && p.PRPLPROJECT_TYPE != '3'
                       }"
                       style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
                       {{p.PLPROJECTST_NAME}}<ng-container *ngIf="p.PRPLPROJECT_CHANGE_NUM > 0"> (ครั้งที่ {{p.PRPLPROJECT_CHANGE_NUM}})</ng-container>
@@ -171,36 +175,47 @@
                     <span *ngIf="p.PRSTATUS_NAME" class="badge text-nowrap"
                       [ngClass]="{
                         'bg-success text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') !== -1,
-                        'bg-danger text-white': p.PRSTATUS_NAME?.indexOf('รอจัดสรร') !== -1,
-                        'bg-secondary text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') === -1 && p.PRSTATUS_NAME?.indexOf('รอจัดสรร') === -1
+                        'bg-danger text-white': p.PRSTATUS_NAME?.indexOf('รอจัดสรร') !== -1 || p.PRSTATUS_NAME?.indexOf('ยกเลิก') !== -1,
+                        'bg-secondary text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') === -1 && p.PRSTATUS_NAME?.indexOf('รอจัดสรร') === -1 && p.PRSTATUS_NAME?.indexOf('ยกเลิก') === -1
                       }"
                       style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
                       {{p.PRSTATUS_NAME}}
                     </span>
                   </td>
                   <td>
-                    <div class="dropdown">
-                      <button class="btn btn-success dropdown-toggle text-white" type="button" data-bs-toggle="dropdown"
-                        aria-expanded="false">
-                        <i class="fa-solid fa-folder-open me-1"></i> เอกสาร
-                      </button>
-                      <ul class="dropdown-menu shadow-sm">
-                        <li *ngIf="p.PRBUILDING_SLINK"><a class="dropdown-item" role="button"
-                            (click)="previewPdf(p.PRBUILDING_SLINK)"><i
-                              class="fa-solid fa-file-signature text-secondary me-2"></i>แบบเสนอ</a></li>
-                        <li *ngIf="p.PRBUILDING_PRICE"><a class="dropdown-item" role="button"
-                            (click)="previewPdf(p.PRBUILDING_PRICE)"><i
-                              class="fa-solid fa-file-invoice-dollar text-secondary me-2"></i>ราคากลาง</a></li>
-                        <li *ngIf="p.PRBUILDING_PAT"><a class="dropdown-item" role="button"
-                            (click)="previewPdf(p.PRBUILDING_PAT)"><i
-                              class="fa-solid fa-image text-secondary me-2"></i>แบบรูป</a></li>
-                        <li><a class="dropdown-item" role="button" (click)="previewPdf(p.link, true, p)"><i
-                              class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a></li>
-                        <li><hr class="dropdown-divider my-1"></li>
-                        <li><a class="dropdown-item fw-semibold text-primary" role="button"
-                            (click)="mergeAndPreviewPdf(p)"><i class="fa-solid fa-layer-group text-primary me-2"></i>รวมไฟล์</a>
-                        </li>
-                      </ul>
+                    <div class="d-inline-flex align-items-center gap-1">
+                      <a *ngIf="p.PRBUILDING_BTYPE == '2' || p.PRPLPROJECT_TYPE == '2' || p.PRPLPROJECT_CHANGE_NUM > 0"
+                        role="button" class="btn btn-sm text-white" style="background-color: #7c3aed;"
+                        title="รายงานเปรียบเทียบ (เดิม - ใหม่)" (click)="previewDiffPdf(p, 'request')">
+                        <i class="fa-solid fa-code-compare"></i>
+                      </a>
+                      <div class="dropdown">
+                        <button class="btn btn-success dropdown-toggle text-white" type="button" data-bs-toggle="dropdown"
+                          aria-expanded="false">
+                          <i class="fa-solid fa-folder-open me-1"></i> เอกสาร
+                        </button>
+                        <ul class="dropdown-menu shadow-sm">
+                          <li *ngIf="p.PRBUILDING_SLINK"><a class="dropdown-item" role="button"
+                              (click)="previewPdf(p.PRBUILDING_SLINK)"><i
+                                class="fa-solid fa-file-signature text-secondary me-2"></i>แบบเสนอ</a></li>
+                          <li *ngIf="p.PRBUILDING_PRICE"><a class="dropdown-item" role="button"
+                              (click)="previewPdf(p.PRBUILDING_PRICE)"><i
+                                class="fa-solid fa-file-invoice-dollar text-secondary me-2"></i>ราคากลาง</a></li>
+                          <li *ngIf="p.PRBUILDING_PAT"><a class="dropdown-item" role="button"
+                              (click)="previewPdf(p.PRBUILDING_PAT)"><i
+                                class="fa-solid fa-image text-secondary me-2"></i>แบบรูป</a></li>
+                          <li><a class="dropdown-item" role="button" (click)="previewPdf(p.link, true, p)"><i
+                                class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a></li>
+                          <li *ngIf="p.PRBUILDING_BTYPE == '2' || p.PRPLPROJECT_TYPE == '2' || p.PRPLPROJECT_CHANGE_NUM > 0">
+                            <a class="dropdown-item fw-semibold" role="button" style="color: #7c3aed;"
+                              (click)="previewDiffPdf(p, 'request')"><i class="fa-solid fa-code-compare me-2" style="color: #7c3aed;"></i>รายงานเปรียบเทียบ (เดิม - ใหม่)</a>
+                          </li>
+                          <li><hr class="dropdown-divider my-1"></li>
+                          <li><a class="dropdown-item fw-semibold text-primary" role="button"
+                              (click)="mergeAndPreviewPdf(p)"><i class="fa-solid fa-layer-group text-primary me-2"></i>รวมไฟล์</a>
+                          </li>
+                        </ul>
+                      </div>
                     </div>
                   </td>
                   <td width="8%" align="center">
@@ -263,6 +278,9 @@
                     {{p.PRREGISBUILDING_NAME}}
                     <br>
                     <i class="text-secondary">[{{p.STF_FNAME}}]</i>
+                    <div *ngIf="p.CANCEL_REASON" class="text-danger small mt-1">
+                      <i class="fa-solid fa-ban me-1"></i>เหตุผลขอยกเลิก: {{p.CANCEL_REASON}}
+                    </div>
                     <div *ngIf="p.PRASSET_NOTE" class="text-danger">
                       <br>
                       ({{p.PRASSET_NOTE}} :{{p.PRASSETFAC_DATE}})
@@ -286,7 +304,8 @@
                         'bg-info text-dark': p.PLPROJECTST_NAME?.indexOf('ประจำปี') !== -1,
                         'bg-warning text-dark': p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') !== -1,
                         'bg-primary text-white': p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') !== -1,
-                        'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1 && p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') === -1
+                        'bg-danger text-white': p.PLPROJECTST_NAME?.indexOf('ยกเลิก') !== -1 || p.PRBUILDING_BTYPE == '3' || p.PRPLPROJECT_TYPE == '3',
+                        'bg-secondary text-white': p.PLPROJECTST_NAME?.indexOf('ประจำปี') === -1 && p.PLPROJECTST_NAME?.indexOf('ระหว่างปี') === -1 && p.PLPROJECTST_NAME?.indexOf('เปลี่ยนแปลง') === -1 && p.PLPROJECTST_NAME?.indexOf('ยกเลิก') === -1 && p.PRBUILDING_BTYPE != '3' && p.PRPLPROJECT_TYPE != '3'
                       }"
                       style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
                       {{p.PLPROJECTST_NAME}}<ng-container *ngIf="p.PRPLPROJECT_CHANGE_NUM > 0"> (ครั้งที่ {{p.PRPLPROJECT_CHANGE_NUM}})</ng-container>
@@ -296,36 +315,47 @@
                     <span *ngIf="p.PRSTATUS_NAME" class="badge text-nowrap"
                       [ngClass]="{
                         'bg-success text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') !== -1,
-                        'bg-danger text-white': p.PRSTATUS_NAME?.indexOf('รอจัดสรร') !== -1,
-                        'bg-secondary text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') === -1 && p.PRSTATUS_NAME?.indexOf('รอจัดสรร') === -1
+                        'bg-danger text-white': p.PRSTATUS_NAME?.indexOf('รอจัดสรร') !== -1 || p.PRSTATUS_NAME?.indexOf('ยกเลิก') !== -1,
+                        'bg-secondary text-white': p.PRSTATUS_NAME?.indexOf('จัดสรรแล้ว') === -1 && p.PRSTATUS_NAME?.indexOf('รอจัดสรร') === -1 && p.PRSTATUS_NAME?.indexOf('ยกเลิก') === -1
                       }"
                       style="font-size: 13px; font-weight: 500; padding: 5px 10px;">
                       {{p.PRSTATUS_NAME}}
                     </span>
                   </td>
                   <td>
-                    <div class="dropdown">
-                      <button class="btn btn-success dropdown-toggle text-white" type="button" data-bs-toggle="dropdown"
-                        aria-expanded="false">
-                        <i class="fa-solid fa-folder-open me-1"></i> เอกสาร
-                      </button>
-                      <ul class="dropdown-menu shadow-sm">
-                        <li *ngIf="p.PRBUILDING_SLINK"><a class="dropdown-item" role="button"
-                            (click)="previewPdf(p.PRBUILDING_SLINK)"><i
-                              class="fa-solid fa-file-signature text-secondary me-2"></i>แบบเสนอ</a></li>
-                        <li *ngIf="p.PRBUILDING_PRICE"><a class="dropdown-item" role="button"
-                            (click)="previewPdf(p.PRBUILDING_PRICE)"><i
-                              class="fa-solid fa-file-invoice-dollar text-secondary me-2"></i>ราคากลาง</a></li>
-                        <li *ngIf="p.PRBUILDING_PAT"><a class="dropdown-item" role="button"
-                            (click)="previewPdf(p.PRBUILDING_PAT)"><i
-                              class="fa-solid fa-image text-secondary me-2"></i>แบบรูป</a></li>
-                        <li><a class="dropdown-item" role="button" (click)="previewPdf(p.link, true, p)"><i
-                              class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a></li>
-                        <li><hr class="dropdown-divider my-1"></li>
-                        <li><a class="dropdown-item fw-semibold text-primary" role="button"
-                            (click)="mergeAndPreviewPdf(p)"><i class="fa-solid fa-layer-group text-primary me-2"></i>รวมไฟล์</a>
-                        </li>
-                      </ul>
+                    <div class="d-inline-flex align-items-center gap-1">
+                      <a *ngIf="p.PRBUILDING_BTYPE == '2' || p.PRPLPROJECT_TYPE == '2' || p.PRPLPROJECT_CHANGE_NUM > 0"
+                        role="button" class="btn btn-sm text-white" style="background-color: #7c3aed;"
+                        title="รายงานเปรียบเทียบ (เดิม - ใหม่)" (click)="previewDiffPdf(p, 'app')">
+                        <i class="fa-solid fa-code-compare"></i>
+                      </a>
+                      <div class="dropdown">
+                        <button class="btn btn-success dropdown-toggle text-white" type="button" data-bs-toggle="dropdown"
+                          aria-expanded="false">
+                          <i class="fa-solid fa-folder-open me-1"></i> เอกสาร
+                        </button>
+                        <ul class="dropdown-menu shadow-sm">
+                          <li *ngIf="p.PRBUILDING_SLINK"><a class="dropdown-item" role="button"
+                              (click)="previewPdf(p.PRBUILDING_SLINK)"><i
+                                class="fa-solid fa-file-signature text-secondary me-2"></i>แบบเสนอ</a></li>
+                          <li *ngIf="p.PRBUILDING_PRICE"><a class="dropdown-item" role="button"
+                              (click)="previewPdf(p.PRBUILDING_PRICE)"><i
+                                class="fa-solid fa-file-invoice-dollar text-secondary me-2"></i>ราคากลาง</a></li>
+                          <li *ngIf="p.PRBUILDING_PAT"><a class="dropdown-item" role="button"
+                              (click)="previewPdf(p.PRBUILDING_PAT)"><i
+                                class="fa-solid fa-image text-secondary me-2"></i>แบบรูป</a></li>
+                          <li><a class="dropdown-item" role="button" (click)="previewPdf(p.link, true, p)"><i
+                                class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a></li>
+                          <li *ngIf="p.PRBUILDING_BTYPE == '2' || p.PRPLPROJECT_TYPE == '2' || p.PRPLPROJECT_CHANGE_NUM > 0">
+                            <a class="dropdown-item fw-semibold" role="button" style="color: #7c3aed;"
+                              (click)="previewDiffPdf(p, 'app')"><i class="fa-solid fa-code-compare me-2" style="color: #7c3aed;"></i>รายงานเปรียบเทียบ (เดิม - ใหม่)</a>
+                          </li>
+                          <li><hr class="dropdown-divider my-1"></li>
+                          <li><a class="dropdown-item fw-semibold text-primary" role="button"
+                              (click)="mergeAndPreviewPdf(p)"><i class="fa-solid fa-layer-group text-primary me-2"></i>รวมไฟล์</a>
+                          </li>
+                        </ul>
+                      </div>
                     </div>
                   </td>
                   <td width="8%" align="center">
@@ -346,10 +376,10 @@
                             <i class="fa fa-edit text-warning me-2"></i>แก้ไข
                           </a>
                         </li>
-                        <li>
+                        <li *ngIf="p.PRBUILDING_BTYPE != '3' && p.PRPLPROJECT_TYPE != '3'">
                           <hr class="dropdown-divider">
                         </li>
-                        <li>
+                        <li *ngIf="p.PRBUILDING_BTYPE != '3' && p.PRPLPROJECT_TYPE != '3'">
                           <a class="dropdown-item" role="button" data-bs-toggle="modal" data-bs-target="#modalimport"
                             (click)="editdataimport(p.PRBUILDING_CODE)">
                             <i class="fa fa-file-import text-primary me-2"></i>{{p.PLPROJECTST_INPUT}}

@@ -4,6 +4,7 @@ import { TokenStorageService } from '../../../../_services/token-storage.service
 import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
 import { PDFDocument } from 'pdf-lib';
 import { resolveAllocationWatermark, stampReportPages } from '../../../../_helpers/pdf-stamp.util';
+import { generateAssetDiffPdfBlob, ProjectDiffResponse } from '../../../../_helpers/project-diff-pdf.util';
 import { first, map, startWith } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 import { Router, ActivatedRoute, ParamMap } from '@angular/router';
@@ -133,6 +134,7 @@ export class MgtappassetComponent implements OnInit, OnDestroy {
   dataPstrategy: any;
   dataPlmeasure: any;
   url = "/acc3d/mgtbudget/approve/appasset.php";
+  diffUrl = "/acc3d/mgtbudget/budget/asset_diff.php";
   url1 = "/acc3d/mgtbudget/userpermission.php";
   dataAdd: any = {
     check: [], checkregis: [], checkimport: [], IMPORTASSET_CODE: [], PRREGISASSET_CODE: [], PRASSET_CODEA: [], SECTION_CODE: [], PRASSETSEC_CODE: [], List: [], List1: [],
@@ -152,6 +154,9 @@ export class MgtappassetComponent implements OnInit, OnDestroy {
   count = 0;
   number = 0;
   activeTab = 2; // 1 for พิจารณา, 2 for รายการพิจารณา
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredList: any[] = [];
   tableSize = 20;
   tableSizes = [20, 30, 40];
   formModal_del: any;
@@ -755,6 +760,7 @@ export class MgtappassetComponent implements OnInit, OnDestroy {
     this.rownum1 = null;
     this.datalist = null;
     this.datalistapp = null;
+    this.filteredList = [];
     try {
       this.apiService
         .getdata(this.dataAdd, this.url)
@@ -768,12 +774,14 @@ export class MgtappassetComponent implements OnInit, OnDestroy {
               this.rownum = 'true';
               this.rownum1 = null;
               this.loading = null;
+              this.rebuildFilteredList();
             } else {
               this.dataAdd.turnoff = data.turnoff;
               this.datalist = data.data;
               this.rownum = null;
               this.rownum1 = null;
               this.loading = null;
+              this.rebuildFilteredList();
               this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
             }
           },
@@ -1566,6 +1574,7 @@ export class MgtappassetComponent implements OnInit, OnDestroy {
     this.rownum1 = null;
     this.datalist = null;
     this.datalistapp = null;
+    this.filteredList = [];
     try {
       this.apiService
         .getdata(this.dataAdd, this.url)
@@ -1577,11 +1586,13 @@ export class MgtappassetComponent implements OnInit, OnDestroy {
               this.rownum = null;
               this.rownum1 = 'true';
               this.loading = null;
+              this.rebuildFilteredList();
             } else {
               this.datalistapp = data.data;
               this.rownum = null;
               this.rownum1 = null;
               this.loading = null;
+              this.rebuildFilteredList();
               this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
             }
           },
@@ -1596,6 +1607,84 @@ export class MgtappassetComponent implements OnInit, OnDestroy {
       console.error("Error before API call in fetchdatalistapp:", err);
       this.toastr.error("เกิดข้อผิดพลาดก่อนการเรียก API (เช่น Circular JSON)");
     }
+  }
+
+  sortBy(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.rebuildFilteredList();
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort';
+    }
+    return this.sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down';
+  }
+
+  onSearchChange() {
+    this.rebuildFilteredList();
+  }
+
+  clearSearch() {
+    this.searchTerm = '';
+    this.rebuildFilteredList();
+  }
+
+  private parseThaiDateSort(dateStr: any): number {
+    if (!dateStr) return 0;
+    const parts = String(dateStr).trim().split('/');
+    if (parts.length !== 3) return 0;
+    const d = parseInt(parts[0], 10) || 0;
+    const m = parseInt(parts[1], 10) || 0;
+    const y = parseInt(parts[2], 10) || 0;
+    return y * 10000 + m * 100 + d;
+  }
+
+  rebuildFilteredList() {
+    const source = this.activeTab === 1 ? this.datalist : this.datalistapp;
+    const arr = Array.isArray(source) ? [...source] : [];
+    const term = String(this.searchTerm || '').trim().toLowerCase();
+    const filtered = !term
+      ? arr
+      : arr.filter((item: any) => {
+          const fields = [
+            item?.PRREGISASSET_NAME,
+            item?.PRREGISASSET_NAMEC,
+            item?.STF_FNAME,
+            item?.PLINCOME_NAME,
+            item?.PLPROJECTST_NAME,
+            item?.PRSTATUS_NAME,
+            item?.PRASSET_DATE1,
+            item?.PRASSET_MONEY,
+            item?.CANCEL_REASON,
+            item?.PRASSET_NOTE
+          ];
+          return fields.some((f: any) => String(f ?? '').toLowerCase().includes(term));
+        });
+
+    if (this.sortColumn) {
+      const col = this.sortColumn;
+      const dir = this.sortDirection === 'asc' ? 1 : -1;
+      filtered.sort((a: any, b: any) => {
+        if (col === 'PRASSET_DATE1') {
+          return (this.parseThaiDateSort(a?.[col]) - this.parseThaiDateSort(b?.[col])) * dir;
+        }
+        if (col === 'TOTAL_MONEY') {
+          const ma = (Number(a?.PRASSET_MONEY) || 0) * (Number(a?.PRASSET_NUMBER) || 0);
+          const mb = (Number(b?.PRASSET_MONEY) || 0) * (Number(b?.PRASSET_NUMBER) || 0);
+          return (ma - mb) * dir;
+        }
+        const va = String(a?.[col] ?? '');
+        const vb = String(b?.[col] ?? '');
+        return va.localeCompare(vb, 'th') * dir;
+      });
+    }
+    this.filteredList = filtered;
   }
   insertdataimport() {
     //console.log(this.dataAdd.PRASSET_COURSET );
@@ -2025,6 +2114,65 @@ export class MgtappassetComponent implements OnInit, OnDestroy {
       console.error('Error merging PDFs:', error);
       Swal.fire('ข้อผิดพลาด', 'เกิดข้อผิดพลาดในการรวมไฟล์เอกสาร', 'error');
     }
+  }
+
+  previewDiffPdf(item: any, source: 'request' | 'app' = 'request') {
+    const code = item?.PRASSET_CODE;
+    if (!code) {
+      Swal.fire('แจ้งเตือน', 'ไม่พบรหัสครุภัณฑ์สำหรับเปรียบเทียบ', 'warning');
+      return;
+    }
+    const reqId = ++this.pdfRequestSeq;
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
+    this.previewPdfUrl = 'diff://' + code;
+    this.safePdfUrl = '';
+    this.safePdfOpenUrl = '';
+    this.loadingPdf = true;
+
+    this.apiService
+      .getdata({ opt: 'readdiff', PRASSET_CODE: code, source }, this.diffUrl)
+      .pipe(first())
+      .subscribe(
+        async (res: any) => {
+          if (reqId !== this.pdfRequestSeq) {
+            return;
+          }
+          if (!res || res.status != 1) {
+            this.closePdfPreview();
+            Swal.fire('แจ้งเตือน', res?.message || 'ไม่พบข้อมูลเปรียบเทียบการเปลี่ยนแปลง', 'warning');
+            return;
+          }
+          try {
+            const blob = await generateAssetDiffPdfBlob(res as ProjectDiffResponse);
+            if (reqId !== this.pdfRequestSeq) {
+              return;
+            }
+            const blobUrl = URL.createObjectURL(blob);
+            this.currentBlobUrl = blobUrl;
+            this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl + '#navpanes=0');
+            this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(blobUrl);
+          } catch (err) {
+            console.error('สร้างรายงานเปรียบเทียบ PDF ไม่สำเร็จ:', err);
+            if (reqId === this.pdfRequestSeq) {
+              this.closePdfPreview();
+              Swal.fire('ผิดพลาด', 'ไม่สามารถสร้างไฟล์ PDF เปรียบเทียบได้', 'error');
+            }
+          } finally {
+            if (reqId === this.pdfRequestSeq) {
+              this.loadingPdf = false;
+            }
+          }
+        },
+        () => {
+          if (reqId === this.pdfRequestSeq) {
+            this.closePdfPreview();
+            Swal.fire('ผิดพลาด', 'ไม่สามารถโหลดข้อมูลเปรียบเทียบจากเซิร์ฟเวอร์ได้', 'error');
+          }
+        }
+      );
   }
 
 }

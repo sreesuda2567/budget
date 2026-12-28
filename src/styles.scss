@@ -226,3 +226,18 @@ ion-button[color="secondary"]::part(native) {
     display: block !important;
   }
 }
+
+.cancel-readonly-area {
+  opacity: 0.88;
+  pointer-events: none;
+
+  input,
+  select,
+  textarea,
+  .ck-editor__editable,
+  .form-control,
+  .form-select {
+    background-color: #f1f5f9 !important;
+    color: #475569 !important;
+  }
+}

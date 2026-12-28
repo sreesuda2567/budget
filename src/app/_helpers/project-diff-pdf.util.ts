@@ -1,6 +1,8 @@
 import { PDFDocument } from 'pdf-lib';
 import { resolveAllocationWatermark, stampReportPages } from './pdf-stamp.util';
 
+export type BudgetDiffCategory = 'project' | 'asset' | 'building';
+
 export interface ProjectDiffChangeItem {
   key: string;
   label: string;
@@ -9,8 +11,12 @@ export interface ProjectDiffChangeItem {
 }
 
 export interface ProjectDiffMeta {
-  PRPLPROJECT_CODE: string;
-  PRPLPROJECT_CODEA: string;
+  PRPLPROJECT_CODE?: string;
+  PRPLPROJECT_CODEA?: string;
+  PRASSET_CODE?: string;
+  PRASSET_CODEA?: string;
+  PRBUILDING_CODE?: string;
+  PRBUILDING_CODEA?: string;
   PRPLPROJECT_TYPE?: string;
   PRPLPROJECT_ORIG_TYPE?: string;
   PRPLPROJECT_CHANGE_NUM?: number;
@@ -87,7 +93,26 @@ function formatPrintedThaiDateTime(): string {
   return `${d} ${m} ${y} เวลา ${hh}:${mm} น.`;
 }
 
-export async function generateProjectDiffPdfBlob(diffData: ProjectDiffResponse): Promise<Blob> {
+export async function generateBudgetDiffPdfBlob(
+  diffData: ProjectDiffResponse,
+  category: BudgetDiffCategory = 'project'
+): Promise<Blob> {
+  const categoryLabels: Record<BudgetDiffCategory, { title: string; nameLabel: string }> = {
+    project: {
+      title: 'แบบเปรียบเทียบรายละเอียดการขอเปลี่ยนแปลงโครงการ',
+      nameLabel: 'ชื่อโครงการ:'
+    },
+    asset: {
+      title: 'แบบเปรียบเทียบรายละเอียดการขอเปลี่ยนแปลงครุภัณฑ์',
+      nameLabel: 'ชื่อครุภัณฑ์:'
+    },
+    building: {
+      title: 'แบบเปรียบเทียบรายละเอียดการขอเปลี่ยนแปลงสิ่งก่อสร้าง',
+      nameLabel: 'ชื่อสิ่งก่อสร้าง:'
+    }
+  };
+  const labels = categoryLabels[category] || categoryLabels.project;
+
   const mod: any = await import('pdfmake/build/pdfmake');
   const pdfMakeLib: any = mod?.createPdf ? mod : (mod?.default?.createPdf ? mod.default : mod);
   if (!pdfMakeLib || typeof pdfMakeLib.createPdf !== 'function') {
@@ -127,7 +152,7 @@ export async function generateProjectDiffPdfBlob(diffData: ProjectDiffResponse):
       { text: meta.productName || '-' }
     ],
     [
-      { text: 'ชื่อโครงการ:', bold: true, color: '#1e3a8a', fillColor: '#f1f5f9' },
+      { text: labels.nameLabel, bold: true, color: '#1e3a8a', fillColor: '#f1f5f9' },
       { text: meta.newProjectName || meta.oldProjectName || '-', colSpan: 3 },
       {},
       {}
@@ -157,7 +182,7 @@ export async function generateProjectDiffPdfBlob(diffData: ProjectDiffResponse):
 
   const content: any[] = [
     {
-      text: 'แบบเปรียบเทียบรายละเอียดการขอเปลี่ยนแปลงโครงการ',
+      text: labels.title,
       fontSize: 19,
       bold: true,
       color: '#0f172a',
@@ -316,9 +341,21 @@ export async function generateProjectDiffPdfBlob(diffData: ProjectDiffResponse):
       ...meta,
       PRPLPROJECT_TYPE: '2'
     },
-    'project'
+    category
   );
   await stampReportPages(pdfDoc, pdfDoc.getPages(), { watermarkText });
   const stampedBytes = await pdfDoc.save();
   return new Blob([stampedBytes as any], { type: 'application/pdf' });
+}
+
+export function generateProjectDiffPdfBlob(diffData: ProjectDiffResponse): Promise<Blob> {
+  return generateBudgetDiffPdfBlob(diffData, 'project');
+}
+
+export function generateAssetDiffPdfBlob(diffData: ProjectDiffResponse): Promise<Blob> {
+  return generateBudgetDiffPdfBlob(diffData, 'asset');
+}
+
+export function generateBuildingDiffPdfBlob(diffData: ProjectDiffResponse): Promise<Blob> {
+  return generateBudgetDiffPdfBlob(diffData, 'building');
 }

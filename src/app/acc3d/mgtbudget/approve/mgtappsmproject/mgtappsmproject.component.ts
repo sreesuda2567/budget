@@ -130,6 +130,9 @@ export class MgtappsmprojectComponent implements OnInit, OnDestroy {
     , PLPROJECTGROUPDT_NUM: [], GCUNIT_CODE: [], PLPROJECTGROUPDT_NUMA: [], GCUNIT_ACODE: [], PLPROJECTGROUPDT_MONEY: [], PLPROJECTGROUPDT_MONEYA: [], PLPROJECTGROUPDT_CODE: []
     , PLPROJECTEXPENSES_CODE: [], TOTAL_MONEY: [], PRPLPROJECT_SDATE: [], PRPLPROJECT_EDATE: []
     , PRPLPROJECT_AT: [], PRPLPROJECT_LOCATION: [], PROVINCE_ID: [], DISTRICT_ID: [], SUB_DISTRICT_ID: [],
+    TARGET_PLPROJECT_CODE: [],
+    CANCEL_REASON: '',
+    CANCEL_CHECK: [],
     PLPROJECTMORE_PRINCIPLE: '', PLPROJECTMORE_ACTIVITY: '', PRPLPROJECT_OBJECT: '', PLPROJECTMORE_RESULT: '', PLPROJECTMORE_ESTIMATE: '', PLPROJECTMORE_FOLLOW: ''
   };
   searchTerm: any;
@@ -145,6 +148,10 @@ export class MgtappsmprojectComponent implements OnInit, OnDestroy {
   rownum: any;
   rownum1: any;
   activeTab = 2;
+  sortColumn: string = '';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  filteredGeneralList: any[] = [];
+  filteredResearchList: any[] = [];
   config: AngularEditorConfig = {
     editable: true,
     spellcheck: true,
@@ -827,6 +834,8 @@ export class MgtappsmprojectComponent implements OnInit, OnDestroy {
     this.datalistapp = null;
     this.datalistresearch = null;
     this.datalistresearchapp = null;
+    this.filteredGeneralList = [];
+    this.filteredResearchList = [];
     this.rownum = null;
     this.rownum1 = null;
     this.apiService
@@ -839,12 +848,14 @@ export class MgtappsmprojectComponent implements OnInit, OnDestroy {
           this.datalistresearch = data.dataresearch;
           this.rownum = 'true';
           this.loading = null;
+          this.rebuildFilteredLists();
           // console.log('1');
         } else {
           this.datalist = data.data;
           this.dataAdd.turnoff = data.turnoff;
           this.loading = null;
           this.rownum = null;
+          this.rebuildFilteredLists();
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
       });
@@ -1397,6 +1408,8 @@ export class MgtappsmprojectComponent implements OnInit, OnDestroy {
     this.datalistresearch = null;
     this.datalistresearchapp = null;
     this.datalist = null;
+    this.filteredGeneralList = [];
+    this.filteredResearchList = [];
     this.rownum = null;
     this.rownum1 = null;
     // console.log(1);
@@ -1409,14 +1422,106 @@ export class MgtappsmprojectComponent implements OnInit, OnDestroy {
           this.datalistresearchapp = data.dataresearch;
           this.loading = null;
           this.rownum1 = 'true';
+          this.rebuildFilteredLists();
         } else {
           this.datalistapp = data.data;
           this.datalistresearchapp = data.dataresearch;
           this.loading = null;
           this.rownum1 = null;
+          this.rebuildFilteredLists();
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
       });
+  }
+
+  get totalFilteredCount(): number {
+    return this.filteredGeneralList.length + this.filteredResearchList.length;
+  }
+
+  sortBy(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    this.rebuildFilteredLists();
+  }
+
+  getSortIcon(column: string): string {
+    if (this.sortColumn !== column) {
+      return 'fa-sort';
+    }
+    return this.sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down';
+  }
+
+  onSearchChange() {
+    this.rebuildFilteredLists();
+  }
+
+  clearSearch() {
+    this.searchTerm = '';
+    this.rebuildFilteredLists();
+  }
+
+  private parseThaiDateSort(dateStr: any): number {
+    if (!dateStr) return 0;
+    const parts = String(dateStr).trim().split('/');
+    if (parts.length !== 3) return 0;
+    const d = parseInt(parts[0], 10) || 0;
+    const m = parseInt(parts[1], 10) || 0;
+    const y = parseInt(parts[2], 10) || 0;
+    return y * 10000 + m * 100 + d;
+  }
+
+  private filterAndSortList(source: any[]): any[] {
+    const arr = Array.isArray(source) ? [...source] : [];
+    const term = String(this.searchTerm || '').trim().toLowerCase();
+    const filtered = !term
+      ? arr
+      : arr.filter((item: any) => {
+          const fields = [
+            item?.PRREGISPROJECT_NAME,
+            item?.PRREGISPROJECT_NAMEC,
+            item?.STF_FNAME,
+            item?.PLINCOME_NAME,
+            item?.PLPROJECTST_NAME,
+            item?.PRSTATUS_NAME,
+            item?.PRPLPROJECT_DATE1,
+            item?.PLPROJECT_MONEY,
+            item?.CANCEL_REASON,
+            item?.PRASSET_NOTE
+          ];
+          return fields.some((f: any) => String(f ?? '').toLowerCase().includes(term));
+        });
+
+    if (!this.sortColumn) {
+      return filtered;
+    }
+    const col = this.sortColumn;
+    const dir = this.sortDirection === 'asc' ? 1 : -1;
+    filtered.sort((a: any, b: any) => {
+      if (col === 'PRPLPROJECT_DATE1') {
+        return (this.parseThaiDateSort(a?.[col]) - this.parseThaiDateSort(b?.[col])) * dir;
+      }
+      if (col === 'PLPROJECT_MONEY') {
+        return (this.parseMoneyNumber(a?.[col]) - this.parseMoneyNumber(b?.[col])) * dir;
+      }
+      const va = String(a?.[col] ?? '');
+      const vb = String(b?.[col] ?? '');
+      return va.localeCompare(vb, 'th') * dir;
+    });
+    return filtered;
+  }
+
+  rebuildFilteredLists() {
+    if (this.activeTab === 1) {
+      this.filteredGeneralList = this.filterAndSortList(this.datalist);
+      this.filteredResearchList = this.filterAndSortList(this.datalistresearch);
+    } else {
+      this.filteredGeneralList = this.filterAndSortList(this.datalistapp);
+      this.filteredResearchList = this.filterAndSortList(this.datalistresearchapp);
+    }
   }
   editdataimport(id: any, type: any) {
     this.onChangePlmoney();
@@ -1440,14 +1545,19 @@ export class MgtappsmprojectComponent implements OnInit, OnDestroy {
     this.dataAdd.PLPROJECTD_CODE = [];
     this.dataAdd.PRPLPROJECT_SDATE = [];
     this.dataAdd.PRPLPROJECT_EDATE = [];
+    this.dataAdd.TARGET_PLPROJECT_CODE = [];
+    this.dataAdd.PRPLPROJECT_CODEA = '';
+    this.dataAdd.CANCEL_REASON = '';
+    this.dataAdd.CANCEL_CHECK = [];
     this.apiService
       .getById(id, this.url)
       .pipe(first())
       .subscribe((data: any) => {
         this.dataAdd.RPLINCOME_CODE = data.data[0].PLINCOME_CODE;
         this.dataAdd.PRPLPROJECT_CODE = data.data[0].PRPLPROJECT_CODE;
+        this.dataAdd.PRPLPROJECT_CODEA = data.data[0].PRPLPROJECT_CODEA || '';
+        this.dataAdd.CANCEL_REASON = (data.data[0].PRPLPROJECT_RDETAIL || '').trim().slice(0, 100);
         this.onChangecrpartrister();
-        this.fetchdatalistimportall();
         this.dataAdd.RCRPART_ID = data.data[0].CRPART_ID;
         this.dataAdd.FACULTY_CODE1 = data.data[0].FACULTY_CODE;
         this.dataAdd.PLGPRODUCT_CODE = data.data[0].PLGPRODUCT_CODE;
@@ -1474,6 +1584,7 @@ export class MgtappsmprojectComponent implements OnInit, OnDestroy {
 
         this.dataAdd.PLMONEYPAY_CODE = '2M';
         this.onChangeSubplmoney();
+        this.dataAdd.PLSUBMONEYPAY_CODE = data.data[0].PLSUBMONEYPAY_CODE || this.dataAdd.PLSUBMONEYPAY_CODE || '';
         for (let i = 0; i < data.dataexp.length; i++) {
           this.dataAdd.PRPLPROJECTACT_NAME[i] = data.dataexp[i].PRREGISPROJECT_NAME + (data.dataexp[i].PRPLPROJECTACT_NAME ? ' กิจกรรม :' + data.dataexp[i].PRPLPROJECTACT_NAME : '');
           this.dataAdd.PRPLPROJECT_PERSONS[i] = data.dataexp[i].PRPLPROJECT_PERSONS;
@@ -1482,6 +1593,7 @@ export class MgtappsmprojectComponent implements OnInit, OnDestroy {
           this.dataAdd.PRPLPROJECT_SDATE[i] = data.dataexp[i].PRPLPROJECT_SDATE ? new Date(data.dataexp[i].PRPLPROJECT_SDATE) : '';
           this.dataAdd.PRPLPROJECT_EDATE[i] = data.dataexp[i].PRPLPROJECT_EDATE ? new Date(data.dataexp[i].PRPLPROJECT_EDATE) : '';
           this.dataAdd.TOTAL_MONEY[i] = this.numberWithCommas(parseFloat(data.dataexp[i].TOTAL_MONEY).toFixed(2));
+          this.dataAdd.TARGET_PLPROJECT_CODE[i] = '';
         }
         for (let i = 0; i < data.datahead.length; i++) {
           this.dataAdd.PLPROJECT_HEADER = data.datahead[i].PRPLPROJECTHEAD_NAME;
@@ -1495,6 +1607,7 @@ export class MgtappsmprojectComponent implements OnInit, OnDestroy {
           this.dataAdd.PLPROJECTD_RSTATUS[i] = data.dataPLPROJECTD[i].PLPROJECTD_RSTATUS;;
           this.dataAdd.PLPROJECTD_CODE[i] = data.dataPLPROJECTD[i].PLPROJECTD_CODE;
         }
+        this.fetchdatalistimportall();
       });
   }
   onChangePlmoney() {
@@ -1507,6 +1620,12 @@ export class MgtappsmprojectComponent implements OnInit, OnDestroy {
         this.dataPlmoneypay = data;
       });
   }
+  parseMoneyNumber(val: any): number {
+    if (val === null || val === undefined || val === '') return 0;
+    const num = typeof val === 'string' ? parseFloat(val.replace(/,/g, '')) : Number(val);
+    return isNaN(num) ? 0 : num;
+  }
+
   // ฟังก์ขันสำหรับการเพิ่มข้อมูล/และแก้ไขข้อมูล
   insertdataimportall() {
     if (!this.dataAdd.PLSUBMONEYPAY_CODE || this.dataAdd.PLSUBMONEYPAY_CODE == "") {
@@ -1522,35 +1641,82 @@ export class MgtappsmprojectComponent implements OnInit, OnDestroy {
     } else if (!this.dataAdd.PLPLAND_CODE || this.dataAdd.PLPLAND_CODE == "") {
       this.toastr.warning("แจ้งเตือน:กรุณาเลือกแผนงาน");
     } else {
-      this.dataAdd.opt = "insertdataimportall";
-      if (this.dataAdd.PRPLPROJECT_SDATE && Array.isArray(this.dataAdd.PRPLPROJECT_SDATE)) {
-        this.dataAdd.PRPLPROJECT_SDATE1 = [];
-        this.dataAdd.PRPLPROJECT_EDATE1 = [];
-        const count = this.dataAdd.PRPLPROJECTACT_NAME?.length || this.dataAdd.PRPLPROJECT_TIME || this.dataAdd.PLPROJECT_TIME || 0;
-        for (let i = 0; i < count; i++) {
-          const s = this.dataAdd.PRPLPROJECT_SDATE[i];
-          const e = this.dataAdd.PRPLPROJECT_EDATE[i];
-          this.dataAdd.PRPLPROJECT_SDATE1[i] = s ? this.datenow(s) : '';
-          this.dataAdd.PRPLPROJECT_EDATE1[i] = e ? this.datenow(e) : '';
-        }
-      } else if (this.dataAdd.PRPLPROJECT_SDATE != '') {
-        this.dataAdd.PRPLPROJECT_SDATE1 = this.datenow(this.dataAdd.PRPLPROJECT_SDATE);
-        this.dataAdd.PRPLPROJECT_EDATE1 = this.datenow(this.dataAdd.PRPLPROJECT_EDATE);
-      } else {
-        this.dataAdd.PRPLPROJECT_SDATE1 = '';
-        this.dataAdd.PRPLPROJECT_EDATE1 = '';
-      }
-      this.apiService
-        .getupdate(this.dataAdd, this.url)
-        .pipe(first())
-        .subscribe((data: any) => {
-          //console.log(data.status);       
-          if (data.status == 1) {
-            this.toastr.success("แจ้งเตือน:เพิ่มข้อมูลเรียบร้อยแล้ว");
-            this.fetchdatalistimportall();
+      const isChange = String(this.dataAdd.PRPLPROJECT_TYPE) === '2';
+      if (isChange) {
+        const used = new Set<string>();
+        const targets = Array.isArray(this.dataAdd.TARGET_PLPROJECT_CODE) ? this.dataAdd.TARGET_PLPROJECT_CODE : [];
+        const acts = Array.isArray(this.dataAdd.PRPLPROJECTACT_NAME) ? this.dataAdd.PRPLPROJECTACT_NAME : [];
+        const lowerWarnings: string[] = [];
+        for (let i = 0; i < acts.length; i++) {
+          const tCode = String(targets[i] || '').trim();
+          if (tCode !== '') {
+            if (used.has(tCode)) {
+              this.toastr.warning("แจ้งเตือน: พบการจับคู่รายการเดิมใน PLPROJECT ซ้ำกัน กรุณาตรวจสอบอีกครั้ง");
+              return;
+            }
+            used.add(tCode);
+            const oldItem = (this.datalistimportall || []).find((x: any) => String(x.PLASSET_CODE).trim() === tCode);
+            if (oldItem) {
+              const newMoney = this.parseMoneyNumber(this.dataAdd.TOTAL_MONEY?.[i]);
+              const spent = this.parseMoneyNumber(oldItem.FNEXPENSES_RMONEY);
+              if (spent > 0 && newMoney < spent) {
+                lowerWarnings.push(`กิจกรรมที่ ${i + 1}: งบใหม่ ${this.numberWithCommas(newMoney.toFixed(2))} บาท ต่ำกว่ายอดเบิกจ่ายแล้ว ${this.numberWithCommas(spent.toFixed(2))} บาท`);
+              }
+            }
           }
-        });
+        }
+        if (lowerWarnings.length > 0) {
+          Swal.fire({
+            title: 'งบประมาณใหม่ต่ำกว่ายอดเบิกจ่าย',
+            html: lowerWarnings.join('<br>') + '<br><br>ต้องการดำเนินการอัปเดตต่อหรือไม่?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'ยืนยันอัปเดต',
+            cancelButtonText: 'ยกเลิก'
+          }).then((result) => {
+            if (result.value) {
+              this.executeInsertDataImportAll();
+            }
+          });
+          return;
+        }
+      }
+      this.executeInsertDataImportAll();
     }
+  }
+
+  executeInsertDataImportAll() {
+    this.dataAdd.opt = "insertdataimportall";
+    if (this.dataAdd.PRPLPROJECT_SDATE && Array.isArray(this.dataAdd.PRPLPROJECT_SDATE)) {
+      this.dataAdd.PRPLPROJECT_SDATE1 = [];
+      this.dataAdd.PRPLPROJECT_EDATE1 = [];
+      const count = this.dataAdd.PRPLPROJECTACT_NAME?.length || this.dataAdd.PRPLPROJECT_TIME || this.dataAdd.PLPROJECT_TIME || 0;
+      for (let i = 0; i < count; i++) {
+        const s = this.dataAdd.PRPLPROJECT_SDATE[i];
+        const e = this.dataAdd.PRPLPROJECT_EDATE[i];
+        this.dataAdd.PRPLPROJECT_SDATE1[i] = s ? this.datenow(s) : '';
+        this.dataAdd.PRPLPROJECT_EDATE1[i] = e ? this.datenow(e) : '';
+      }
+    } else if (this.dataAdd.PRPLPROJECT_SDATE != '') {
+      this.dataAdd.PRPLPROJECT_SDATE1 = this.datenow(this.dataAdd.PRPLPROJECT_SDATE);
+      this.dataAdd.PRPLPROJECT_EDATE1 = this.datenow(this.dataAdd.PRPLPROJECT_EDATE);
+    } else {
+      this.dataAdd.PRPLPROJECT_SDATE1 = '';
+      this.dataAdd.PRPLPROJECT_EDATE1 = '';
+    }
+    const isChange = String(this.dataAdd.PRPLPROJECT_TYPE) === '2';
+    this.apiService
+      .getupdate(this.dataAdd, this.url)
+      .pipe(first())
+      .subscribe((data: any) => {
+        if (data.status == 1) {
+          this.toastr.success(isChange ? "แจ้งเตือน:เปลี่ยนแปลงโครงการเรียบร้อยแล้ว" : "แจ้งเตือน:เพิ่มข้อมูลเรียบร้อยแล้ว");
+          this.fetchdatalistimportall();
+          this.fetchDataByTab();
+        } else {
+          Swal.fire('ไม่สามารถดำเนินการได้', data?.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล', 'warning');
+        }
+      });
   }
   // ฟังก์ชันสำหรับการลบข้อมูล
   deleteDataimportall(id: any) {
@@ -1575,6 +1741,9 @@ export class MgtappsmprojectComponent implements OnInit, OnDestroy {
               if (data.status == 1) {
                 Swal.fire('ลบข้อมูล!', 'ลบข้อมูลเรียบร้อยแล้ว', 'success');
                 this.fetchdatalistimportall();
+                this.fetchDataByTab();
+              } else {
+                Swal.fire('ไม่สามารถลบได้', data?.message || 'ไม่สามารถลบรายการได้', 'warning');
               }
             });
         } else if (result.dismiss === Swal.DismissReason.cancel) {
@@ -1593,11 +1762,75 @@ export class MgtappsmprojectComponent implements OnInit, OnDestroy {
         if (data.status == 1) {
           this.datalistimportall = data.data;
           this.loading = null;
+          if (String(this.dataAdd.PRPLPROJECT_TYPE) === '2' && Array.isArray(this.dataAdd.PRPLPROJECTACT_NAME)) {
+            if (!Array.isArray(this.dataAdd.TARGET_PLPROJECT_CODE)) {
+              this.dataAdd.TARGET_PLPROJECT_CODE = [];
+            }
+            for (let i = 0; i < this.dataAdd.PRPLPROJECTACT_NAME.length; i++) {
+              if (!this.dataAdd.TARGET_PLPROJECT_CODE[i]) {
+                this.dataAdd.TARGET_PLPROJECT_CODE[i] = (this.datalistimportall[i]?.PLASSET_CODE) ? this.datalistimportall[i].PLASSET_CODE : '';
+              }
+            }
+          }
+          if (String(this.dataAdd.PRPLPROJECT_TYPE) === '3') {
+            this.dataAdd.CANCEL_CHECK = (this.datalistimportall || []).map((item: any) =>
+              String(item.PLPROJECT_RSTATUS) !== '5' || item.IS_CURRENT_VERSION != 1
+            );
+          }
         } else {
           this.datalistimportall = data.data;
           this.toastr.warning("แจ้งเตือน:ไม่มีข้อมูล");
         }
       });
+  }
+
+  cancelProjectPl() {
+    const items = Array.isArray(this.datalistimportall) ? this.datalistimportall : [];
+    const checks = Array.isArray(this.dataAdd.CANCEL_CHECK) ? this.dataAdd.CANCEL_CHECK : [];
+    const selectedItems = items.filter((_: any, i: number) => !!checks[i]);
+    if (selectedItems.length === 0) {
+      this.toastr.warning('แจ้งเตือน:กรุณาเลือกรายการโครงการในตาราง PLPROJECT ที่ต้องการยกเลิก');
+      return;
+    }
+    const spentItems = selectedItems.filter((item: any) => this.parseMoneyNumber(item.FNEXPENSES_RMONEY) > 0);
+    let htmlMsg = `ระบบจะปรับสถานะ <strong>${selectedItems.length}</strong> รายการในตาราง <code>PLPROJECT</code> เป็น <strong>ยกเลิกโครงการ</strong> และบันทึกประวัติลง <code>PLPROJECTSTDT</code>`;
+    if (spentItems.length > 0) {
+      const totalSpent = spentItems.reduce((s: number, it: any) => s + this.parseMoneyNumber(it.FNEXPENSES_RMONEY), 0);
+      htmlMsg += `<br><br><span class="text-danger"><i class="fa-solid fa-triangle-exclamation me-1"></i>พบรายการที่มีการเบิกจ่ายแล้ว ${spentItems.length} รายการ (รวม ${this.numberWithCommas(totalSpent.toFixed(2))} บาท)</span>`;
+    }
+    Swal.fire({
+      title: 'ยืนยันยกเลิกโครงการ?',
+      html: htmlMsg,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#dc3545',
+      confirmButtonText: 'ยืนยันยกเลิกโครงการ',
+      cancelButtonText: 'ยกเลิก'
+    }).then((result) => {
+      if (result.value) {
+        const payload = {
+          opt: 'insertdataimportall',
+          typeimport: '1',
+          PRPLPROJECT_TYPE: '3',
+          PRPLPROJECT_CODE: this.dataAdd.PRPLPROJECT_CODE,
+          CITIZEN_ID: this.tokenStorage.getUser().citizen,
+          CANCEL_PLPROJECT_CODES: selectedItems.map((it: any) => it.PLASSET_CODE),
+          CANCEL_REASON: (this.dataAdd.CANCEL_REASON || '').trim()
+        };
+        this.apiService
+          .getupdate(payload, this.url)
+          .pipe(first())
+          .subscribe((data: any) => {
+            if (data.status == 1) {
+              this.toastr.success('แจ้งเตือน:ยกเลิกโครงการในตาราง PLPROJECT เรียบร้อยแล้ว');
+              this.fetchdatalistimportall();
+              this.fetchDataByTab();
+            } else {
+              Swal.fire('ไม่สามารถดำเนินการได้', data?.message || 'เกิดข้อผิดพลาดในการยกเลิกโครงการ', 'warning');
+            }
+          });
+      }
+    });
   }
   onChangeSubplmoney() {
     this.dataSubplmoneypay = null;

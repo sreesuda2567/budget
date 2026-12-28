@@ -221,6 +221,14 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
   get isChangeMode(): boolean {
     return Number(this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE) === 2;
   }
+
+  get isCancelMode(): boolean {
+    return Number(this.dataAdd?.PRPLPROJECT_TYPE ?? this.PRPLPROJECT_TYPE) === 3;
+  }
+
+  get isAppPullMode(): boolean {
+    return this.isChangeMode || this.isCancelMode;
+  }
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
@@ -294,7 +302,8 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
     regisType: any,
     currentCode?: any,
     currentName?: any,
-    currentProjectTypeCode?: any
+    currentProjectTypeCode?: any,
+    currentProjectTypeName?: any
   ): void {
     this.loadingRegisProjectList = true;
     const payload = {
@@ -308,12 +317,19 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
       .pipe(first())
       .subscribe(
         (data: any) => {
-          const list = (data && data.status == 1 && Array.isArray(data.data)) ? [...data.data] : [];
+          const list = (data && data.status == 1 && Array.isArray(data.data))
+            ? data.data.map((x: any) => ({
+                ...x,
+                PLPROJECTTYPE_CODE: String(x?.PLPROJECTTYPE_CODE || '').trim(),
+                PLPROJECTTYPE_NAME: String(x?.PLPROJECTTYPE_NAME || '').trim()
+              }))
+            : [];
           if (currentCode && !list.some((x: any) => String(x?.PRREGISPROJECT_CODE) === String(currentCode))) {
             list.unshift({
               PRREGISPROJECT_CODE: currentCode,
               PRREGISPROJECT_NAME: currentName || currentCode,
-              PLPROJECTTYPE_CODE: currentProjectTypeCode || ''
+              PLPROJECTTYPE_CODE: String(currentProjectTypeCode || '').trim(),
+              PLPROJECTTYPE_NAME: String(currentProjectTypeName || '').trim()
             });
           }
           this.dataRegisProjectList = list;
@@ -325,13 +341,33 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
             fallback.push({
               PRREGISPROJECT_CODE: currentCode,
               PRREGISPROJECT_NAME: currentName || currentCode,
-              PLPROJECTTYPE_CODE: currentProjectTypeCode || ''
+              PLPROJECTTYPE_CODE: String(currentProjectTypeCode || '').trim(),
+              PLPROJECTTYPE_NAME: String(currentProjectTypeName || '').trim()
             });
           }
           this.dataRegisProjectList = fallback;
           this.loadingRegisProjectList = false;
         }
       );
+  }
+
+  ensureProjectTypeOption(code: any, name?: any): void {
+    const trimmed = String(code || '').trim();
+    if (!trimmed) {
+      return;
+    }
+    const list = Array.isArray(this.dataEProjecttype) ? this.dataEProjecttype : [];
+    if (!list.some((x: any) => String(x?.PLPROJECTTYPE_CODE || '').trim() === trimmed)) {
+      list.push({
+        PLPROJECTTYPE_CODE: trimmed,
+        PLPROJECTTYPE_NAME: String(name || trimmed).trim()
+      });
+      this.dataEProjecttype = list;
+    }
+  }
+
+  onChangeProjectType(): void {
+    this.fetchdataPLINDICATOR();
   }
 
   onChangeRegisProject(): void {
@@ -341,8 +377,12 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
     );
     if (found) {
       this.dataAdd.PRPLPROJECT_NAME = found.PRREGISPROJECT_NAME;
-      if (found.PLPROJECTTYPE_CODE) {
-        this.dataAdd.PLPROJECTTYPE_CODE = found.PLPROJECTTYPE_CODE;
+      const prevTypeCode = String(this.dataAdd?.PLPROJECTTYPE_CODE || '').trim();
+      const typeCode = String(found.PLPROJECTTYPE_CODE || '').trim();
+      this.ensureProjectTypeOption(typeCode, found.PLPROJECTTYPE_NAME);
+      this.dataAdd.PLPROJECTTYPE_CODE = typeCode;
+      if (typeCode && typeCode !== prevTypeCode) {
+        this.fetchdataPLINDICATOR();
       }
     }
   }
@@ -520,7 +560,12 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
       .getdata(Table, this.url1)
       .pipe(first())
       .subscribe((data: any) => {
-        this.dataEProjecttype = data;
+        this.dataEProjecttype = Array.isArray(data)
+          ? data.map((x: any) => ({
+              ...x,
+              PLPROJECTTYPE_CODE: String(x?.PLPROJECTTYPE_CODE || '').trim()
+            }))
+          : data;
         // this.dataAdd.PLPROJECTTYPE_CODE = data[0].PLPROJECTTYPE_CODE;
         //this.fetchdataPLINDICATOR();
       });
@@ -758,7 +803,8 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
       .subscribe((data: any) => {
         this.dataPlandicator = data;
         if (this.dataPlandicator && Array.isArray(this.dataPlandicator)) {
-          for (let i = 0; i < this.dataPlandicator.length; i++) {
+          const maxRows = Math.min(5, this.dataPlandicator.length);
+          for (let i = 0; i < maxRows; i++) {
             this.dataAdd.PLPROJECTD_NAME[i] = this.dataPlandicator[i].PLINDICATOR_NAME;
             this.dataAdd.PLPROJECTD_VALUE[i] = this.dataPlandicator[i].PLINDICATOR_VALUE;
             this.dataAdd.PLINDICATOR_CODE[i] = this.dataPlandicator[i].PLINDICATOR_CODE;
@@ -1794,8 +1840,11 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
         this.dataAdd.PRPLPROJECT_CODE = data.data[0].PRPLPROJECT_CODE;
         this.dataAdd.PLSUBMONEYPAY_CODE1 = data.data[0].PLSUBMONEYPAY_CODE1;
         this.dataAdd.PRPLPROJECT_NAME = data.data[0].PRREGISPROJECT_NAME;
+        this.dataAdd.CANCEL_REASON = data.data[0].PRPLPROJECT_RDETAIL || '';
         const currentRegisCode = data.data[0].PRREGISPROJECT_CODE_SRC || data.data[0].PRREGISPROJECT_CODE || '';
         const projectFaculty = data.data[0].FACULTY_CODE_SRC || this.dataAdd.FACULTY_CODE || '';
+        const currentProjTypeCode = String(data.data[0].PLPROJECTTYPE_CODE_SRC || data.data[0].PLPROJECTTYPE_CODE || '').trim();
+        const currentProjTypeName = String(data.data[0].PLPROJECTTYPE_NAME || '').trim();
         this.dataAdd.SELECTED_PRREGISPROJECT_CODE = currentRegisCode;
         this.regisProjectSearch = '';
         if (this.isChangeMode) {
@@ -1804,7 +1853,8 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
             data.data[0].PRREGISTYPE,
             currentRegisCode,
             data.data[0].PRREGISPROJECT_NAME,
-            data.data[0].PLPROJECTTYPE_CODE
+            currentProjTypeCode,
+            currentProjTypeName
           );
         }
         this.dataAdd.PRPLPROJECT_TIME = data.data[0].PRPLPROJECT_TIME ? parseInt(data.data[0].PRPLPROJECT_TIME, 10) : 1;
@@ -1826,7 +1876,8 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
         this.dataAdd.PLPROJECTGROUPDT_CODE = '';
         this.showestimate();
         this.dataAdd.FPLPROJECTTYPE = data.data[0].PRREGISTYPE;
-        this.dataAdd.PLPROJECTTYPE_CODE = data.data[0].PLPROJECTTYPE_CODE;
+        this.ensureProjectTypeOption(currentProjTypeCode, currentProjTypeName);
+        this.dataAdd.PLPROJECTTYPE_CODE = currentProjTypeCode;
         this.dataAdd.PLSUBMONEYPAY_CODE = data.data[0].PLSUBMONEYPAY_CODE;
         //  this.dataAdd.PRPLPROJECT_HEADER = data.data[0].PRPLPROJECT_HEADER;
         //  this.dataAdd.PRPLPROJECT_HCITIZEN = data.data[0].PRPLPROJECT_HCITIZEN;
@@ -1971,6 +2022,10 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
 
   //แก้ไขข้อมูล
   updatedata() {
+    if (this.isCancelMode) {
+      this.saveCancelReason();
+      return;
+    }
     /*if(/*this.dataAdd.RPLINCOME_CODE =='' || this.dataAdd.RCRPART_ID =='' || this.dataAdd.PLGPRODUCT_CODE =='' 
       || this.dataAdd.PRPLPROJECT_HEADER =='' || this.dataAdd.PRPLPROJECT_PERSONS =='' || this.dataAdd.PRPLPROJECT_PERSONP ==''
       || this.dataAdd.PRPLPROJECT_PERSONO ==''|| this.dataAdd.PRPLPROJECT_SDATE ==''|| this.dataAdd.PRPLPROJECT_EDATE ==''
@@ -3594,11 +3649,41 @@ export class MgtprojectComponent implements OnInit, OnDestroy {
   }
 
 
+  saveCancelReason() {
+    const reason = String(this.dataAdd?.CANCEL_REASON || '').trim();
+    if (!reason) {
+      Swal.fire('แจ้งเตือน', 'กรุณาระบุเหตุผลการขอยกเลิกโครงการ', 'warning');
+      return;
+    }
+    const payload = {
+      opt: 'update',
+      PRPLPROJECT_CODE: this.dataAdd.PRPLPROJECT_CODE,
+      CANCEL_REASON: reason,
+      CITIZEN_ID: this.dataAdd.CITIZEN_ID
+    };
+    this.apiService
+      .getupdate(payload, this.url)
+      .pipe(first())
+      .subscribe(
+        (res: any) => {
+          if (res && res.status == 1) {
+            Swal.fire('สำเร็จ', 'บันทึกเหตุผลการขอยกเลิกเรียบร้อยแล้ว', 'success');
+            this.fetchdatalist();
+          } else {
+            Swal.fire('ผิดพลาด', res?.message || 'ไม่สามารถบันทึกเหตุผลการขอยกเลิกได้', 'error');
+          }
+        },
+        () => {
+          Swal.fire('ผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', 'error');
+        }
+      );
+  }
+
   // ฟังก์ชั่นสำหรับการดึงปีการนำเข้า
   onChangeyearimport() {
     this.dataAdd.searchimport = '';
     this.dataAdd.IMPRPLPROJECT_TYPE = '';
-    if (this.isChangeMode) {
+    if (this.isAppPullMode) {
       this.dataYearimport = this.dataYear;
       this.dataAdd.IMPRYEARASSET_CODE = this.dataAdd.PRYEARASSET_CODE;
       this.fetchdatalistimport();

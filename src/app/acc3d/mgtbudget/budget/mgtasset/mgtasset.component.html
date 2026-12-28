@@ -3,16 +3,17 @@
     <div class="col-md-8">
       <h5 class="fw-bold">
         <i class="fa-solid fa-boxes-stacked me-2 text-primary"></i>บริหารงานรายการครุภัณฑ์
-        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle ms-2 rounded-pill px-2 py-1 fs-6 fw-normal" *ngIf="!isChangeMode && dataAdd.PRPLPROJECT_TYPE != 1 && PRPLPROJECT_TYPE != 1"><i class="fa-solid fa-calendar-check me-1"></i>ประจำปี</span>
+        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle ms-2 rounded-pill px-2 py-1 fs-6 fw-normal" *ngIf="!isChangeMode && !isCancelMode && dataAdd.PRPLPROJECT_TYPE != 1 && PRPLPROJECT_TYPE != 1"><i class="fa-solid fa-calendar-check me-1"></i>ประจำปี</span>
         <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle ms-2 rounded-pill px-2 py-1 fs-6 fw-normal" *ngIf="dataAdd.PRPLPROJECT_TYPE == 1 || PRPLPROJECT_TYPE == 1"><i class="fa-solid fa-circle-plus me-1"></i>อนุมัติเพิ่มระหว่างปี</span>
         <span class="badge ms-2 rounded-pill px-2 py-1 fs-6 fw-normal" style="background-color: #f3e8ff; color: #6d28d9; border: 1px solid #d8b4fe;" *ngIf="isChangeMode"><i class="fa-solid fa-arrows-rotate me-1"></i>เปลี่ยนแปลงครุภัณฑ์</span>
+        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle ms-2 rounded-pill px-2 py-1 fs-6 fw-normal" *ngIf="isCancelMode"><i class="fa-solid fa-ban me-1"></i>ยกเลิกครุภัณฑ์</span>
       </h5>
     </div>
     <div class="col-md-4" align="right">
       <a *ngIf="dataAdd.turnoff=='1'" class="btn btn-danger text-white rounded-pill px-3 shadow-sm" data-bs-toggle="modal"
         data-bs-target="#exampleModalimport" (click)="onChangeyearimport()">
-        <i class="fa fa-repeat" aria-hidden="true"></i> {{ isChangeMode ? 'ดึงครุภัณฑ์เพื่อเปลี่ยนแปลง' : 'นำเข้าข้อมูล' }}</a>&nbsp;
-      <a *ngIf="dataAdd.turnoff=='1' && !isChangeMode" class="btn btn-primary text-white rounded-pill px-3 shadow-sm" data-bs-toggle="modal"
+        <i class="fa" [ngClass]="isCancelMode ? 'fa-ban' : 'fa-repeat'" aria-hidden="true"></i> {{ isCancelMode ? 'ดึงครุภัณฑ์เพื่อขอยกเลิก' : (isChangeMode ? 'ดึงครุภัณฑ์เพื่อเปลี่ยนแปลง' : 'นำเข้าข้อมูล') }}</a>&nbsp;
+      <a *ngIf="dataAdd.turnoff=='1' && !isAppPullMode" class="btn btn-primary text-white rounded-pill px-3 shadow-sm" data-bs-toggle="modal"
         data-bs-target="#modalEditregister" (click)="setshowbti()" (click)="onChangerister()">
         <i class="fa fa-plus-circle"></i> เพิ่มข้อมูล</a>
     </div>
@@ -138,6 +139,9 @@
                     <div class="asset-sub" *ngIf="p.STF_FNAME">
                       <i class="far fa-user me-1"></i>{{ p.STF_FNAME }}
                     </div>
+                    <div *ngIf="p.CANCEL_REASON" class="asset-note text-danger small mt-1">
+                      <i class="fa-solid fa-ban me-1"></i>เหตุผลขอยกเลิก: {{ p.CANCEL_REASON }}
+                    </div>
                     <div *ngIf="p.PRASSET_NOTE" class="asset-note text-danger">
                       ({{ p.PRASSET_NOTE }})
                     </div>
@@ -174,13 +178,15 @@
                   <td class="text-center">
                     <div class="action-btn-group">
                       <a *ngIf="((p.PRASSET_RSTATUS=='0' || p.PRASSET_RSTATUS=='1') && (dataAdd.CITIZEN_ID== p.CITIZEN_ID)) || dataAdd.PRIVILEGE_RSTATUS=='A'
-                        || (dataAdd.PRIVILEGE_RSTATUS=='2' && (p.PRASSET_RSTATUS=='0' || p.PRASSET_RSTATUS=='1' || p.PRASSET_RSTATUS=='2' || p.PRASSET_RSTATUS=='3'))"
+                        || (dataAdd.PRIVILEGE_RSTATUS=='2' && (p.PRASSET_RSTATUS=='0' || p.PRASSET_RSTATUS=='1' || p.PRASSET_RSTATUS=='2' || p.PRASSET_RSTATUS=='3'))
+                        || (isCancelMode && p.PRASSET_RSTATUS=='4' && (dataAdd.CITIZEN_ID== p.CITIZEN_ID || dataAdd.PRIVILEGE_RSTATUS=='2'))"
                         role="button" title="ลบข้อมูล" class="act-btn act-delete"
                         (click)="deleteData(p.PRASSET_CODE)">
                         <i class="fa fa-trash"></i>
                       </a>
                       <a *ngIf="((p.PRASSET_RSTATUS=='0' || p.PRASSET_RSTATUS=='1' || p.PRASSET_RSTATUS=='3' || (p.PRASSET_RSTATUS=='7' && p.PRASSET_SSTATUS=='1'))&&(dataAdd.CITIZEN_ID== p.CITIZEN_ID)) || dataAdd.PRIVILEGE_RSTATUS=='A'
-                        || (dataAdd.PRIVILEGE_RSTATUS=='2' && (p.PRASSET_RSTATUS=='0' || p.PRASSET_RSTATUS=='1' || p.PRASSET_RSTATUS=='2' || p.PRASSET_RSTATUS=='3'))"
+                        || (dataAdd.PRIVILEGE_RSTATUS=='2' && (p.PRASSET_RSTATUS=='0' || p.PRASSET_RSTATUS=='1' || p.PRASSET_RSTATUS=='2' || p.PRASSET_RSTATUS=='3'))
+                        || (isCancelMode && p.PRASSET_RSTATUS=='4' && (dataAdd.CITIZEN_ID== p.CITIZEN_ID || dataAdd.PRIVILEGE_RSTATUS=='2'))"
                         role="button" title="แก้ไข" data-bs-toggle="modal" data-bs-target="#modalEditlistexpen"
                         class="act-btn act-edit" (click)="editdata(p.PRASSET_CODE)">
                         <i class="fa fa-edit"></i>
@@ -188,33 +194,45 @@
                     </div>
                   </td>
                   <td class="text-center">
-                    <div class="dropdown d-inline-block"
-                      *ngIf="p.PRASSET_SLINK1 || p.PRASSET_SLINK2 || p.PRASSET_SLINK3 || p.PRASSET_SLINK4 || p.PLINCOME_NAME">
-                      <button class="btn-doc-dropdown dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                        aria-expanded="false">
-                        <i class="fa-solid fa-folder-open me-1"></i> เอกสาร
-                      </button>
-                      <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                        <li *ngIf="p.PRASSET_SLINK2"><a class="dropdown-item" role="button"
-                            (click)="previewPdf(p.PRASSET_SLINK2)"><i
-                              class="fa-solid fa-desktop text-secondary me-2"></i>ICT</a></li>
-                        <li *ngIf="p.PRASSET_SLINK3"><a class="dropdown-item" role="button"
-                            (click)="previewPdf(p.PRASSET_SLINK3)"><i
-                              class="fa-solid fa-file-signature text-secondary me-2"></i>แบบเสนอ</a></li>
-                        <li *ngIf="p.PRASSET_SLINK4"><a class="dropdown-item" role="button"
-                            (click)="previewPdf(p.PRASSET_SLINK4)"><i
-                              class="fa-solid fa-list-check text-secondary me-2"></i>Spec</a></li>
-                        <li *ngIf="p.PRASSET_SLINK1"><a class="dropdown-item" role="button"
-                            (click)="previewPdf(p.PRASSET_SLINK1)"><i
-                              class="fa-solid fa-file-invoice-dollar text-secondary me-2"></i>QN</a></li>
-                        <li *ngIf="p.PLINCOME_NAME"><a class="dropdown-item" role="button"
-                            (click)="previewPdf(p.link, false, true, p)"><i
-                              class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a></li>
-                        <li><hr class="dropdown-divider my-1"></li>
-                        <li><a class="dropdown-item fw-semibold text-primary" role="button"
-                            (click)="mergeAndPreviewPdf(p)"><i
-                              class="fa-solid fa-layer-group text-primary me-2"></i>รวมไฟล์</a></li>
-                      </ul>
+                    <div class="d-inline-flex align-items-center justify-content-center gap-1">
+                      <a *ngIf="p.PRASSET_ATYPE == '2' || p.PRPLPROJECT_TYPE == '2' || p.PRPLPROJECT_CHANGE_NUM > 0"
+                        role="button" class="act-btn text-white" style="background-color: #7c3aed;"
+                        title="รายงานเปรียบเทียบ (เดิม - ใหม่)" (click)="previewDiffPdf(p, 'request')">
+                        <i class="fa-solid fa-code-compare"></i>
+                      </a>
+                      <div class="dropdown d-inline-block"
+                        *ngIf="p.PRASSET_SLINK1 || p.PRASSET_SLINK2 || p.PRASSET_SLINK3 || p.PRASSET_SLINK4 || p.PLINCOME_NAME">
+                        <button class="btn-doc-dropdown dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                          aria-expanded="false">
+                          <i class="fa-solid fa-folder-open me-1"></i> เอกสาร
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                          <li *ngIf="p.PRASSET_SLINK2"><a class="dropdown-item" role="button"
+                              (click)="previewPdf(p.PRASSET_SLINK2)"><i
+                                class="fa-solid fa-desktop text-secondary me-2"></i>ICT</a></li>
+                          <li *ngIf="p.PRASSET_SLINK3"><a class="dropdown-item" role="button"
+                              (click)="previewPdf(p.PRASSET_SLINK3)"><i
+                                class="fa-solid fa-file-signature text-secondary me-2"></i>แบบเสนอ</a></li>
+                          <li *ngIf="p.PRASSET_SLINK4"><a class="dropdown-item" role="button"
+                              (click)="previewPdf(p.PRASSET_SLINK4)"><i
+                                class="fa-solid fa-list-check text-secondary me-2"></i>Spec</a></li>
+                          <li *ngIf="p.PRASSET_SLINK1"><a class="dropdown-item" role="button"
+                              (click)="previewPdf(p.PRASSET_SLINK1)"><i
+                                class="fa-solid fa-file-invoice-dollar text-secondary me-2"></i>QN</a></li>
+                          <li *ngIf="p.PLINCOME_NAME"><a class="dropdown-item" role="button"
+                              (click)="previewPdf(p.link, false, true, p)"><i
+                                class="fas fa-file-alt text-secondary me-2"></i>รายงาน</a></li>
+                          <li *ngIf="p.PRASSET_ATYPE == '2' || p.PRPLPROJECT_TYPE == '2' || p.PRPLPROJECT_CHANGE_NUM > 0">
+                            <a class="dropdown-item fw-semibold" role="button" style="color: #7c3aed;"
+                              (click)="previewDiffPdf(p, 'request')"><i
+                                class="fa-solid fa-code-compare me-2" style="color: #7c3aed;"></i>รายงานเปรียบเทียบ (เดิม - ใหม่)</a>
+                          </li>
+                          <li><hr class="dropdown-divider my-1"></li>
+                          <li><a class="dropdown-item fw-semibold text-primary" role="button"
+                              (click)="mergeAndPreviewPdf(p)"><i
+                                class="fa-solid fa-layer-group text-primary me-2"></i>รวมไฟล์</a></li>
+                        </ul>
+                      </div>
                     </div>
                   </td>
                 </tr>
@@ -278,6 +296,16 @@
       </div>
       <div class="modal-body">
         <input type="hidden" name="PRPLPROJECT_TYPE" [(ngModel)]="dataAdd.PRPLPROJECT_TYPE">
+        <div *ngIf="isCancelMode" class="alert alert-danger border-danger shadow-sm mb-3">
+          <div class="fw-bold mb-2"><i class="fa-solid fa-ban me-2"></i>เหตุผลการขอยกเลิกครุภัณฑ์ <span class="text-danger">*</span></div>
+          <textarea class="form-control mb-2" name="CANCEL_REASON" rows="3" maxlength="1000" placeholder="ระบุเหตุผลการขอยกเลิกครุภัณฑ์..." [(ngModel)]="dataAdd.CANCEL_REASON"></textarea>
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <small class="text-muted"><i class="fa-solid fa-lock me-1"></i>รายละเอียดครุภัณฑ์เดิมถูกล็อกเป็นแบบอ่านอย่างเดียว ไม่สามารถแก้ไขได้</small>
+            <button type="button" class="btn btn-danger btn-sm px-3" (click)="saveCancelReason()">
+              <i class="fa-solid fa-floppy-disk me-1"></i>บันทึกเหตุผลการขอยกเลิก
+            </button>
+          </div>
+        </div>
         <ul class="nav nav-tabs nav-pills" id="myTab" role="tablist">
           <li class="nav-item" role="presentation">
             <button (click)="showinputinnull()" class="nav-link active" id="home-tab" data-bs-toggle="tab"
@@ -310,6 +338,7 @@
             </button>
           </li>
         </ul>
+        <fieldset [disabled]="isCancelMode" [class.cancel-readonly-area]="isCancelMode">
         <div class="tab-content" id="myTabContent">
           <div class="tab-pane fade show active" id="money" role="tabpanel" aria-labelledby="home-tab">
 
@@ -1226,6 +1255,7 @@
             </div>
           </div>
         </div>
+        </fieldset>
 
       </div>
 
@@ -1234,8 +1264,8 @@
             <i class="fa-solid fa-xmark me-1"></i>ปิด
         </button>
         <!--   <button *ngIf="rowpbi" type="button" class="btn btn-primary" (click)="insertdata()">บันทึกข้อมูล</button>-->
-        <button type="button" class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold" (click)="updatedata()">
-            <i class="fa-solid fa-floppy-disk me-1"></i>บันทึกข้อมูล
+        <button type="button" class="btn rounded-pill px-4 shadow-sm fw-bold" [ngClass]="isCancelMode ? 'btn-danger' : 'btn-primary'" (click)="updatedata()">
+            <i class="fa-solid fa-floppy-disk me-1"></i>{{ isCancelMode ? 'บันทึกเหตุผลการขอยกเลิก' : 'บันทึกข้อมูล' }}
         </button>
       </div>
     </div>
@@ -1514,7 +1544,7 @@
   <div class="modal-dialog modal-xl">
     <div class="modal-content">
       <div class="modal-header bg-primary">
-        <h5 class="modal-title text-white" id="exampleModalToggleLabel">{{ isChangeMode ? 'ดึงรายการครุภัณฑ์ (เพื่อโอนเปลี่ยนแปลง)' : 'นำเข้าข้อมูลจากระบบวางแผนงบประมาณ' }}</h5>
+        <h5 class="modal-title text-white" id="exampleModalToggleLabel">{{ isCancelMode ? 'ดึงรายการครุภัณฑ์ (เพื่อขอยกเลิก)' : (isChangeMode ? 'ดึงรายการครุภัณฑ์ (เพื่อโอนเปลี่ยนแปลง)' : 'นำเข้าข้อมูลจากระบบวางแผนงบประมาณ') }}</h5>
         <button type="button" class="btn-close bg-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
@@ -1526,7 +1556,7 @@
               </option>
             </select>
           </div>
-          <div class="col-md-3" *ngIf="isChangeMode">
+          <div class="col-md-3" *ngIf="isAppPullMode">
             <select name="import_alloc_type" class="form-select" [(ngModel)]="dataAdd.importAllocType"
               (change)="fetchdatalistimport()">
               <option value="">ทุกประเภท</option>
@@ -1535,13 +1565,13 @@
               <option value="2">โอนเปลี่ยนแปลง</option>
             </select>
           </div>
-          <div [ngClass]="isChangeMode ? 'col-md-5' : 'col-md-8'">
+          <div [ngClass]="isAppPullMode ? 'col-md-5' : 'col-md-8'">
             <input type="text" class="form-control" (keyup)="fetchdatalistimport()" placeholder="ค้นหาข้อมูล"
               [(ngModel)]="dataAdd.searchimport">
           </div>
           <div align="right" class="col-md-2">
             <button type="button" (click)="insertdataimport()" class="btn btn-danger w-100"><i class="fa fa-plus-circle me-1"></i>
-                {{ isChangeMode ? 'ดึงรายการที่เลือก' : 'นำเข้าข้อมูล' }}</button>
+                {{ isCancelMode ? 'ดึงเพื่อขอยกเลิก' : (isChangeMode ? 'ดึงรายการที่เลือก' : 'นำเข้าข้อมูล') }}</button>
           </div>
         </div>
         <div class="row justify-content-center center-screen" *ngIf="loadingimport">
@@ -1557,21 +1587,22 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let p of datalistimport ; let i = index" [class.table-secondary]="isChangeMode && p.IS_CHANGING == 1">
+            <tr *ngFor="let p of datalistimport ; let i = index" [class.table-secondary]="isAppPullMode && p.IS_CHANGING == 1">
               <td width="5%" align="center">{{i+1}}</td>
               <td>{{p.PRREGISASSET_NAME}}
-                <div *ngIf="isChangeMode" class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                <div *ngIf="isAppPullMode" class="d-flex flex-wrap align-items-center gap-1 mt-1">
                   <span *ngIf="p.PLINCOME_NAME" class="badge bg-info bg-opacity-10 text-info border border-info-subtle">{{p.PLINCOME_NAME}}</span>
                   <span *ngIf="p.PLPROJECTST_NAME" class="badge"
                     [ngClass]="p.PRASSET_ATYPE == '1' ? 'bg-warning text-dark' : (p.PRASSET_ATYPE == '2' ? 'bg-primary text-white' : 'bg-secondary text-white')">
                     {{p.PLPROJECTST_NAME}}<ng-container *ngIf="p.PRASSET_ATYPE == '2' && p.ORIG_PLPROJECTST_NAME"> ({{p.ORIG_PLPROJECTST_NAME}})</ng-container>
                   </span>
                   <span *ngIf="p.PRPLPROJECT_CHANGE_NUM > 0" class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle">ครั้งที่ {{p.PRPLPROJECT_CHANGE_NUM}}</span>
-                  <span *ngIf="p.IS_CHANGING == 1" class="badge bg-warning text-dark border border-warning">
-                    <i class="fa-solid fa-clock me-1"></i>อยู่ระหว่างโอนเปลี่ยนแปลง
+                  <span *ngIf="p.IS_CHANGING == 1" class="badge border"
+                    [ngClass]="p.PENDING_TYPE == '3' ? 'bg-danger text-white border-danger' : 'bg-warning text-dark border-warning'">
+                    <i class="fa-solid me-1" [ngClass]="p.PENDING_TYPE == '3' ? 'fa-ban' : 'fa-clock'"></i>{{ p.PENDING_TYPE == '3' ? 'อยู่ระหว่างขอยกเลิก' : 'อยู่ระหว่างโอนเปลี่ยนแปลง' }}
                   </span>
                 </div>
-                <ng-container *ngIf="!isChangeMode">
+                <ng-container *ngIf="!isAppPullMode">
                   <br>
                   <i class="text-secondary">[{{p.STF_FNAME}}]</i>
                 </ng-container>
@@ -1579,7 +1610,7 @@
               <td align="right">{{p.PRASSET_MONEY*p.PRASSET_NUMBER| number : '1.2-2'}}</td>
               <td width="6%" align="center">
                 <input class="form-check-input filled-in" name="cnk_code" id="cnk_code4" type="checkbox"
-                  [(ngModel)]="dataAdd.checkimport[i]" [disabled]="isChangeMode && p.IS_CHANGING == 1">
+                  [(ngModel)]="dataAdd.checkimport[i]" [disabled]="isAppPullMode && p.IS_CHANGING == 1">
                 <input name="IMPORTASSET_CODE" type="hidden" id="IMPORTASSET_CODE" size="10"
                   [(ngModel)]="dataAdd.IMPORTASSET_CODE[i]" />
               </td>

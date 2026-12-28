@@ -4,7 +4,7 @@
       <h5 class="fw-bold"><i
           class="fa-solid fa-diagram-project me-2 text-primary"></i>คำขอรายการโครงการทั่วไป/โครงการวิจัย <span
           class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle ms-2 rounded-pill px-2 py-1 fs-6 fw-normal"
-          *ngIf="(dataAdd.PRPLPROJECT_TYPE == 0 || PRPLPROJECT_TYPE == 0) && dataAdd.PRPLPROJECT_TYPE != 1 && PRPLPROJECT_TYPE != 1 && dataAdd.PRPLPROJECT_TYPE != 2 && PRPLPROJECT_TYPE != 2"><i
+          *ngIf="!isChangeMode && !isCancelMode && dataAdd.PRPLPROJECT_TYPE != 1 && PRPLPROJECT_TYPE != 1"><i
             class="fa-solid fa-calendar-check me-1"></i>ประจำปี</span>
         <span
           class="badge bg-success bg-opacity-10 text-success border border-success-subtle ms-2 rounded-pill px-2 py-1 fs-6 fw-normal"
@@ -12,18 +12,25 @@
             class="fa-solid fa-circle-plus me-1"></i>อนุมัติเพิ่มระหว่างปี</span>
         <span
           class="badge bg-warning bg-opacity-10 text-warning border border-warning-subtle ms-2 rounded-pill px-2 py-1 fs-6 fw-normal"
-          *ngIf="dataAdd.PRPLPROJECT_TYPE == 2 || PRPLPROJECT_TYPE == 2"><i
+          *ngIf="isChangeMode"><i
             class="fa-solid fa-arrows-rotate me-1"></i>โอนเปลี่ยนแปลง</span>
+        <span
+          class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle ms-2 rounded-pill px-2 py-1 fs-6 fw-normal"
+          *ngIf="isCancelMode"><i
+            class="fa-solid fa-ban me-1"></i>ยกเลิกโครงการ</span>
       </h5>
     </div>
     <div class="col-md-4" align="right">
       <a *ngIf="dataAdd.turnoff=='1' && isChangeMode" class="btn btn-warning text-dark fw-bold rounded-pill px-3 shadow-sm"
         data-bs-toggle="modal" data-bs-target="#exampleModalimport" (click)="onChangeyearimport()">
         <i class="fa-solid fa-download me-1" aria-hidden="true"></i> ดึงโครงการจากระบบคำขอ</a>
-      <a *ngIf="dataAdd.turnoff=='1' && !isChangeMode" class="btn btn-danger text-white rounded-pill px-3 shadow-sm"
+      <a *ngIf="dataAdd.turnoff=='1' && isCancelMode" class="btn btn-danger text-white fw-bold rounded-pill px-3 shadow-sm"
+        data-bs-toggle="modal" data-bs-target="#exampleModalimport" (click)="onChangeyearimport()">
+        <i class="fa-solid fa-ban me-1" aria-hidden="true"></i> ดึงโครงการเพื่อขอยกเลิก</a>
+      <a *ngIf="dataAdd.turnoff=='1' && !isAppPullMode" class="btn btn-danger text-white rounded-pill px-3 shadow-sm"
         data-bs-toggle="modal" data-bs-target="#exampleModalimport" (click)="onChangeyearimport()">
         <i class="fa fa-repeat" aria-hidden="true"></i> นำเข้าข้อมูล</a>&nbsp;
-      <a *ngIf="dataAdd.turnoff=='1' && !isChangeMode" class="btn btn-primary text-white rounded-pill px-3 shadow-sm"
+      <a *ngIf="dataAdd.turnoff=='1' && !isAppPullMode" class="btn btn-primary text-white rounded-pill px-3 shadow-sm"
         data-bs-toggle="modal" data-bs-target="#modalEditregister" (click)=" setshowbti()" (click)="onChangerister()">
         <i class="fa fa-plus-circle"></i> เพิ่มข้อมูล</a>
     </div>
@@ -166,6 +173,9 @@
                       <div class="project-sub" *ngIf="entry.item.STF_FNAME">
                         <i class="far fa-user me-1"></i>{{ entry.item.STF_FNAME }}
                       </div>
+                      <div *ngIf="entry.item.CANCEL_REASON" class="project-note text-danger small mt-1">
+                        <i class="fa-solid fa-ban me-1"></i>เหตุผลขอยกเลิก: {{ entry.item.CANCEL_REASON }}
+                      </div>
                       <div *ngIf="entry.item.PRASSET_NOTE" class="project-note text-danger">
                         ({{ entry.item.PRASSET_NOTE }} :{{ entry.item.PRASSETFAC_DATE }})
                       </div>
@@ -202,13 +212,15 @@
                       <div class="action-btn-group">
                         <a *ngIf="((entry.item.PLPROJECT_RSTATUS=='0' || entry.item.PLPROJECT_RSTATUS=='1') &&(dataAdd.CITIZEN_ID== entry.item.CITIZEN_ID))
                           || dataAdd.PRIVILEGE_RSTATUS=='A'
-                          || (dataAdd.PRIVILEGE_RSTATUS=='2' && (entry.item.PLPROJECT_RSTATUS=='0' || entry.item.PLPROJECT_RSTATUS=='1' || entry.item.PLPROJECT_RSTATUS=='2' || entry.item.PLPROJECT_RSTATUS=='3'))"
+                          || (dataAdd.PRIVILEGE_RSTATUS=='2' && (entry.item.PLPROJECT_RSTATUS=='0' || entry.item.PLPROJECT_RSTATUS=='1' || entry.item.PLPROJECT_RSTATUS=='2' || entry.item.PLPROJECT_RSTATUS=='3'))
+                          || (isCancelMode && entry.item.PLPROJECT_RSTATUS=='4' && (dataAdd.CITIZEN_ID== entry.item.CITIZEN_ID || dataAdd.PRIVILEGE_RSTATUS=='2'))"
                           role="button" title="ลบข้อมูล" class="act-btn act-delete"
                           (click)="deleteData(entry.item.PRPLPROJECT_CODE)">
                           <i class="fa fa-trash"></i>
                         </a>
                         <a *ngIf="((entry.item.PLPROJECT_RSTATUS=='0' || entry.item.PLPROJECT_RSTATUS=='1' || entry.item.PLPROJECT_RSTATUS=='3' || (entry.item.PLPROJECT_RSTATUS=='7' && entry.item.PRPLPROJECT_SSTATUS=='1'))&&(dataAdd.CITIZEN_ID== entry.item.CITIZEN_ID)) || dataAdd.PRIVILEGE_RSTATUS=='A'
-                          || (dataAdd.PRIVILEGE_RSTATUS=='2' && (entry.item.PLPROJECT_RSTATUS=='0' || entry.item.PLPROJECT_RSTATUS=='1' || entry.item.PLPROJECT_RSTATUS=='2' || entry.item.PLPROJECT_RSTATUS=='3'))"
+                          || (dataAdd.PRIVILEGE_RSTATUS=='2' && (entry.item.PLPROJECT_RSTATUS=='0' || entry.item.PLPROJECT_RSTATUS=='1' || entry.item.PLPROJECT_RSTATUS=='2' || entry.item.PLPROJECT_RSTATUS=='3'))
+                          || (isCancelMode && entry.item.PLPROJECT_RSTATUS=='4' && (dataAdd.CITIZEN_ID== entry.item.CITIZEN_ID || dataAdd.PRIVILEGE_RSTATUS=='2'))"
                           role="button" title="แก้ไข" data-bs-toggle="modal" data-bs-target="#modalEditlistexpen"
                           class="act-btn act-edit" (click)="editdata(entry.item.PRPLPROJECT_CODE)">
                           <i class="fa fa-edit"></i>
@@ -217,7 +229,7 @@
                           (click)="previewPdf(entry.item.link, entry.item)">
                           <i class="fas fa-file-alt"></i>
                         </a>
-                        <a *ngIf="isChangeMode || entry.item.PRPLPROJECT_TYPE == '2' || entry.item.PRPLPROJECT_CHANGE_NUM > 0"
+                        <a *ngIf="entry.item.PRPLPROJECT_TYPE == '2' || entry.item.PRPLPROJECT_CHANGE_NUM > 0"
                           role="button" title="รายงานเปรียบเทียบ (เดิม - ใหม่)" class="act-btn"
                           style="background-color: #7c3aed; color: #fff;"
                           (click)="previewDiffPdf(entry.item)">
@@ -270,11 +282,11 @@
                     </td>
                     <td class="text-center">
                       <div class="action-btn-group">
-                        <a *ngIf="entry.item.PLPROJECT_RSTATUS=='0'" role="button" title="ลบข้อมูล"
+                        <a *ngIf="entry.item.PLPROJECT_RSTATUS=='0' || (isCancelMode && entry.item.PLPROJECT_RSTATUS=='4')" role="button" title="ลบข้อมูล"
                           class="act-btn act-delete" (click)="deleteData(entry.item.PRPLPROJECT_CODE)">
                           <i class="fa fa-trash"></i>
                         </a>
-                        <a *ngIf="entry.item.PLPROJECT_RSTATUS=='0'|| entry.item.PLPROJECT_RSTATUS=='1' || entry.item.PLPROJECT_RSTATUS=='3' || entry.item.PRASSET_RSTATUS=='7' || dataAdd.PLPROJECT_RSTATUS=='A'"
+                        <a *ngIf="entry.item.PLPROJECT_RSTATUS=='0'|| entry.item.PLPROJECT_RSTATUS=='1' || entry.item.PLPROJECT_RSTATUS=='3' || entry.item.PRASSET_RSTATUS=='7' || dataAdd.PLPROJECT_RSTATUS=='A' || (isCancelMode && entry.item.PLPROJECT_RSTATUS=='4')"
                           role="button" title="แก้ไข" data-bs-toggle="modal" data-bs-target="#modalEditlistexpen"
                           class="act-btn act-edit" (click)="editdata(entry.item.PRPLPROJECT_CODE)">
                           <i class="fa fa-edit"></i>
@@ -283,7 +295,7 @@
                           (click)="previewPdf(entry.item.link, entry.item)">
                           <i class="fas fa-file-alt"></i>
                         </a>
-                        <a *ngIf="isChangeMode || entry.item.PRPLPROJECT_TYPE == '2' || entry.item.PRPLPROJECT_CHANGE_NUM > 0"
+                        <a *ngIf="entry.item.PRPLPROJECT_TYPE == '2' || entry.item.PRPLPROJECT_CHANGE_NUM > 0"
                           role="button" title="รายงานเปรียบเทียบ (เดิม - ใหม่)" class="act-btn"
                           style="background-color: #7c3aed; color: #fff;"
                           (click)="previewDiffPdf(entry.item)">
@@ -353,6 +365,16 @@
       </div>
       <div class="modal-body">
         <input type="hidden" name="PRPLPROJECT_TYPE" [(ngModel)]="dataAdd.PRPLPROJECT_TYPE">
+        <div *ngIf="isCancelMode" class="alert alert-danger border-danger shadow-sm mb-3">
+          <div class="fw-bold mb-2"><i class="fa-solid fa-ban me-2"></i>เหตุผลการขอยกเลิกโครงการ <span class="text-danger">*</span></div>
+          <textarea class="form-control mb-2" name="CANCEL_REASON" rows="3" placeholder="ระบุเหตุผลการขอยกเลิกโครงการ..." [(ngModel)]="dataAdd.CANCEL_REASON"></textarea>
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <small class="text-muted"><i class="fa-solid fa-lock me-1"></i>รายละเอียดโครงการเดิมถูกล็อกเป็นแบบอ่านอย่างเดียว ไม่สามารถแก้ไขได้</small>
+            <button type="button" class="btn btn-danger btn-sm px-3" (click)="saveCancelReason()">
+              <i class="fa-solid fa-floppy-disk me-1"></i>บันทึกเหตุผลการขอยกเลิก
+            </button>
+          </div>
+        </div>
         <ul class="nav nav-tabs nav-pills" id="myTab" role="tablist">
           <li class="nav-item" role="presentation">
             <button class="nav-link active" id="home-tab" data-bs-toggle="tab" data-bs-target="#money" type="button"
@@ -385,6 +407,7 @@
             </button>
           </li>
         </ul>
+        <fieldset [disabled]="isCancelMode" [class.cancel-readonly-area]="isCancelMode">
         <div class="tab-content" id="myTabContent">
           <div class="tab-pane fade show active" id="money" role="tabpanel" aria-labelledby="home-tab">
             <div class="card-body">
@@ -546,7 +569,7 @@
                           [(ngModel)]="dataAdd.SELECTED_PRREGISPROJECT_CODE" (change)="onChangeRegisProject()"
                           [disabled]="loadingRegisProjectList">
                           <option *ngFor="let rp of filteredRegisProjectList" [value]="rp.PRREGISPROJECT_CODE">
-                            {{ rp.PRREGISPROJECT_NAME }}
+                            {{ rp.PRREGISPROJECT_NAME }}{{ rp.PLPROJECTTYPE_NAME ? ' [' + rp.PLPROJECTTYPE_NAME + ']' : '' }}
                           </option>
                         </select>
                       </div>
@@ -661,13 +684,19 @@
                       </select>
                     </div>-->
                     <div class="col-md-7">
-                      <label for="name"><strong><i
-                            class="fa-solid fa-clipboard-list me-2 text-danger"></i>ลักษณะโครงการ</strong></label>
+                      <label for="PLPROJECTTYPE_CODE">
+                        <strong><i class="fa-solid fa-clipboard-list me-2 text-danger"></i>ลักษณะโครงการ</strong>
+                        <span *ngIf="isChangeMode" class="badge bg-success bg-opacity-10 text-success border border-success-subtle ms-2">
+                          <i class="fa-solid fa-pen-to-square me-1"></i>แก้ไขได้
+                        </span>
+                      </label>
                       <select name="PLPROJECTTYPE_CODE" id="PLPROJECTTYPE_CODE" class="form-select"
-                        (change)="fetchdataPLINDICATOR()" [(ngModel)]="dataAdd.PLPROJECTTYPE_CODE" disabled="">
+                        (change)="onChangeProjectType()" [(ngModel)]="dataAdd.PLPROJECTTYPE_CODE" [disabled]="!isChangeMode">
+                        <option value="">-- เลือกลักษณะโครงการ --</option>
                         <option [value]="sub.PLPROJECTTYPE_CODE" *ngFor="let sub of dataEProjecttype">
                           {{sub.PLPROJECTTYPE_NAME}}</option>
                       </select>
+                      <small *ngIf="isChangeMode" class="text-muted">ดึงจากลักษณะโครงการที่ผูกกับทะเบียนโครงการ สามารถเลือกเปลี่ยนได้</small>
                     </div>
                   </div>
                   <div class="row" *ngIf="ptypes">
@@ -1772,7 +1801,7 @@
                 </div>
                 <div class="card-body">
                   <div *ngIf="isChangeMode" class="alert alert-danger py-2 px-3 mb-3 fw-semibold">
-                    <i class="fa-solid fa-lock me-2"></i><strong>โหมดโอนเปลี่ยนแปลง:</strong> ความสอดคล้องกับแผนยุทธศาสตร์ (ข้อ 3) และตัวชี้วัดโครงการ ไม่สามารถเปลี่ยนแปลงได้
+                    <i class="fa-solid fa-lock me-2"></i><strong>โหมดโอนเปลี่ยนแปลง:</strong> ความสอดคล้องกับแผนยุทธศาสตร์ (ข้อ 3) ไม่สามารถเปลี่ยนแปลงได้ (ตัวชี้วัดโครงการสามารถเปลี่ยนแปลงได้ตามลักษณะโครงการ)
                   </div>
                   <div class="row">
                     <div class="col-md-4">
@@ -1891,8 +1920,12 @@
                   </table>
                   <div class="row">
                     <div class="col-md-3">
-                      <label for="name"><strong><i class="fa-solid fa-chart-pie me-2 text-danger"></i>ตัวชี้วัดโครงการ
-                        </strong></label>
+                      <label for="name">
+                        <strong><i class="fa-solid fa-chart-pie me-2 text-danger"></i>ตัวชี้วัดโครงการ</strong>
+                        <span *ngIf="isChangeMode" class="badge bg-success bg-opacity-10 text-success border border-success-subtle ms-2">
+                          <i class="fa-solid fa-pen-to-square me-1"></i>แก้ไขได้
+                        </span>
+                      </label>
                     </div>
                     <div class="col-md-7">
                       <label for="name"><strong><i class="fa-solid fa-file-signature me-2 text-danger"></i>ชื่อตัวชี้วัด
@@ -1911,18 +1944,18 @@
                       <input type="hidden" name="PLINDICATOR_CODE" class="form-control"
                         [(ngModel)]="dataAdd.PLINDICATOR_CODE[i]">
                       <select name="PLPROJECTD_RSTATUS" id="PLPROJECTD_RSTATUS" class="form-select"
-                        [(ngModel)]="dataAdd.PLPROJECTD_RSTATUS[i]" [disabled]="isChangeMode">
+                        [(ngModel)]="dataAdd.PLPROJECTD_RSTATUS[i]">
                         <option [value]="2">ตัวชี้วัดโครงการ</option>
                         <option [value]="3">ตัวชี้วัดกลาง</option>
                       </select>
                     </div>
                     <div class="col-md-7">
                       <input type="text" name="PLPROJECTD_NAME" id="PLPROJECTD_NAME" class="form-control"
-                        placeholder="ชื่อตัวชี้วัด" [(ngModel)]="dataAdd.PLPROJECTD_NAME[i]" [disabled]="isChangeMode">
+                        placeholder="ชื่อตัวชี้วัด" [(ngModel)]="dataAdd.PLPROJECTD_NAME[i]">
                     </div>
                     <div class="col-md-2">
                       <input type="text" name="PLPROJECTD_VALUE" id="PLPROJECTD_VALUE" class="form-control"
-                        placeholder="ค่าเป้าหมาย" [(ngModel)]="dataAdd.PLPROJECTD_VALUE[i]" [disabled]="isChangeMode">
+                        placeholder="ค่าเป้าหมาย" [(ngModel)]="dataAdd.PLPROJECTD_VALUE[i]">
 
                     </div>
                   </div>
@@ -2391,11 +2424,14 @@
             </div>
           </div>
         </div>-->
+        </fieldset>
       </div>
       <div class="modal-footer">
         <button id="ModalClose" type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
         <!--  <button *ngIf="rowpbi" type="button" (click)="insertdata()" class="btn btn-primary">บันทึกข้อมูล</button>-->
-        <button type="button" (click)="updatedata()" class="btn btn-primary">บันทึกข้อมูล</button>
+        <button type="button" (click)="updatedata()" class="btn" [ngClass]="isCancelMode ? 'btn-danger' : 'btn-primary'">
+          {{ isCancelMode ? 'บันทึกเหตุผลการขอยกเลิก' : 'บันทึกข้อมูล' }}
+        </button>
       </div>
     </div>
   </div>
@@ -2648,19 +2684,19 @@
   <div class="modal-dialog modal-xl">
     <div class="modal-content">
       <div class="modal-header bg-primary">
-        <h5 class="modal-title text-white" id="exampleModalToggleLabel">{{ isChangeMode ? 'ดึงโครงการจากระบบคำขอ (เพื่อโอนเปลี่ยนแปลง)' : 'นำเข้าข้อมูล' }}</h5>
+        <h5 class="modal-title text-white" id="exampleModalToggleLabel">{{ isCancelMode ? 'ดึงโครงการจากระบบคำขอ (เพื่อขอยกเลิก)' : (isChangeMode ? 'ดึงโครงการจากระบบคำขอ (เพื่อโอนเปลี่ยนแปลง)' : 'นำเข้าข้อมูล') }}</h5>
         <button type="button" class="btn-close bg-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <div class="row g-2 mb-2">
-          <div align="right" [ngClass]="isChangeMode ? 'col-md-2' : 'col-md-3'">
+          <div align="right" [ngClass]="isAppPullMode ? 'col-md-2' : 'col-md-3'">
             <select name="y_code" id="y_code" class="form-select" [(ngModel)]="dataAdd.IMPRYEARASSET_CODE"
               (change)="fetchdatalistimport()">
               <option [value]="year.PLYEARBUDGET_CODE" *ngFor="let year of dataYearimport">{{year.PLYEARBUDGET_CODE}}
               </option>
             </select>
           </div>
-          <div *ngIf="isChangeMode" class="col-md-3">
+          <div *ngIf="isAppPullMode" class="col-md-3">
             <select name="imp_alloc_type" id="imp_alloc_type" class="form-select" [(ngModel)]="dataAdd.IMPRPLPROJECT_TYPE"
               (change)="fetchdatalistimport()">
               <option value="">ทุกประเภท (ประจำปี / ระหว่างปี)</option>
@@ -2669,13 +2705,13 @@
               <option value="2">โอนเปลี่ยนแปลง (เคยเปลี่ยนแล้ว)</option>
             </select>
           </div>
-          <div align="right" [ngClass]="isChangeMode ? 'col-md-5' : 'col-md-7'">
+          <div align="right" [ngClass]="isAppPullMode ? 'col-md-5' : 'col-md-7'">
             <input type="text" class="form-control" (keyup)="fetchdatalistimport()" placeholder="ค้นหาข้อมูล"
               [(ngModel)]="dataAdd.searchimport">
           </div>
           <div align="right" class="col-md-2">
             <button type="button" (click)="insertdataimport()" class="btn btn-danger"><i class="fa fa-plus-circle">
-                {{ isChangeMode ? 'ดึงโครงการที่เลือก' : 'นำเข้าข้อมูล' }}</i></button>
+                {{ isCancelMode ? 'ดึงเพื่อขอยกเลิก' : (isChangeMode ? 'ดึงโครงการที่เลือก' : 'นำเข้าข้อมูล') }}</i></button>
           </div>
         </div>
         <div class="row justify-content-center center-screen" *ngIf="loadingimport">
@@ -2707,16 +2743,17 @@
                   <i class="fa-solid fa-arrows-rotate me-1"></i>โอนเปลี่ยนแปลง (ครั้งที่ {{p.PRPLPROJECT_CHANGE_NUM}})
                 </span>
                 <span *ngIf="p.IS_CHANGING == 1"
-                  class="badge bg-warning text-dark border border-warning fw-semibold me-1">
-                  <i class="fa-solid fa-clock me-1"></i>อยู่ระหว่างโอนเปลี่ยนแปลง
+                  class="badge border fw-semibold me-1"
+                  [ngClass]="p.PENDING_TYPE == '3' ? 'bg-danger text-white border-danger' : 'bg-warning text-dark border-warning'">
+                  <i class="fa-solid me-1" [ngClass]="p.PENDING_TYPE == '3' ? 'fa-ban' : 'fa-clock'"></i>{{ p.PENDING_TYPE == '3' ? 'อยู่ระหว่างขอยกเลิก' : 'อยู่ระหว่างโอนเปลี่ยนแปลง' }}
                 </span>
-                <i class="text-secondary" *ngIf="!isChangeMode && p.STF_FNAME">[{{p.STF_FNAME}}]</i>
+                <i class="text-secondary" *ngIf="!isAppPullMode && p.STF_FNAME">[{{p.STF_FNAME}}]</i>
               </td>
               <td align="right">{{p.PRASSET_MONEY| number : '1.2-2'}}</td>
               <td width="6%" align="center">
                 <input class="form-check-input filled-in" name="cnk_code" id="cnk_code4" type="checkbox"
                   [(ngModel)]="dataAdd.checkimport[i]" [disabled]="p.IS_CHANGING == 1"
-                  [title]="p.IS_CHANGING == 1 ? 'อยู่ระหว่างโอนเปลี่ยนแปลง' : ''">
+                  [title]="p.IS_CHANGING == 1 ? (p.PENDING_TYPE == '3' ? 'อยู่ระหว่างขอยกเลิก' : 'อยู่ระหว่างโอนเปลี่ยนแปลง') : ''">
                 <input name="IMPORTASSET_CODE" type="hidden" id="IMPORTASSET_CODE" size="10"
                   [(ngModel)]="dataAdd.IMPORTASSET_CODE[i]" />
 

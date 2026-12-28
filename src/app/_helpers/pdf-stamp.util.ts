@@ -56,6 +56,18 @@ export function resolveAllocationWatermark(
   if (!val) {
     return '';
   }
+  if (val.includes('ยกเลิก') || val === '3') {
+    if (inferredCategory === 'asset') {
+      return 'ยกเลิกครุภัณฑ์';
+    }
+    if (inferredCategory === 'building') {
+      return 'ยกเลิกสิ่งก่อสร้าง';
+    }
+    if (inferredCategory === 'project') {
+      return 'ยกเลิกโครงการ';
+    }
+    return 'ยกเลิกรายการ';
+  }
   if (val.includes('เปลี่ยนแปลง') || val === '2') {
     if (inferredCategory === 'asset') {
       let baseText = 'เปลี่ยนแปลงครุภัณฑ์';

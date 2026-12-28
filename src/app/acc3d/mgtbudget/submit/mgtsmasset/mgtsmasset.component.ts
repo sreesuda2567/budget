@@ -4,6 +4,7 @@ import { TokenStorageService } from '../../../../_services/token-storage.service
 import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
 import { PDFDocument } from 'pdf-lib';
 import { resolveAllocationWatermark, stampReportPages } from '../../../../_helpers/pdf-stamp.util';
+import { generateAssetDiffPdfBlob, ProjectDiffResponse } from '../../../../_helpers/project-diff-pdf.util';
 import { first, map, startWith } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 import { Router, ActivatedRoute, ParamMap } from '@angular/router';
@@ -45,6 +46,7 @@ export class MgtsmassetComponent implements OnInit, OnDestroy {
     }, 0);
   }
   url = "/acc3d/mgtbudget/submit/smasset.php";
+  diffUrl = "/acc3d/mgtbudget/budget/asset_diff.php";
   url1 = "/acc3d/mgtbudget/userpermission.php";
   previewPdfUrl: string = '';
     safePdfUrl: SafeResourceUrl = '';
@@ -400,6 +402,65 @@ fetchdata() {
     this.safePdfUrl = '';
     this.safePdfOpenUrl = '';
     this.loadingPdf = false;
+  }
+
+  previewDiffPdf(item: any, source: 'request' | 'app' = 'request') {
+    const code = item?.PRASSET_CODE;
+    if (!code) {
+      Swal.fire('แจ้งเตือน', 'ไม่พบรหัสครุภัณฑ์สำหรับเปรียบเทียบ', 'warning');
+      return;
+    }
+    const reqId = ++this.pdfRequestSeq;
+    if (this.currentBlobUrl) {
+      URL.revokeObjectURL(this.currentBlobUrl);
+      this.currentBlobUrl = '';
+    }
+    this.previewPdfUrl = 'diff://' + code;
+    this.safePdfUrl = '';
+    this.safePdfOpenUrl = '';
+    this.loadingPdf = true;
+
+    this.apiService
+      .getdata({ opt: 'readdiff', PRASSET_CODE: code, source }, this.diffUrl)
+      .pipe(first())
+      .subscribe(
+        async (res: any) => {
+          if (reqId !== this.pdfRequestSeq) {
+            return;
+          }
+          if (!res || res.status != 1) {
+            this.closePdfPreview();
+            Swal.fire('แจ้งเตือน', res?.message || 'ไม่พบข้อมูลเปรียบเทียบการเปลี่ยนแปลง', 'warning');
+            return;
+          }
+          try {
+            const blob = await generateAssetDiffPdfBlob(res as ProjectDiffResponse);
+            if (reqId !== this.pdfRequestSeq) {
+              return;
+            }
+            const blobUrl = URL.createObjectURL(blob);
+            this.currentBlobUrl = blobUrl;
+            this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl + '#navpanes=0');
+            this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(blobUrl);
+          } catch (err) {
+            console.error('สร้างรายงานเปรียบเทียบ PDF ไม่สำเร็จ:', err);
+            if (reqId === this.pdfRequestSeq) {
+              this.closePdfPreview();
+              Swal.fire('ผิดพลาด', 'ไม่สามารถสร้างไฟล์ PDF เปรียบเทียบได้', 'error');
+            }
+          } finally {
+            if (reqId === this.pdfRequestSeq) {
+              this.loadingPdf = false;
+            }
+          }
+        },
+        () => {
+          if (reqId === this.pdfRequestSeq) {
+            this.closePdfPreview();
+            Swal.fire('ผิดพลาด', 'ไม่สามารถโหลดข้อมูลเปรียบเทียบจากเซิร์ฟเวอร์ได้', 'error');
+          }
+        }
+      );
   }
 
 }

@@ -106,6 +106,7 @@
                 <td class="text-nowrap">{{ p.type }}</td>
                 <td>
                   <div class="project-name">{{ p.PRREGISPROJECT_NAME }}</div>
+                  <div *ngIf="p.CANCEL_REASON" class="project-note text-danger small mt-1"><i class="fa-solid fa-ban me-1"></i>เหตุผลขอยกเลิก: {{ p.CANCEL_REASON }}</div>
                   <div *ngIf="p.PRASSET_NOTE" class="project-note">({{ p.PRASSET_NOTE }} : {{ p.PRASSETFAC_DATE }})</div>
                 </td>
                 <td class="text-center text-nowrap">{{ p.PLYEARBUDGET_CODE }}</td>
@@ -115,7 +116,14 @@
                 </td>
                 <td class="text-center text-nowrap">{{ p.CRPART_TNAME }}</td>
                 <td>{{ p.PLGPRODUCT_SHORTNAME }}</td>
-                <td class="text-center text-nowrap">{{ p.PLPROJECTST_NAME }}<ng-container *ngIf="p.PRPLPROJECT_CHANGE_NUM > 0"> (ครั้งที่ {{ p.PRPLPROJECT_CHANGE_NUM }})</ng-container></td>
+                <td class="text-center text-nowrap">
+                  <span *ngIf="p.PRPLPROJECT_TYPE == '3' || p.PLPROJECTST_NAME?.indexOf('ยกเลิก') !== -1" class="badge bg-danger text-white">
+                    <i class="fa-solid fa-ban me-1"></i>{{ p.PLPROJECTST_NAME || 'ยกเลิก' }}
+                  </span>
+                  <ng-container *ngIf="p.PRPLPROJECT_TYPE != '3' && p.PLPROJECTST_NAME?.indexOf('ยกเลิก') === -1">
+                    {{ p.PLPROJECTST_NAME }}<ng-container *ngIf="p.PRPLPROJECT_CHANGE_NUM > 0"> (ครั้งที่ {{ p.PRPLPROJECT_CHANGE_NUM }})</ng-container>
+                  </ng-container>
+                </td>
                 <td class="text-end money-cell">{{ p.PRPLPROJECT_MONEY | number : '1.2-2' }}</td>
                 <td class="text-center">
                   <div class="action-btn-group">
