@@ -1,0 +1,545 @@
+<div class="shadow alert border bg-white mx-4 mt-4 rounded-3" role="alert">
+  <!-- Header -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+      <h5 class="fw-bold mb-1 d-flex flex-wrap align-items-center gap-2">
+        <i class="fa-solid fa-file-pen text-primary"></i>
+        <span>บันทึกข้อความ</span>
+        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle rounded-pill px-3 py-1 fs-6 fw-normal">
+          <i class="fa-solid me-1" [ngClass]="categoryIcon"></i>{{ categoryLabel }}
+        </span>
+        <span class="badge rounded-pill px-3 py-1 fs-6 fw-normal" [ngClass]="typeBadgeClass">
+          {{ typeLabel }}
+        </span>
+      </h5>
+      <small class="text-muted">ดึงรายการที่นำส่งข้อมูลแล้ว (สถานะ 6) เฉพาะรายการที่ท่านจัดทำ เพื่อสร้างบันทึกข้อความเสนอพิจารณา</small>
+    </div>
+    <button type="button" class="btn btn-primary rounded-pill px-4 shadow-sm"
+      data-bs-toggle="modal" data-bs-target="#modalMemo" (click)="openCreateModal()">
+      <i class="fa-solid fa-plus-circle me-1"></i>สร้างบันทึกข้อความ
+    </button>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="alert alert-info shadow-sm rounded-3 mb-3">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label fw-bold mb-1">คณะ / หน่วยงาน</label>
+        <select class="form-select rqt-control" [(ngModel)]="filterFacultyCode" (change)="fetchMemos()">
+          <option *ngFor="let fac of dataFac" [value]="fac.FACULTY_CODE">{{ fac.FACULTY_TNAME }}</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-bold mb-1">ปีงบประมาณ</label>
+        <select class="form-select rqt-control" [(ngModel)]="filterYear" (change)="fetchMemos()">
+          <option *ngFor="let y of dataMyear" [value]="y.PLYEARBUDGET_CODE">{{ y.PLYEARBUDGET_CODE }}</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-bold mb-1">ค้นหา</label>
+        <input type="text" class="form-control rqt-control" placeholder="เลขที่ / เรื่อง / ชื่อรายการ..."
+          [(ngModel)]="searchTerm">
+      </div>
+      <div class="col-md-2" *ngIf="canViewFacultyAll">
+        <div class="form-check form-switch mb-2">
+          <input class="form-check-input" type="checkbox" id="onlyMyItemsToggle" [(ngModel)]="onlyMyItems"
+            (change)="fetchMemos()">
+          <label class="form-check-label small fw-semibold" for="onlyMyItemsToggle">เฉพาะที่ฉันทำ</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="text-center py-4" *ngIf="loadingMemos">
+    <div class="spinner-border text-primary" role="status"></div>
+    <div class="text-muted small mt-2">กำลังโหลดรายการบันทึกข้อความ...</div>
+  </div>
+
+  <!-- Saved Memos Table -->
+  <div class="memo-table-wrap" *ngIf="!loadingMemos">
+    <table class="table align-middle memo-table">
+      <thead>
+        <tr>
+          <th class="text-center" width="5%">#</th>
+          <th width="16%">ที่ / วันที่</th>
+          <th>เรื่อง</th>
+          <th width="26%">รายการที่ผูก</th>
+          <th class="text-end" width="13%">งบประมาณรวม</th>
+          <th class="text-center" width="12%">จัดการ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let m of filteredMemos; let i = index">
+          <td class="text-center">
+            <span class="row-index-badge">{{ i + 1 }}</span>
+          </td>
+          <td>
+            <div class="fw-semibold text-dark">{{ m.MEMO_DOCNO || '-' }}</div>
+            <div class="small text-muted">{{ formatThaiDateShort(m.MEMO_DATE) }}</div>
+          </td>
+          <td>
+            <div class="fw-medium text-dark">{{ m.MEMO_SUBJECT || '-' }}</div>
+            <div class="small text-muted" *ngIf="m.REF_BOOK_NO">
+              <i class="fa-solid fa-link me-1 text-primary"></i>อ้างถึง: {{ m.REF_BOOK_NO }}
+            </div>
+            <div class="small text-muted" *ngIf="m.CREATOR_NAME">
+              <i class="fa-regular fa-user me-1"></i>{{ m.CREATOR_NAME }}
+            </div>
+          </td>
+          <td>
+            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle rounded-pill mb-1">
+              {{ m.ITEM_COUNT || 0 }} รายการ
+            </span>
+            <div class="small text-secondary" *ngIf="m.items && m.items.length > 0">
+              {{ m.items[0].ITEM_NAME }}<span *ngIf="m.items.length > 1"> และอื่น ๆ</span>
+            </div>
+          </td>
+          <td class="text-end money-cell">{{ m.TOTAL_MONEY | number : '1.2-2' }}</td>
+          <td class="text-center">
+            <div class="d-inline-flex gap-1">
+              <button type="button" class="act-btn act-pdf" title="พรีวิว PDF บันทึกข้อความ"
+                (click)="previewSavedMemo(m)">
+                <i class="fa-solid fa-file-pdf"></i>
+              </button>
+              <button type="button" class="act-btn act-edit" title="แก้ไข"
+                data-bs-toggle="modal" data-bs-target="#modalMemo" (click)="openEditModal(m)">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button type="button" class="act-btn act-delete" title="ลบ" (click)="deleteMemo(m)">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="filteredMemos.length === 0" class="memo-empty-row">
+          <td colspan="6">
+            <i class="fa-regular fa-folder-open fa-lg mb-2 d-block"></i>
+            ยังไม่มีบันทึกข้อความ — กดปุ่ม "สร้างบันทึกข้อความ" เพื่อเริ่มต้น
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Create/Edit Memo Modal -->
+<div class="modal fade" data-bs-focus="false" data-bs-backdrop="static" data-bs-keyboard="false"
+  id="modalMemo" tabindex="-1" aria-labelledby="modalMemoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-fullscreen modal-dialog-scrollable">
+    <div class="modal-content rqt-modal-content">
+      <div class="modal-header rqt-modal-header">
+        <h5 class="modal-title rqt-modal-title" id="modalMemoLabel">
+          <span class="rqt-modal-title-icon"><i class="fa-solid fa-file-pen"></i></span>
+          <span>{{ isEditing ? 'แก้ไขบันทึกข้อความ' : 'สร้างบันทึกข้อความ' }} — {{ categoryLabel }} ({{ typeLabel }})</span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body rqt-modal-body">
+        <div class="rqt-modal-container">
+
+          <!-- Card 1: เลือกรายการที่นำส่งแล้ว -->
+          <div class="rqt-section-card">
+            <div class="rqt-section-header">
+              <div class="rqt-section-heading">
+                <span class="rqt-step-badge">1</span>
+                <h6 class="rqt-section-title">เลือก{{ categoryLabel }}ที่นำส่งแล้ว (เลือกได้หลายรายการ)</h6>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle rounded-pill px-3 py-2">
+                  เลือกแล้ว {{ selectedItems.length }} รายการ
+                </span>
+                <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle rounded-pill px-3 py-2">
+                  รวม {{ selectedTotalMoney | number : '1.2-2' }} บาท
+                </span>
+              </div>
+            </div>
+
+            <div class="mb-2">
+              <input type="text" class="form-control rqt-control" placeholder="ค้นหาชื่อรายการ / แหล่งเงิน / ผลผลิต..."
+                [(ngModel)]="eligibleSearch">
+            </div>
+
+            <div class="text-center py-3" *ngIf="loadingEligible">
+              <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+              <span class="text-muted small">กำลังโหลดรายการที่นำส่งแล้ว...</span>
+            </div>
+
+            <div class="memo-pick-scroll" *ngIf="!loadingEligible">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light sticky-top">
+                  <tr>
+                    <th class="text-center" width="6%">เลือก</th>
+                    <th>ชื่อ{{ categoryLabel }}</th>
+                    <th width="22%">แหล่งเงิน / ผลผลิต</th>
+                    <th class="text-end" width="15%">งบประมาณ (บาท)</th>
+                    <th class="text-center" width="16%">สถานะ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let it of filteredEligibleItems"
+                    [class.memo-selected-row]="isItemSelected(it.ITEM_CODE)"
+                    [class.memo-locked-row]="isItemLocked(it)"
+                    (click)="toggleItem(it)" style="cursor: pointer;">
+                    <td class="text-center" (click)="$event.stopPropagation()">
+                      <input type="checkbox" class="form-check-input modal-check-input"
+                        [checked]="isItemSelected(it.ITEM_CODE)"
+                        [disabled]="isItemLocked(it)"
+                        (change)="toggleItem(it)">
+                    </td>
+                    <td>
+                      <div class="fw-medium text-dark">{{ it.ITEM_NAME }}</div>
+                      <div class="small text-muted" *ngIf="it.CREATOR_NAME">
+                        <i class="fa-regular fa-user me-1"></i>{{ it.CREATOR_NAME }}
+                      </div>
+                      <div class="d-flex flex-wrap gap-1 mt-1" *ngIf="memoType === '2' || memoType === '3'">
+                        <span class="badge rounded-pill"
+                          [ngClass]="it.ORIG_TYPE === '1' ? 'bg-info bg-opacity-10 text-info border border-info-subtle' : 'bg-secondary bg-opacity-10 text-secondary border'">
+                          ต้นทาง: {{ it.ORIG_TYPE === '1' ? 'ระหว่างปี (อนุมัติ)' : 'ประจำปี (แจ้งจัดสรร)' }}
+                        </span>
+                        <span *ngIf="it.CHANGE_NUM > 0" class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle rounded-pill">
+                          เปลี่ยนแปลงครั้งที่ {{ it.CHANGE_NUM }}
+                        </span>
+                      </div>
+                    </td>
+                    <td class="small">
+                      <div class="text-primary fw-medium">{{ it.PLINCOME_NAME || '-' }}</div>
+                      <div class="text-muted">{{ it.PLGPRODUCT_NAME || '-' }}</div>
+                    </td>
+                    <td class="text-end money-cell">{{ it.ITEM_MONEY | number : '1.2-2' }}</td>
+                    <td class="text-center">
+                      <span *ngIf="isItemLocked(it)" class="badge bg-warning text-dark rounded-pill">
+                        <i class="fa-solid fa-lock me-1"></i>ออกบันทึกแล้ว ({{ it.USED_MEMO_DOCNO || it.USED_MEMO_CODE }})
+                      </span>
+                      <span *ngIf="!isItemLocked(it)" class="badge bg-success bg-opacity-10 text-success border border-success-subtle rounded-pill">
+                        นำส่งแล้ว
+                      </span>
+                    </td>
+                  </tr>
+                  <tr *ngIf="filteredEligibleItems.length === 0">
+                    <td colspan="5" class="text-center text-muted py-4">
+                      ไม่พบรายการ{{ categoryLabel }} ({{ typeLabel }}) ที่นำส่งข้อมูลแล้วในปีงบประมาณ {{ filterYear }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Card 2: ข้อมูลหัวบันทึกข้อความ -->
+          <div class="rqt-section-card">
+            <div class="rqt-section-header">
+              <div class="rqt-section-heading">
+                <span class="rqt-step-badge">2</span>
+                <h6 class="rqt-section-title">ข้อมูลหัวบันทึกข้อความ</h6>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                (click)="autoGenerateSubject(true)" [disabled]="selectedItems.length === 0">
+                <i class="fa-solid fa-wand-magic-sparkles me-1"></i>สร้างชื่อเรื่องอัตโนมัติ
+              </button>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-8">
+                <label class="rqt-field-label">ส่วนราชการ</label>
+                <input type="text" class="form-control rqt-control" [(ngModel)]="form.MEMO_ORG" placeholder="ชื่อส่วนราชการ / หน่วยงาน">
+              </div>
+              <div class="col-md-4">
+                <label class="rqt-field-label">โทร.</label>
+                <input type="text" class="form-control rqt-control" [(ngModel)]="form.MEMO_PHONE" placeholder="หมายเลขโทรศัพท์">
+              </div>
+              <div class="col-md-4">
+                <label class="rqt-field-label">ที่ (เลขที่บันทึกข้อความ)</label>
+                <input type="text" class="form-control rqt-control" [(ngModel)]="form.MEMO_DOCNO" placeholder="อว 0655.xx/xxx">
+              </div>
+              <div class="col-md-3">
+                <label class="rqt-field-label">วันที่</label>
+                <input type="date" class="form-control rqt-control" [(ngModel)]="form.MEMO_DATE">
+              </div>
+              <div class="col-md-5">
+                <label class="rqt-field-label">เรียน</label>
+                <input type="text" class="form-control rqt-control" [(ngModel)]="form.MEMO_TO"
+                  placeholder="อธิการบดีมหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย">
+              </div>
+              <div class="col-md-12">
+                <label class="rqt-field-label">เรื่อง <span class="text-danger">*</span></label>
+                <input type="text" class="form-control rqt-control" [(ngModel)]="form.MEMO_SUBJECT"
+                  placeholder="ระบุเรื่องของบันทึกข้อความ">
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3A: เฉพาะ Type 1 สรุปงบประมาณอัตโนมัติ -->
+          <div class="rqt-section-card" *ngIf="memoType === '1'">
+            <div class="rqt-section-header">
+              <div class="rqt-section-heading">
+                <span class="rqt-step-badge">3</span>
+                <h6 class="rqt-section-title">ข้อมูลการใช้งบประมาณ (ดึงอัตโนมัติจากรายการที่เลือก)</h6>
+              </div>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <div class="rqt-sub-panel h-100">
+                  <div class="small text-muted mb-1">งบประมาณ (PLINCOME_CODE)</div>
+                  <div class="fw-semibold text-primary">{{ uniqueIncomesSummary }}</div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="rqt-sub-panel h-100">
+                  <div class="small text-muted mb-1">ปีงบประมาณ (PLYEARBUDGET_CODE)</div>
+                  <div class="fw-semibold text-dark">พ.ศ. {{ filterYear || '-' }}</div>
+                </div>
+              </div>
+              <div class="col-md-5">
+                <div class="rqt-sub-panel h-100">
+                  <div class="small text-muted mb-1">ผลผลิต (PLGPRODUCT_CODE)</div>
+                  <div class="fw-semibold text-dark">{{ uniqueProductsSummary }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3B: เฉพาะ Type 2 & 3 หนังสืออ้างอิงจาก MASSAGEBOX -->
+          <div class="rqt-section-card" *ngIf="memoType === '2' || memoType === '3'">
+            <div class="rqt-section-header">
+              <div class="rqt-section-heading">
+                <span class="rqt-step-badge">3</span>
+                <h6 class="rqt-section-title">หนังสืออ้างอิง (เชื่อมจากระบบสารบรรณ MASSAGEBOX)</h6>
+              </div>
+              <button type="button" class="btn btn-sm btn-primary rounded-pill px-3"
+                (click)="showRefBookPicker = !showRefBookPicker; showRefBookPicker && fetchRefBooks()">
+                <i class="fa-solid fa-book-open me-1"></i>{{ showRefBookPicker ? 'ซ่อนรายการหนังสือ' : 'เลือกจากระบบสารบรรณ' }}
+              </button>
+            </div>
+
+            <!-- Picker dropdown panel -->
+            <div class="rqt-sub-panel mb-3" *ngIf="showRefBookPicker">
+              <div class="d-flex gap-2 mb-2">
+                <input type="text" class="form-control rqt-control" placeholder="ค้นหาเลขที่หนังสือ หรือชื่อเรื่อง..."
+                  [(ngModel)]="refBookSearch" (keyup.enter)="fetchRefBooks()">
+                <button type="button" class="btn btn-primary rounded-pill px-4 text-nowrap" (click)="fetchRefBooks()">
+                  <i class="fa-solid fa-magnifying-glass me-1"></i>ค้นหา
+                </button>
+              </div>
+              <div class="text-center py-3" *ngIf="loadingRefBooks">
+                <div class="spinner-border spinner-border-sm text-primary me-2"></div>กำลังค้นหาหนังสือ...
+              </div>
+              <div class="memo-pick-scroll" style="max-height: 220px;" *ngIf="!loadingRefBooks">
+                <table class="table table-sm table-hover align-middle mb-0 bg-white">
+                  <thead class="table-light sticky-top">
+                    <tr>
+                      <th width="18%">เลขที่หนังสือ</th>
+                      <th width="14%">ลงวันที่</th>
+                      <th>เรื่อง</th>
+                      <th class="text-center" width="16%">จัดการ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let b of refBooks">
+                      <td class="fw-semibold text-primary">{{ b.MASSAGE_NO }}</td>
+                      <td class="small">{{ formatThaiDateShort(b.MASSAGE_DATE) }}</td>
+                      <td class="small">{{ b.MASSAGE_NAME }}</td>
+                      <td class="text-center text-nowrap">
+                        <a *ngIf="b.MASSAGE_LINK" [href]="b.MASSAGE_LINK" target="_blank"
+                          class="btn btn-sm btn-outline-secondary rounded-pill px-2 me-1" title="เปิดไฟล์หนังสือ">
+                          <i class="fa-solid fa-file-pdf"></i>
+                        </a>
+                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3"
+                          (click)="selectRefBook(b)">เลือก</button>
+                      </td>
+                    </tr>
+                    <tr *ngIf="refBooks.length === 0">
+                      <td colspan="4" class="text-center text-muted py-3">ไม่พบหนังสือในระบบสารบรรณ</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="rqt-field-label">ตามหนังสือที่</label>
+                <input type="text" class="form-control rqt-control" [(ngModel)]="form.REF_BOOK_NO" placeholder="อว ...">
+              </div>
+              <div class="col-md-3">
+                <label class="rqt-field-label">ลงวันที่</label>
+                <input type="date" class="form-control rqt-control" [(ngModel)]="form.REF_BOOK_DATE">
+              </div>
+              <div class="col-md-5">
+                <label class="rqt-field-label">(๑) ประเภทข้อความ</label>
+                <div class="d-flex gap-2">
+                  <label class="rqt-radio-card py-2 px-3 flex-fill mb-0" [class.selected]="form.REF_ALLOC_KIND === '0'">
+                    <input type="radio" class="form-check-input" name="allocKind" value="0" [(ngModel)]="form.REF_ALLOC_KIND">
+                    <span class="small fw-semibold">แจ้งจัดสรร (ประจำปี)</span>
+                  </label>
+                  <label class="rqt-radio-card py-2 px-3 flex-fill mb-0" [class.selected]="form.REF_ALLOC_KIND === '1'">
+                    <input type="radio" class="form-check-input" name="allocKind" value="1" [(ngModel)]="form.REF_ALLOC_KIND">
+                    <span class="small fw-semibold">อนุมัติ (ระหว่างปี)</span>
+                  </label>
+                </div>
+              </div>
+              <div class="col-md-12">
+                <label class="rqt-field-label">เรื่อง (ตามหนังสืออ้างอิง)</label>
+                <div class="input-group">
+                  <input type="text" class="form-control rqt-control" [(ngModel)]="form.REF_BOOK_SUBJECT" placeholder="เรื่องตามหนังสืออ้างอิง">
+                  <a *ngIf="form.REF_BOOK_LINK" [href]="form.REF_BOOK_LINK" target="_blank"
+                    class="btn btn-outline-primary" title="เปิดไฟล์หนังสืออ้างอิง">
+                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>ดูไฟล์
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4: เนื้อหา / เหตุผล / หัวข้อเปลี่ยนแปลง -->
+          <div class="rqt-section-card">
+            <div class="rqt-section-header">
+              <div class="rqt-section-heading">
+                <span class="rqt-step-badge">4</span>
+                <h6 class="rqt-section-title">เหตุผล / รายละเอียดในบันทึกข้อความ</h6>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="rqt-field-label">
+                {{ memoType === '1' ? 'เนื่องด้วย (เหตุผลความจำเป็นในการขออนุมัติเพิ่มระหว่างปี)' : (memoType === '2' ? 'เนื่องจาก (เหตุผลในการขอเปลี่ยนแปลงรายละเอียด)' : 'เนื่องจาก (เหตุผลในการขอยกเลิก)') }}
+              </label>
+              <textarea class="form-control rqt-control" rows="3" [(ngModel)]="form.MEMO_REASON"
+                placeholder="ระบุเหตุผลความจำเป็น..."></textarea>
+            </div>
+
+            <!-- Type 2: Changed topics per item -->
+            <div *ngIf="memoType === '2' && selectedItems.length > 0" class="mb-3">
+              <label class="rqt-field-label mb-2">
+                <i class="fa-solid fa-code-compare text-primary me-1"></i>หัวข้อที่เปลี่ยนแปลง (ดึงจากระบบเปรียบเทียบอัตโนมัติ — ติ๊กเลือก/แก้ไข/เพิ่มได้)
+              </label>
+              <div class="rqt-sub-panel mb-2" *ngFor="let it of selectedItems; let idx = index">
+                <div class="fw-semibold text-dark mb-2">{{ idx + 1 }}. {{ it.ITEM_NAME }}</div>
+                <div *ngIf="itemDiffLoadingMap[it.ITEM_CODE]" class="small text-muted mb-2">
+                  <div class="spinner-border spinner-border-sm text-primary me-1"></div>กำลังดึงหัวข้อที่เปลี่ยนแปลง...
+                </div>
+                <div class="d-flex flex-column gap-2 mb-2" *ngIf="!itemDiffLoadingMap[it.ITEM_CODE]">
+                  <div class="d-flex align-items-center gap-2" *ngFor="let tp of (itemDiffTopicsMap[it.ITEM_CODE] || []); let tIdx = index">
+                    <input type="checkbox" class="form-check-input mt-0" [(ngModel)]="tp.checked">
+                    <input type="text" class="form-control form-control-sm rqt-control" [(ngModel)]="tp.label">
+                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2"
+                      (click)="removeTopic(it.ITEM_CODE, tIdx)" title="ลบหัวข้อ">
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
+                  <div *ngIf="(itemDiffTopicsMap[it.ITEM_CODE] || []).length === 0" class="small text-muted">
+                    ยังไม่พบหัวข้อที่เปลี่ยนแปลงอัตโนมัติ — สามารถพิมพ์เพิ่มเองด้านล่างได้
+                  </div>
+                </div>
+                <div class="d-flex gap-2">
+                  <input type="text" class="form-control form-control-sm rqt-control"
+                    placeholder="เพิ่มหัวข้อที่เปลี่ยนแปลงเอง เช่น ระยะเวลาดำเนินโครงการ..."
+                    [(ngModel)]="itemCustomTopicDraftMap[it.ITEM_CODE]"
+                    (keyup.enter)="addCustomTopic(it.ITEM_CODE)">
+                  <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 text-nowrap"
+                    (click)="addCustomTopic(it.ITEM_CODE)">
+                    <i class="fa-solid fa-plus me-1"></i>เพิ่ม
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Multi-item PDF layout toggle -->
+            <div *ngIf="selectedItems.length >= 2" class="rqt-sub-panel">
+              <label class="rqt-field-label mb-2">
+                <i class="fa-solid fa-file-lines text-primary me-1"></i>รูปแบบการแสดงหลายรายการใน PDF (เลือก {{ selectedItems.length }} รายการ)
+              </label>
+              <div class="row g-2">
+                <div class="col-md-6">
+                  <label class="rqt-radio-card mb-0" [class.selected]="form.MEMO_MULTI_STYLE === 'table'">
+                    <input type="radio" class="form-check-input" name="multiStyle" value="table" [(ngModel)]="form.MEMO_MULTI_STYLE">
+                    <div>
+                      <div class="fw-semibold">ตารางสรุป</div>
+                      <small class="text-muted">แสดงเป็นตารางพร้อมคอลัมน์งบประมาณและแถวรวมทั้งสิ้น</small>
+                    </div>
+                  </label>
+                </div>
+                <div class="col-md-6">
+                  <label class="rqt-radio-card mb-0" [class.selected]="form.MEMO_MULTI_STYLE === 'list'">
+                    <input type="radio" class="form-check-input" name="multiStyle" value="list" [(ngModel)]="form.MEMO_MULTI_STYLE">
+                    <div>
+                      <div class="fw-semibold">รายการข้อ ๑., ๒., ๓.</div>
+                      <small class="text-muted">แสดงเรียงเป็นข้อเลขไทย พร้อมรายละเอียดย่อยแต่ละรายการ</small>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 5: ผู้ลงนาม -->
+          <div class="rqt-section-card mb-0">
+            <div class="rqt-section-header">
+              <div class="rqt-section-heading">
+                <span class="rqt-step-badge">5</span>
+                <h6 class="rqt-section-title">ผู้ลงนาม</h6>
+              </div>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="rqt-field-label">ชื่อ-สกุล ผู้ลงนาม</label>
+                <input type="text" class="form-control rqt-control" [(ngModel)]="form.MEMO_SIGN_NAME"
+                  placeholder="ชื่อ-สกุล หัวหน้าหน่วยงาน">
+              </div>
+              <div class="col-md-6">
+                <label class="rqt-field-label">ตำแหน่ง</label>
+                <input type="text" class="form-control rqt-control" [(ngModel)]="form.MEMO_SIGN_POS"
+                  placeholder="หัวหน้าหน่วยงาน">
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="modal-footer rqt-modal-footer">
+        <button id="MemoModalClose" type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">
+          <i class="fa-solid fa-xmark me-1"></i>ปิด
+        </button>
+        <button type="button" class="btn btn-success rounded-pill px-4 shadow-sm" (click)="previewFromForm()">
+          <i class="fa-solid fa-file-pdf me-1"></i>พรีวิว PDF
+        </button>
+        <button type="button" class="btn btn-primary rounded-pill px-4 shadow-sm" (click)="saveMemo()" [disabled]="savingMemo">
+          <i class="fa-solid fa-floppy-disk me-1"></i>{{ savingMemo ? 'กำลังบันทึก...' : 'บันทึกข้อมูล' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PDF Preview Side Panel -->
+<div class="pdf-preview-overlay" *ngIf="previewPdfUrl" (click)="closePdfPreview()"></div>
+<div class="pdf-preview-panel" [class.open]="previewPdfUrl" [class.maximized]="isPdfMaximized">
+  <div class="pdf-preview-header">
+    <h5 class="mb-0 d-flex align-items-center fw-bold">
+      <i class="fa-solid fa-file-pdf me-2"></i>พรีวิวบันทึกข้อความ
+    </h5>
+    <div class="d-flex align-items-center gap-1">
+      <button type="button" class="btn btn-outline-light btn-sm" (click)="printPdf()" title="พิมพ์">
+        <i class="fa-solid fa-print me-1"></i>พิมพ์
+      </button>
+      <button type="button" class="btn btn-outline-light btn-sm" (click)="toggleMaximizePdf()" title="ขยายเต็มจอ">
+        <i class="fa-solid" [ngClass]="isPdfMaximized ? 'fa-compress' : 'fa-expand'"></i>
+      </button>
+      <a *ngIf="safePdfOpenUrl" [href]="safePdfOpenUrl" target="_blank" class="btn btn-outline-light btn-sm" title="เปิดแท็บใหม่">
+        <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>เปิดแท็บใหม่
+      </a>
+      <button type="button" class="btn btn-outline-light btn-sm" (click)="closePdfPreview()" title="ปิด">
+        <i class="fa-solid fa-xmark me-1"></i>ปิด
+      </button>
+    </div>
+  </div>
+  <div class="pdf-preview-body position-relative">
+    <div *ngIf="loadingPdf" class="d-flex flex-column align-items-center justify-content-center h-100 text-muted">
+      <div class="spinner-border text-primary mb-2" role="status"></div>
+      <div>กำลังสร้างไฟล์ PDF บันทึกข้อความ...</div>
+    </div>
+    <iframe *ngIf="!loadingPdf && safePdfUrl" id="memoPdfIframe" [src]="safePdfUrl" width="100%" height="100%"></iframe>
+  </div>
+</div>

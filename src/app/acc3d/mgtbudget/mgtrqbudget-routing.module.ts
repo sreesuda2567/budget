@@ -15,6 +15,7 @@ import { MgtsmassetComponent } from './submit/mgtsmasset/mgtsmasset.component';
 import { MgtappassetComponent } from './approve/mgtappasset/mgtappasset.component';
 import { MgtappbuildingComponent } from './approve/mgtappbuilding/mgtappbuilding.component';
 import { MgtappsmprojectComponent } from './approve/mgtappsmproject/mgtappsmproject.component';
+import { MgtmemoComponent } from './memo/mgtmemo/mgtmemo.component';
 const routes: Routes = [
     { path: '', component: MgtmenuComponent , children : [
     { path: 'regis_asset', component : RegisassetComponent , canActivate: [AuthGuard]},
@@ -30,6 +31,7 @@ const routes: Routes = [
     { path: 'appasset', component : MgtappassetComponent , canActivate: [AuthGuard]}, 
     { path: 'appbuilding', component : MgtappbuildingComponent , canActivate: [AuthGuard]},   
     { path: 'appproject', component : MgtappsmprojectComponent , canActivate: [AuthGuard]},  
+    { path: 'memo', component : MgtmemoComponent , canActivate: [AuthGuard]},
     { path: '**', redirectTo: '' }
   ]
 },

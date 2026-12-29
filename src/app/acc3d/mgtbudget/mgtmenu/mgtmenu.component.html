@@ -138,6 +138,98 @@
                   class="fa-solid fa-diagram-project me-2 text-warning"></i>โครงการ</a></li>
           </ul>
         </li>
+        <li class="nav-item dropdown" [class.show]="openDropdown === 'memo'">
+          <a class="nav-link dropdown-toggle" id="mgtDropdownMemo" role="button" tabindex="0"
+            [class.show]="openDropdown === 'memo'" [attr.aria-expanded]="openDropdown === 'memo'"
+            (click)="toggleDropdown('memo', $event)">
+            <i class="fa-solid fa-file-pen me-1 text-info"></i>บันทึกข้อความ
+          </a>
+          <ul class="dropdown-menu shadow" [class.show]="openDropdown === 'memo'" aria-labelledby="mgtDropdownMemo">
+            <!-- 1. ครุภัณฑ์ -->
+            <li class="dropdown-submenu" [class.show]="openSubmenu === 'memo_asset'">
+              <button type="button" class="dropdown-item submenu-trigger d-flex align-items-center justify-content-between"
+                [attr.aria-expanded]="openSubmenu === 'memo_asset'" (click)="toggleSubmenu('memo_asset', $event)">
+                <span>
+                  <i class="fa-solid fa-computer me-2 text-primary"></i>ครุภัณฑ์
+                </span>
+                <i class="fa-solid fa-chevron-right submenu-arrow ms-2"></i>
+              </button>
+              <ul class="dropdown-menu" [class.show]="openSubmenu === 'memo_asset'">
+                <li>
+                  <a class="dropdown-item" [routerLink]="['memo']" [queryParams]="{ category: 'asset', type: 1 }" (click)="closeAllMenus()">
+                    <i class="fa-solid fa-circle-plus me-2 text-success"></i>อนุมัติเพิ่มระหว่างปี
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item" [routerLink]="['memo']" [queryParams]="{ category: 'asset', type: 2 }" (click)="closeAllMenus()">
+                    <i class="fa-solid fa-arrows-rotate me-2 text-warning"></i>เปลี่ยนแปลงครุภัณฑ์
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item text-danger" [routerLink]="['memo']" [queryParams]="{ category: 'asset', type: 3 }" (click)="closeAllMenus()">
+                    <i class="fa-solid fa-ban me-2 text-danger"></i>ยกเลิกครุภัณฑ์
+                  </a>
+                </li>
+              </ul>
+            </li>
+
+            <!-- 2. สิ่งก่อสร้าง -->
+            <li class="dropdown-submenu" [class.show]="openSubmenu === 'memo_building'">
+              <button type="button" class="dropdown-item submenu-trigger d-flex align-items-center justify-content-between"
+                [attr.aria-expanded]="openSubmenu === 'memo_building'" (click)="toggleSubmenu('memo_building', $event)">
+                <span>
+                  <i class="fa-solid fa-building me-2 text-success"></i>สิ่งก่อสร้าง
+                </span>
+                <i class="fa-solid fa-chevron-right submenu-arrow ms-2"></i>
+              </button>
+              <ul class="dropdown-menu" [class.show]="openSubmenu === 'memo_building'">
+                <li>
+                  <a class="dropdown-item" [routerLink]="['memo']" [queryParams]="{ category: 'building', type: 1 }" (click)="closeAllMenus()">
+                    <i class="fa-solid fa-circle-plus me-2 text-success"></i>อนุมัติเพิ่มระหว่างปี
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item" [routerLink]="['memo']" [queryParams]="{ category: 'building', type: 2 }" (click)="closeAllMenus()">
+                    <i class="fa-solid fa-arrows-rotate me-2 text-warning"></i>เปลี่ยนแปลงสิ่งก่อสร้าง
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item text-danger" [routerLink]="['memo']" [queryParams]="{ category: 'building', type: 3 }" (click)="closeAllMenus()">
+                    <i class="fa-solid fa-ban me-2 text-danger"></i>ยกเลิกสิ่งก่อสร้าง
+                  </a>
+                </li>
+              </ul>
+            </li>
+
+            <!-- 3. โครงการ -->
+            <li class="dropdown-submenu" [class.show]="openSubmenu === 'memo_project'">
+              <button type="button" class="dropdown-item submenu-trigger d-flex align-items-center justify-content-between"
+                [attr.aria-expanded]="openSubmenu === 'memo_project'" (click)="toggleSubmenu('memo_project', $event)">
+                <span>
+                  <i class="fa-solid fa-diagram-project me-2 text-warning"></i>โครงการ
+                </span>
+                <i class="fa-solid fa-chevron-right submenu-arrow ms-2"></i>
+              </button>
+              <ul class="dropdown-menu" [class.show]="openSubmenu === 'memo_project'">
+                <li>
+                  <a class="dropdown-item" [routerLink]="['memo']" [queryParams]="{ category: 'project', type: 1 }" (click)="closeAllMenus()">
+                    <i class="fa-solid fa-circle-plus me-2 text-success"></i>อนุมัติเพิ่มระหว่างปี
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item" [routerLink]="['memo']" [queryParams]="{ category: 'project', type: 2 }" (click)="closeAllMenus()">
+                    <i class="fa-solid fa-arrows-rotate me-2 text-warning"></i>เปลี่ยนแปลงโครงการ
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item text-danger" [routerLink]="['memo']" [queryParams]="{ category: 'project', type: 3 }" (click)="closeAllMenus()">
+                    <i class="fa-solid fa-ban me-2 text-danger"></i>ยกเลิกโครงการ
+                  </a>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </li>
         <li *ngIf="datastatus=='A' || datastatus=='1'" class="nav-item dropdown" [class.show]="openDropdown === 'approve'">
           <a class="nav-link dropdown-toggle" id="mgtDropdownApprove" role="button" tabindex="0"
             [class.show]="openDropdown === 'approve'" [attr.aria-expanded]="openDropdown === 'approve'"

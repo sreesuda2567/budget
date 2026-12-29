@@ -20,6 +20,7 @@ import { MgtsmassetComponent } from './submit/mgtsmasset/mgtsmasset.component';
 import { MgtappassetComponent } from './approve/mgtappasset/mgtappasset.component';
 import { MgtappbuildingComponent } from './approve/mgtappbuilding/mgtappbuilding.component';
 import { MgtappsmprojectComponent } from './approve/mgtappsmproject/mgtappsmproject.component';
+import { MgtmemoComponent } from './memo/mgtmemo/mgtmemo.component';
 
 
 
@@ -35,7 +36,8 @@ import { MgtappsmprojectComponent } from './approve/mgtappsmproject/mgtappsmproj
     MgtsmassetComponent,
     MgtappassetComponent,
     MgtappbuildingComponent,
-    MgtappsmprojectComponent
+    MgtappsmprojectComponent,
+    MgtmemoComponent
   ],
   imports: [
     CommonModule,

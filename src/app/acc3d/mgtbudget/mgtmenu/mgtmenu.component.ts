@@ -13,8 +13,8 @@ export class MgtmenuComponent implements OnInit {
   datastatusf:any;
   datastatusd:any;
   isMobileNavOpen = false;
-  openDropdown: 'regis' | 'budget' | 'submit' | 'approve' | null = null;
-  openSubmenu: 'asset' | 'building' | 'project' | null = null;
+  openDropdown: 'regis' | 'budget' | 'submit' | 'memo' | 'approve' | null = null;
+  openSubmenu: 'asset' | 'building' | 'project' | 'memo_asset' | 'memo_building' | 'memo_project' | null = null;
   constructor(
     private tokenStorage: TokenStorageService,
     private apiService: ApiPdoService,
@@ -56,14 +56,14 @@ export class MgtmenuComponent implements OnInit {
     }
   }
 
-  toggleDropdown(name: 'regis' | 'budget' | 'submit' | 'approve', event: Event): void {
+  toggleDropdown(name: 'regis' | 'budget' | 'submit' | 'memo' | 'approve', event: Event): void {
     event.preventDefault();
     event.stopPropagation();
     this.openDropdown = this.openDropdown === name ? null : name;
     this.openSubmenu = null;
   }
 
-  toggleSubmenu(name: 'asset' | 'building' | 'project', event: Event): void {
+  toggleSubmenu(name: 'asset' | 'building' | 'project' | 'memo_asset' | 'memo_building' | 'memo_project', event: Event): void {
     event.preventDefault();
     event.stopPropagation();
     this.openSubmenu = this.openSubmenu === name ? null : name;
