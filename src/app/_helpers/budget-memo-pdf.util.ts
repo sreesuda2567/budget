@@ -1,3 +1,6 @@
+import { PDFDocument } from 'pdf-lib';
+import { resolveAllocationWatermark, stampReportPages } from './pdf-stamp.util';
+
 export type MemoCategory = 'asset' | 'building' | 'project';
 export type MemoType = '1' | '2' | '3';
 export type MemoMultiStyle = 'table' | 'list';
@@ -16,6 +19,10 @@ export interface BudgetMemoItem {
   ITEM_MONEY: number;
   CHANGE_TOPICS?: string[];
   ITEM_REASON?: string;
+  PARENT_CODE?: string;
+  PARENT_TYPE?: string;
+  REPORT_URL?: string;
+  ORIG_REPORT_URL?: string;
 }
 
 export interface BudgetMemoData {
@@ -46,6 +53,260 @@ export interface BudgetMemoData {
 
 let cachedFontVfs: { [file: string]: string } | null = null;
 let cachedGarudaPng: string | null = null;
+let sarabunMeasureReady = false;
+
+async function ensureSarabunCanvasFont(): Promise<void> {
+  if (sarabunMeasureReady) {
+    return;
+  }
+  try {
+    const FontFaceCtor: any = (window as any).FontFace;
+    const docFonts: any = (document as any).fonts;
+    if (FontFaceCtor && docFonts) {
+      const face = new FontFaceCtor('THSarabunNewMeasure', 'url(assets/fonts/THSarabunNew.ttf)');
+      await face.load();
+      docFonts.add(face);
+    }
+  } catch {
+    // fallback to default canvas font metric
+  }
+  sarabunMeasureReady = true;
+}
+
+async function wrapTextIntoLines(text: string, maxWidthPt: number, fontSizePt: number): Promise<string[]> {
+  const cleaned = String(text ?? '').replace(/\r?\n/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!cleaned) {
+    return [''];
+  }
+  await ensureSarabunCanvasFont();
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    return [cleaned];
+  }
+  const fontSizePx = fontSizePt * (96 / 72);
+  ctx.font = `${fontSizePx}px THSarabunNewMeasure, THSarabunNew, sans-serif`;
+  // Slight safety factor so pdfmake never auto-wraps a line inside a single table row
+  const maxPx = maxWidthPt * (96 / 72) * 0.94;
+
+  const measure = (s: string) => ctx.measureText(s).width;
+  if (measure(cleaned) <= maxPx) {
+    return [cleaned];
+  }
+
+  let tokens: string[] = [];
+  const SegmenterCtor = (Intl as any)?.Segmenter;
+  if (SegmenterCtor) {
+    const seg = new SegmenterCtor('th', { granularity: 'word' });
+    tokens = Array.from(seg.segment(cleaned), (part: any) => String(part.segment));
+  } else {
+    tokens = cleaned.split(/(\s+)/);
+  }
+
+  const lines: string[] = [];
+  let current = '';
+
+  for (const tok of tokens) {
+    const next = current + tok;
+    if (current.trim() !== '' && measure(next.trimEnd()) > maxPx) {
+      lines.push(current.trimEnd());
+      const trimmedTok = tok.trimStart();
+      if (measure(trimmedTok) > maxPx) {
+        let piece = '';
+        for (const ch of Array.from(trimmedTok)) {
+          if (piece && measure(piece + ch) > maxPx) {
+            lines.push(piece);
+            piece = ch;
+          } else {
+            piece += ch;
+          }
+        }
+        current = piece;
+      } else {
+        current = trimmedTok;
+      }
+    } else {
+      current = next;
+    }
+  }
+  if (current.trim() !== '') {
+    lines.push(current.trimEnd());
+  }
+  return lines.length > 0 ? lines : [cleaned];
+}
+
+function makeMicroSpaceSpans(extraPt: number, spaceWidthPt: number, baseFontSize: number): any[] {
+  if (extraPt <= 0.08 || spaceWidthPt <= 0.1) {
+    return [];
+  }
+  const maxSinglePt = spaceWidthPt * (Math.min(15.5, baseFontSize - 0.5) / baseFontSize);
+  if (maxSinglePt <= 0.05) {
+    return [];
+  }
+  const spans: any[] = [];
+  let remaining = extraPt;
+  let guard = 0;
+  while (remaining > 0.08 && guard < 4) {
+    const chunkPt = Math.min(remaining, maxSinglePt);
+    const fs = Math.max(0.4, Math.min(15.5, (chunkPt / spaceWidthPt) * baseFontSize));
+    spans.push({ text: ' ', fontSize: Number(fs.toFixed(2)) });
+    remaining -= chunkPt;
+    guard++;
+  }
+  return spans;
+}
+
+async function buildJustifiedThaiParagraph(
+  rawText: string,
+  options?: { firstLineIndent?: number; contentWidthPt?: number; fontSizePt?: number; marginBottom?: number }
+): Promise<any> {
+  const firstLineIndent = options?.firstLineIndent ?? 52;
+  const contentWidthPt = options?.contentWidthPt ?? 473;
+  const fontSizePt = options?.fontSizePt ?? 16;
+  const marginBottom = options?.marginBottom ?? 8;
+
+  const cleaned = toThaiDigits(String(rawText ?? '').replace(/\r?\n/g, ' ').replace(/\s+/g, ' ').trim());
+  if (!cleaned) {
+    return { text: '', margin: [0, 0, 0, marginBottom] };
+  }
+
+  await ensureSarabunCanvasFont();
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    return { text: cleaned, leadingIndent: firstLineIndent, margin: [0, 0, 0, marginBottom] };
+  }
+
+  const pxPerPt = 96 / 72;
+  ctx.font = `${fontSizePt * pxPerPt}px THSarabunNewMeasure, THSarabunNew, sans-serif`;
+  const measurePt = (s: string) => ctx.measureText(s).width / pxPerPt;
+  const spaceWidthPt = Math.max(1.5, measurePt(' '));
+
+  // Tokenize into Thai/English words and explicit space tokens
+  let tokens: string[] = [];
+  const SegmenterCtor = (Intl as any)?.Segmenter;
+  if (SegmenterCtor) {
+    const seg = new SegmenterCtor('th', { granularity: 'word' });
+    tokens = Array.from(seg.segment(cleaned), (part: any) => String(part.segment));
+  } else {
+    tokens = cleaned.split(/(\s+)/).filter((t) => t.length > 0);
+  }
+
+  // Collapse multi-space tokens to single ' '
+  const normTokens: string[] = [];
+  for (const tok of tokens) {
+    if (/^\s+$/.test(tok)) {
+      if (normTokens.length > 0 && normTokens[normTokens.length - 1] !== ' ') {
+        normTokens.push(' ');
+      }
+    } else if (tok.length > 0) {
+      normTokens.push(tok);
+    }
+  }
+  if (normTokens[normTokens.length - 1] === ' ') {
+    normTokens.pop();
+  }
+
+  // Greedy line wrap using slightly conservative width so pdfmake never auto-wraps inside a line
+  const lines: string[][] = [];
+  let currentLine: string[] = [];
+  let currentWidth = 0;
+
+  const getLineLimit = (lineIdx: number) =>
+    (lineIdx === 0 ? Math.max(120, contentWidthPt - firstLineIndent) : contentWidthPt);
+
+  const flushLine = () => {
+    while (currentLine.length > 0 && currentLine[currentLine.length - 1] === ' ') {
+      currentLine.pop();
+    }
+    if (currentLine.length > 0) {
+      lines.push(currentLine);
+      currentLine = [];
+      currentWidth = 0;
+    }
+  };
+
+  for (const tok of normTokens) {
+    const tokW = tok === ' ' ? spaceWidthPt : measurePt(tok);
+    const wrapLimit = getLineLimit(lines.length) * 0.965;
+
+    if (currentLine.length === 0 && tok === ' ') {
+      continue;
+    }
+
+    if (currentLine.length > 0 && currentWidth + tokW > wrapLimit) {
+      flushLine();
+      if (tok === ' ') {
+        continue;
+      }
+    }
+
+    currentLine.push(tok);
+    currentWidth += tokW;
+  }
+  flushLine();
+
+  if (lines.length === 0) {
+    return { text: cleaned, leadingIndent: firstLineIndent, margin: [0, 0, 0, marginBottom] };
+  }
+
+  const stack: any[] = lines.map((lineTokens, idx) => {
+    const isFirst = idx === 0;
+    const isLast = idx === lines.length - 1;
+    const leftMargin = isFirst ? firstLineIndent : 0;
+    const bottomMargin = isLast ? marginBottom : 0;
+
+    if (isLast || lineTokens.length <= 1) {
+      return {
+        text: lineTokens.join(''),
+        fontSize: fontSizePt,
+        margin: [leftMargin, 0, 0, bottomMargin]
+      };
+    }
+
+    // Measure exact line width and count expandable gaps (both explicit spaces and word boundaries)
+    const rawLineW = lineTokens.reduce((sum, t) => sum + (t === ' ' ? spaceWidthPt : measurePt(t)), 0);
+    const targetW = getLineLimit(idx) * 0.985;
+    const extraTotalPt = targetW - rawLineW;
+
+    const gapCount = lineTokens.length - 1;
+    if (extraTotalPt <= 0.4 || gapCount <= 0) {
+      return {
+        text: lineTokens.join(''),
+        fontSize: fontSizePt,
+        margin: [leftMargin, 0, 0, bottomMargin]
+      };
+    }
+
+    const gapAddPt = Math.min(extraTotalPt / gapCount, 4.5);
+    const spans: any[] = [];
+    lineTokens.forEach((tok, tIdx) => {
+      if (tok === ' ') {
+        spans.push({ text: ' ', fontSize: fontSizePt });
+      } else {
+        spans.push({ text: tok, fontSize: fontSizePt });
+      }
+      if (tIdx < lineTokens.length - 1) {
+        const extraSpans = makeMicroSpaceSpans(gapAddPt, spaceWidthPt, fontSizePt);
+        if (extraSpans.length > 0) {
+          spans.push(...extraSpans);
+        }
+      }
+    });
+
+    return {
+      text: spans,
+      noWrap: true,
+      margin: [leftMargin, 0, 0, bottomMargin]
+    };
+  });
+
+  return {
+    stack,
+    lineHeight: 1.15
+  };
+}
 
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
@@ -109,6 +370,39 @@ export function toThaiDigits(value: any): string {
   return String(value ?? '').replace(/[0-9]/g, (d) => digits[Number(d)]);
 }
 
+function convertContentToThaiDigits(node: any): any {
+  if (typeof node === 'string') {
+    return toThaiDigits(node);
+  }
+  if (Array.isArray(node)) {
+    return node.map((item) => convertContentToThaiDigits(item));
+  }
+  if (node && typeof node === 'object') {
+    const out: any = { ...node };
+    if (typeof out.text === 'string') {
+      out.text = toThaiDigits(out.text);
+    } else if (Array.isArray(out.text)) {
+      out.text = convertContentToThaiDigits(out.text);
+    }
+    if (Array.isArray(out.stack)) {
+      out.stack = out.stack.map((item: any) => convertContentToThaiDigits(item));
+    }
+    if (Array.isArray(out.columns)) {
+      out.columns = out.columns.map((item: any) => convertContentToThaiDigits(item));
+    }
+    if (out.table && Array.isArray(out.table.body)) {
+      out.table = {
+        ...out.table,
+        body: out.table.body.map((row: any[]) =>
+          Array.isArray(row) ? row.map((cell) => convertContentToThaiDigits(cell)) : row
+        )
+      };
+    }
+    return out;
+  }
+  return node;
+}
+
 function formatMoney(v: any): string {
   const num = Number(v ?? 0);
   if (!Number.isFinite(num)) {
@@ -140,6 +434,30 @@ export function formatThaiOfficialDate(ymd?: string): string {
     year += 543;
   }
   return `${day} ${months[month]} ${year}`;
+}
+
+export function formatThaiMonthYearBlankDay(ymd?: string): string {
+  const raw = String(ymd || '').trim();
+  if (!raw) {
+    return '';
+  }
+  const months = [
+    '', 'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+  ];
+  const parts = raw.slice(0, 10).split('-');
+  if (parts.length !== 3) {
+    return raw;
+  }
+  let year = parseInt(parts[0], 10);
+  const month = parseInt(parts[1], 10);
+  if (!year || month < 1 || month > 12) {
+    return raw;
+  }
+  if (year < 2400) {
+    year += 543;
+  }
+  return `\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0${months[month]}  ${year}`;
 }
 
 function getCategoryLabel(category: MemoCategory): string {
@@ -283,9 +601,9 @@ export async function generateBudgetMemoPdfBlob(memo: BudgetMemoData): Promise<B
   const isSingle = items.length === 1;
   const single = isSingle ? items[0] : null;
   const orgName = (memo.MEMO_ORG || '..................................................').trim();
-  const phoneTxt = (memo.MEMO_PHONE || '........................').trim();
+  const phoneTxt = (memo.MEMO_PHONE || '').trim().replace(/^โทร\.?\s*/u, '');
   const docNoTxt = (memo.MEMO_DOCNO || 'อว ........................').trim();
-  const dateTxt = formatThaiOfficialDate(memo.MEMO_DATE);
+  const dateTxt = formatThaiMonthYearBlankDay(memo.MEMO_DATE);
   const subjectTxt = (memo.MEMO_SUBJECT || '').trim() || '-';
   const toTxt = (memo.MEMO_TO || 'อธิการบดีมหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย').trim();
   const yearTxt = (memo.PLYEARBUDGET_CODE || '').trim() || '....';
@@ -299,6 +617,71 @@ export async function generateBudgetMemoPdfBlob(memo: BudgetMemoData): Promise<B
   const summaryItemPhrase = isSingle && single
     ? `${single.ITEM_NAME}`
     : `${categoryLabel} จำนวน ${items.length} รายการ`;
+
+  const dottedLineLayout = {
+    hLineWidth: () => 0.5,
+    vLineWidth: () => 0,
+    hLineStyle: () => ({ dash: { length: 0.8, space: 1.5 } }),
+    paddingLeft: () => 2,
+    paddingRight: () => 2,
+    paddingTop: () => 4,
+    paddingBottom: () => -3.5
+  };
+
+  const rawOrg = (memo.MEMO_ORG || '').trim();
+  const univSuffix = 'มหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย';
+  const headerOrgName = rawOrg
+    ? (rawOrg.includes(univSuffix) ? rawOrg : `${rawOrg} ${univSuffix}`)
+    : orgName;
+
+  const [orgLines, subjectLines] = await Promise.all([
+    wrapTextIntoLines(headerOrgName, 398, 16),
+    wrapTextIntoLines(subjectTxt, 424, 16)
+  ]);
+
+  const orgRows: any[] = orgLines.map((line, idx) => [
+    {
+      text: idx === 0 ? 'ส่วนราชการ' : '',
+      bold: idx === 0,
+      fontSize: 17,
+      border: [false, false, false, false],
+      margin: [0, 0, 4, 0]
+    },
+    {
+      text: line,
+      fontSize: 16,
+      border: [false, false, false, true],
+      borderColor: ['', '', '', '#334155']
+    }
+  ]);
+
+  if (phoneTxt) {
+    orgRows.push([
+      { text: '', border: [false, false, false, false] },
+      {
+        text: `โทร. ${phoneTxt}`,
+        fontSize: 16,
+        border: [false, false, false, true],
+        borderColor: ['', '', '', '#334155']
+      }
+    ]);
+  }
+
+  const subjectRows: any[] = subjectLines.map((line, idx) => [
+    {
+      text: idx === 0 ? 'เรื่อง' : '',
+      bold: idx === 0,
+      fontSize: 17,
+      border: [false, false, false, false],
+      margin: [0, 0, 4, 0]
+    },
+    {
+      text: line,
+      fontSize: 16,
+      border: [false, false, false, true],
+      borderColor: ['', '', '', '#334155']
+    }
+  ]);
 
   const headerStack: any[] = [
     {
@@ -318,26 +701,12 @@ export async function generateBudgetMemoPdfBlob(memo: BudgetMemoData): Promise<B
     },
     {
       table: {
-        widths: ['auto', '*', 'auto', 110],
-        body: [
-          [
-            { text: 'ส่วนราชการ', bold: true, fontSize: 17, border: [false, false, false, false], margin: [0, 0, 4, 0] },
-            { text: orgName, fontSize: 16, border: [false, false, false, true], borderColor: ['', '', '', '#334155'] },
-            { text: 'โทร.', bold: true, fontSize: 16, border: [false, false, false, false], margin: [8, 0, 4, 0] },
-            { text: phoneTxt, fontSize: 16, border: [false, false, false, true], borderColor: ['', '', '', '#334155'] }
-          ]
-        ]
+        widths: [62, '*'],
+        body: orgRows
       },
-      layout: {
-        hLineWidth: () => 0.5,
-        vLineWidth: () => 0,
-        hLineStyle: () => ({ dash: { length: 1.5, space: 1.5 } }),
-        paddingLeft: () => 2,
-        paddingRight: () => 2,
-        paddingTop: () => 0,
-        paddingBottom: () => 1
-      },
-      margin: [0, 0, 0, 2]
+      layout: dottedLineLayout,
+      lineHeight: 1.0,
+      margin: [0, 0, 0, 5]
     },
     {
       table: {
@@ -347,47 +716,22 @@ export async function generateBudgetMemoPdfBlob(memo: BudgetMemoData): Promise<B
             { text: 'ที่', bold: true, fontSize: 17, border: [false, false, false, false], margin: [0, 0, 4, 0] },
             { text: docNoTxt, fontSize: 16, border: [false, false, false, true], borderColor: ['', '', '', '#334155'] },
             { text: 'วันที่', bold: true, fontSize: 17, border: [false, false, false, false], margin: [10, 0, 4, 0] },
-            { text: dateTxt, fontSize: 16, border: [false, false, false, true], borderColor: ['', '', '', '#334155'] }
+            { text: dateTxt, fontSize: 16, preserveLeadingSpaces: true, border: [false, false, false, true], borderColor: ['', '', '', '#334155'] }
           ]
         ]
       },
-      layout: {
-        hLineWidth: () => 0.5,
-        vLineWidth: () => 0,
-        hLineStyle: () => ({ dash: { length: 1.5, space: 1.5 } }),
-        paddingLeft: () => 2,
-        paddingRight: () => 2,
-        paddingTop: () => 0,
-        paddingBottom: () => 1
-      },
-      margin: [0, 0, 0, 2]
+      layout: dottedLineLayout,
+      lineHeight: 1.0,
+      margin: [0, 0, 0, 5]
     },
     {
       table: {
-        widths: ['auto', '*'],
-        body: [
-          [
-            { text: 'เรื่อง', bold: true, fontSize: 17, border: [false, false, false, false], margin: [0, 0, 4, 0] },
-            { text: subjectTxt, fontSize: 16, border: [false, false, false, true], borderColor: ['', '', '', '#334155'] }
-          ]
-        ]
+        widths: [34, '*'],
+        body: subjectRows
       },
-      layout: {
-        hLineWidth: () => 0.5,
-        vLineWidth: () => 0,
-        hLineStyle: () => ({ dash: { length: 1.5, space: 1.5 } }),
-        paddingLeft: () => 2,
-        paddingRight: () => 2,
-        paddingTop: () => 0,
-        paddingBottom: () => 1
-      },
-      margin: [0, 0, 0, 8]
-    },
-    {
-      canvas: [
-        { type: 'line', x1: 0, y1: 0, x2: 473, y2: 0, lineWidth: 1, lineColor: '#0f172a' }
-      ],
-      margin: [0, 0, 0, 10]
+      layout: dottedLineLayout,
+      lineHeight: 1.0,
+      margin: [0, 0, 0, 14]
     },
     {
       text: [
@@ -403,29 +747,23 @@ export async function generateBudgetMemoPdfBlob(memo: BudgetMemoData): Promise<B
 
   if (memo.MEMO_TYPE === '1') {
     // อนุมัติเพิ่มระหว่างปี
-    bodyBlocks.push({
-      text: `ตามที่ ${orgName} มีความประสงค์ขออนุมัติ${summaryItemPhrase} เนื่องด้วย ${reasonTxt}`,
-      leadingIndent: 52,
-      alignment: 'justify',
-      margin: [0, 0, 0, 8]
-    });
+    bodyBlocks.push(await buildJustifiedThaiParagraph(
+      `ตามที่ ${orgName} มีความประสงค์ขออนุมัติ${summaryItemPhrase} เนื่องด้วย ${reasonTxt}`,
+      { firstLineIndent: 52, marginBottom: 8 }
+    ));
 
     if (isSingle && single) {
       const incomeTxt = single.PLINCOME_NAME || '-';
       const prodTxt = single.PLGPRODUCT_NAME || '-';
-      bodyBlocks.push({
-        text: `ในการนี้ ${orgName} จึงขออนุมัติ${single.ITEM_NAME} งบประมาณ ${formatMoney(single.ITEM_MONEY)} บาท โดยขอใช้งบประมาณ ${incomeTxt}${cleanCrpart(single.CRPART_TNAME)} ประจำปีงบประมาณ พ.ศ. ${yearTxt} ผลผลิต ${prodTxt}`,
-        leadingIndent: 52,
-        alignment: 'justify',
-        margin: [0, 0, 0, 10]
-      });
+      bodyBlocks.push(await buildJustifiedThaiParagraph(
+        `ในการนี้ ${orgName} จึงขออนุมัติ${single.ITEM_NAME} งบประมาณ ${formatMoney(single.ITEM_MONEY)} บาท โดยขอใช้งบประมาณ ${incomeTxt}${cleanCrpart(single.CRPART_TNAME)} ประจำปีงบประมาณ พ.ศ. ${yearTxt} ผลผลิต ${prodTxt}`,
+        { firstLineIndent: 52, marginBottom: 10 }
+      ));
     } else {
-      bodyBlocks.push({
-        text: `ในการนี้ ${orgName} จึงขออนุมัติ${categoryLabel} จำนวน ${items.length} รายการ รวมงบประมาณทั้งสิ้น ${formatMoney(totalMoney)} บาท ประจำปีงบประมาณ พ.ศ. ${yearTxt} โดยมีรายละเอียดดังนี้`,
-        leadingIndent: 52,
-        alignment: 'justify',
-        margin: [0, 0, 0, 4]
-      });
+      bodyBlocks.push(await buildJustifiedThaiParagraph(
+        `ในการนี้ ${orgName} จึงขออนุมัติ${categoryLabel} จำนวน ${items.length} รายการ รวมงบประมาณทั้งสิ้น ${formatMoney(totalMoney)} บาท ประจำปีงบประมาณ พ.ศ. ${yearTxt} โดยมีรายละเอียดดังนี้`,
+        { firstLineIndent: 52, marginBottom: 4 }
+      ));
       if (multiStyle === 'table') {
         bodyBlocks.push(buildItemsTable(items, '1', totalMoney));
       } else {
@@ -434,19 +772,15 @@ export async function generateBudgetMemoPdfBlob(memo: BudgetMemoData): Promise<B
     }
   } else if (memo.MEMO_TYPE === '2') {
     // เปลี่ยนแปลงรายละเอียด
-    bodyBlocks.push({
-      text: `ตามหนังสือที่ ${refNoTxt} ลงวันที่ ${refDateTxt} เรื่อง ${refSubjectTxt} มหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย ${allocVerb}${summaryItemPhrase} งบประมาณ ${formatMoney(totalMoney)} บาท แล้วนั้น`,
-      leadingIndent: 52,
-      alignment: 'justify',
-      margin: [0, 0, 0, 8]
-    });
+    bodyBlocks.push(await buildJustifiedThaiParagraph(
+      `ตามหนังสือที่ ${refNoTxt} ลงวันที่ ${refDateTxt} เรื่อง ${refSubjectTxt} มหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย ${allocVerb}${summaryItemPhrase} งบประมาณ ${formatMoney(totalMoney)} บาท แล้วนั้น`,
+      { firstLineIndent: 52, marginBottom: 8 }
+    ));
 
-    bodyBlocks.push({
-      text: `ในการนี้ ${orgName} มีความประสงค์ขอเปลี่ยนแปลงรายละเอียด${summaryItemPhrase} เนื่องจาก ${reasonTxt} รายละเอียดดังนี้`,
-      leadingIndent: 52,
-      alignment: 'justify',
-      margin: [0, 0, 0, 4]
-    });
+    bodyBlocks.push(await buildJustifiedThaiParagraph(
+      `ในการนี้ ${orgName} มีความประสงค์ขอเปลี่ยนแปลงรายละเอียด${summaryItemPhrase} เนื่องจาก ${reasonTxt} รายละเอียดดังนี้`,
+      { firstLineIndent: 52, marginBottom: 4 }
+    ));
 
     if (isSingle && single) {
       const topics = (single.CHANGE_TOPICS || []).map((t) => t.trim()).filter((t) => !!t);
@@ -470,27 +804,21 @@ export async function generateBudgetMemoPdfBlob(memo: BudgetMemoData): Promise<B
     }
   } else {
     // ยกเลิก (type === '3')
-    bodyBlocks.push({
-      text: `ตามหนังสือที่ ${refNoTxt} ลงวันที่ ${refDateTxt} เรื่อง ${refSubjectTxt} มหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย ${allocVerb}${summaryItemPhrase} งบประมาณ ${formatMoney(totalMoney)} บาท นั้น`,
-      leadingIndent: 52,
-      alignment: 'justify',
-      margin: [0, 0, 0, 8]
-    });
+    bodyBlocks.push(await buildJustifiedThaiParagraph(
+      `ตามหนังสือที่ ${refNoTxt} ลงวันที่ ${refDateTxt} เรื่อง ${refSubjectTxt} มหาวิทยาลัยเทคโนโลยีราชมงคลศรีวิชัย ${allocVerb}${summaryItemPhrase} งบประมาณ ${formatMoney(totalMoney)} บาท นั้น`,
+      { firstLineIndent: 52, marginBottom: 8 }
+    ));
 
     if (isSingle && single) {
-      bodyBlocks.push({
-        text: `ในการนี้ ${orgName} มีความประสงค์ขอยกเลิก${single.ITEM_NAME} เนื่องจาก ${reasonTxt}`,
-        leadingIndent: 52,
-        alignment: 'justify',
-        margin: [0, 0, 0, 10]
-      });
+      bodyBlocks.push(await buildJustifiedThaiParagraph(
+        `ในการนี้ ${orgName} มีความประสงค์ขอยกเลิก${single.ITEM_NAME} เนื่องจาก ${reasonTxt}`,
+        { firstLineIndent: 52, marginBottom: 10 }
+      ));
     } else {
-      bodyBlocks.push({
-        text: `ในการนี้ ${orgName} มีความประสงค์ขอยกเลิก${categoryLabel} จำนวน ${items.length} รายการ รวมงบประมาณทั้งสิ้น ${formatMoney(totalMoney)} บาท เนื่องจาก ${reasonTxt} โดยมีรายละเอียดดังนี้`,
-        leadingIndent: 52,
-        alignment: 'justify',
-        margin: [0, 0, 0, 4]
-      });
+      bodyBlocks.push(await buildJustifiedThaiParagraph(
+        `ในการนี้ ${orgName} มีความประสงค์ขอยกเลิก${categoryLabel} จำนวน ${items.length} รายการ รวมงบประมาณทั้งสิ้น ${formatMoney(totalMoney)} บาท เนื่องจาก ${reasonTxt} โดยมีรายละเอียดดังนี้`,
+        { firstLineIndent: 52, marginBottom: 4 }
+      ));
       if (multiStyle === 'table') {
         bodyBlocks.push(buildItemsTable(items, '3', totalMoney));
       } else {
@@ -512,7 +840,7 @@ export async function generateBudgetMemoPdfBlob(memo: BudgetMemoData): Promise<B
     columns: [
       { width: '*', text: '' },
       {
-        width: 220,
+        width: 295,
         stack: [
           { text: signNameTxt ? `(${signNameTxt})` : '(..................................................)', alignment: 'center', margin: [0, 0, 0, 2] },
           { text: signPosTxt, alignment: 'center' }
@@ -531,10 +859,10 @@ export async function generateBudgetMemoPdfBlob(memo: BudgetMemoData): Promise<B
       fontSize: 16,
       lineHeight: 1.15
     },
-    content: [
+    content: convertContentToThaiDigits([
       ...headerStack,
       ...bodyBlocks
-    ]
+    ])
   };
 
   const rawPdfBytes: Uint8Array = await new Promise((resolve, reject) => {
@@ -549,4 +877,62 @@ export async function generateBudgetMemoPdfBlob(memo: BudgetMemoData): Promise<B
   });
 
   return new Blob([rawPdfBytes as any], { type: 'application/pdf' });
+}
+
+export function resolveMemoItemWatermarks(
+  item: BudgetMemoItem,
+  category: MemoCategory,
+  memoType: MemoType
+): { origWatermark: string; currentWatermark: string } {
+  const origType = String(item.ORIG_TYPE || '0').trim() || '0';
+  const changeNum = Number(item.CHANGE_NUM || 0);
+  const parentType = String(item.PARENT_TYPE || '').trim() || (changeNum > 1 ? '2' : origType);
+  const prevChangeNum = parentType === '2' ? Math.max(1, changeNum - 1) : 0;
+
+  const origWatermark = resolveAllocationWatermark(
+    {
+      PRPLPROJECT_TYPE: parentType,
+      PRPLPROJECT_ORIG_TYPE: origType,
+      PRPLPROJECT_CHANGE_NUM: prevChangeNum
+    },
+    category
+  );
+
+  const currentWatermark = resolveAllocationWatermark(
+    {
+      PRPLPROJECT_TYPE: memoType,
+      PRPLPROJECT_ORIG_TYPE: origType,
+      PRPLPROJECT_CHANGE_NUM: changeNum
+    },
+    category
+  );
+
+  return { origWatermark, currentWatermark };
+}
+
+export async function fetchAndStampExternalReportBytes(
+  url: string,
+  watermarkText: string
+): Promise<Uint8Array> {
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  const raw = await res.arrayBuffer();
+  const doc = await PDFDocument.load(raw, { ignoreEncryption: true });
+  await stampReportPages(doc, doc.getPages(), { qrUrl: url, watermarkText });
+  return doc.save();
+}
+
+export async function mergePdfByteParts(parts: Uint8Array[]): Promise<Blob> {
+  const merged = await PDFDocument.create();
+  for (const bytes of parts) {
+    const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+    const copiedPages = await merged.copyPages(src, src.getPageIndices());
+    for (const page of copiedPages) {
+      merged.addPage(page);
+    }
+  }
+  const mergedBytes = await merged.save();
+  return new Blob([mergedBytes as any], { type: 'application/pdf' });
 }

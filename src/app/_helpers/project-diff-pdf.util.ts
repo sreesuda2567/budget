@@ -162,7 +162,7 @@ export async function generateBudgetDiffPdfBlob(
       {
         text: [
           { text: `${formatMoney(meta.oldMoney)} บาท` },
-          { text: '  →  ', bold: true, color: '#64748b' },
+          { text: '  เป็น  ', bold: true, color: '#64748b' },
           { text: `${formatMoney(meta.newMoney)} บาท`, bold: true },
           { text: `  (ผลต่าง ${diffPrefix}${formatMoney(moneyDiff)} บาท)`, color: diffColor, bold: true }
         ],

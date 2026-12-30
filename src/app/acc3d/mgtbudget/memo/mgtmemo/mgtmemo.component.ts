@@ -6,14 +6,26 @@ import { ToastrService } from 'ngx-toastr';
 import Swal from 'sweetalert2';
 import { ApiPdoService } from '../../../../_services/api-pui.service';
 import { TokenStorageService } from '../../../../_services/token-storage.service';
+import { defineLocale } from 'ngx-bootstrap/chronos';
+import { thBeLocale } from 'ngx-bootstrap/locale';
+import { BsLocaleService } from 'ngx-bootstrap/datepicker';
+defineLocale('th-be', thBeLocale);
 import {
   BudgetMemoData,
   BudgetMemoItem,
   MemoCategory,
   MemoMultiStyle,
   MemoType,
-  generateBudgetMemoPdfBlob
+  fetchAndStampExternalReportBytes,
+  generateBudgetMemoPdfBlob,
+  mergePdfByteParts,
+  resolveMemoItemWatermarks
 } from '../../../../_helpers/budget-memo-pdf.util';
+import {
+  BudgetDiffCategory,
+  ProjectDiffResponse,
+  generateBudgetDiffPdfBlob
+} from '../../../../_helpers/project-diff-pdf.util';
 
 interface SelectableDiffTopic {
   label: string;
@@ -64,27 +76,45 @@ export class MgtmemoComponent implements OnInit, OnDestroy {
   loadingRefBooks: boolean = false;
   refBookSearch: string = '';
   refBooks: any[] = [];
+  showRefAutocomplete: boolean = false;
+  loadingRefAutocomplete: boolean = false;
+  refAutocompleteItems: any[] = [];
+  private refSearchTimer: any = null;
+  private refBlurTimer: any = null;
+
+  // Signers (viewCHIEFANNAL)
+  chiefSigners: any[] = [];
+  loadingChiefSigners: boolean = false;
+  selectedForemanCode: string = '';
 
   // Form model
   form: BudgetMemoData = this.createEmptyForm();
+  memoDateObj: Date | null = new Date();
+  refBookDateObj: Date | null = null;
 
   // PDF preview panel
   previewPdfUrl: string = '';
   safePdfUrl: SafeResourceUrl | '' = '';
   safePdfOpenUrl: SafeUrl | '' = '';
   loadingPdf: boolean = false;
+  loadingPdfMessage: string = 'กำลังสร้างไฟล์ PDF บันทึกข้อความ...';
+  pdfIncludeAttachments: boolean = true;
   isPdfMaximized: boolean = false;
   private currentBlobUrl: string = '';
+  private currentPreviewMemo: BudgetMemoData | null = null;
+  private pdfRequestSeq: number = 0;
 
   constructor(
     private route: ActivatedRoute,
     private apiService: ApiPdoService,
     private tokenStorage: TokenStorageService,
     private toastr: ToastrService,
-    private sanitizer: DomSanitizer
+    private sanitizer: DomSanitizer,
+    private localeService: BsLocaleService
   ) { }
 
   ngOnInit(): void {
+    this.localeService.use('th-be');
     this.citizenId = this.tokenStorage.getUser()?.citizen || '';
     this.route.queryParams.subscribe((params) => {
       const cat = String(params['category'] || 'project').toLowerCase();
@@ -101,6 +131,12 @@ export class MgtmemoComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.revokeBlobUrl();
+    if (this.refSearchTimer) {
+      clearTimeout(this.refSearchTimer);
+    }
+    if (this.refBlurTimer) {
+      clearTimeout(this.refBlurTimer);
+    }
   }
 
   get categoryLabel(): string {
@@ -215,6 +251,8 @@ export class MgtmemoComponent implements OnInit, OnDestroy {
     this.itemCustomTopicDraftMap = {};
     this.eligibleSearch = '';
     this.showRefBookPicker = false;
+    this.showRefAutocomplete = false;
+    this.refAutocompleteItems = [];
   }
 
   private loadInitialFilters(): void {
@@ -282,8 +320,12 @@ export class MgtmemoComponent implements OnInit, OnDestroy {
   openCreateModal(): void {
     this.isEditing = false;
     this.resetSelections();
+    this.selectedForemanCode = '';
     this.form = this.createEmptyForm();
+    this.memoDateObj = this.parseIsoToDate(this.form.MEMO_DATE) || new Date();
+    this.refBookDateObj = null;
     this.fetchFacultyDefaults();
+    this.fetchChiefSigners(true);
     this.fetchEligibleItems('');
     if (this.memoType === '2' || this.memoType === '3') {
       this.refBookSearch = '';
@@ -319,6 +361,8 @@ export class MgtmemoComponent implements OnInit, OnDestroy {
       TOTAL_MONEY: Number(memo.TOTAL_MONEY || 0),
       items: []
     };
+    this.memoDateObj = this.parseIsoToDate(this.form.MEMO_DATE);
+    this.refBookDateObj = this.parseIsoToDate(this.form.REF_BOOK_DATE);
 
     const existingItems: BudgetMemoItem[] = Array.isArray(memo.items) ? memo.items : [];
     existingItems.forEach((it) => {
@@ -332,6 +376,7 @@ export class MgtmemoComponent implements OnInit, OnDestroy {
     });
 
     this.fetchEligibleItems(this.form.MEMO_CODE || '');
+    this.fetchChiefSigners(false);
     if (this.memoType === '2' || this.memoType === '3') {
       this.refBookSearch = '';
       this.fetchRefBooks();
@@ -348,10 +393,70 @@ export class MgtmemoComponent implements OnInit, OnDestroy {
         if (res?.status === 1) {
           this.form.MEMO_ORG = res.MEMO_ORG || '';
           this.form.MEMO_PHONE = res.MEMO_PHONE || '';
-          this.form.MEMO_SIGN_NAME = res.MEMO_SIGN_NAME || '';
-          this.form.MEMO_SIGN_POS = res.MEMO_SIGN_POS || 'หัวหน้าหน่วยงาน';
+          this.form.MEMO_DOCNO = res.MEMO_DOCNO || 'อว ';
+          if (!this.form.MEMO_SIGN_NAME) {
+            this.form.MEMO_SIGN_NAME = res.MEMO_SIGN_NAME || '';
+          }
+          if (!this.form.MEMO_SIGN_POS || this.form.MEMO_SIGN_POS === 'หัวหน้าหน่วยงาน') {
+            this.form.MEMO_SIGN_POS = res.MEMO_SIGN_POS || 'หัวหน้าหน่วยงาน';
+          }
         }
       });
+  }
+
+  private fetchChiefSigners(autoFillIfEmpty: boolean): void {
+    if (!this.filterFacultyCode) return;
+    this.loadingChiefSigners = true;
+    this.apiService.getdata({
+      opt: 'viewCHIEFANNAL',
+      FACULTY_CODE: this.filterFacultyCode
+    }, this.permApiUrl)
+      .pipe(first())
+      .subscribe({
+        next: (res: any) => {
+          this.chiefSigners = Array.isArray(res) ? res : [];
+          this.loadingChiefSigners = false;
+          if (autoFillIfEmpty && this.chiefSigners.length > 0) {
+            const first = this.chiefSigners[0];
+            this.selectedForemanCode = String(first.FOREMAN_CODE || '');
+            this.applyChiefSigner(first);
+          } else if (!autoFillIfEmpty && this.chiefSigners.length > 0) {
+            const matched = this.chiefSigners.find((c) =>
+              (c.SIGN_NAME || '').trim() === (this.form.MEMO_SIGN_NAME || '').trim() &&
+              (c.SIGN_POS || '').trim() === (this.form.MEMO_SIGN_POS || '').trim()
+            );
+            this.selectedForemanCode = matched ? String(matched.FOREMAN_CODE || '') : '';
+          }
+        },
+        error: () => {
+          this.chiefSigners = [];
+          this.loadingChiefSigners = false;
+        }
+      });
+  }
+
+  onSelectChiefSigner(): void {
+    const found = this.chiefSigners.find((c) => String(c.FOREMAN_CODE || '') === String(this.selectedForemanCode || ''));
+    if (found) {
+      this.applyChiefSigner(found);
+    }
+  }
+
+  private applyChiefSigner(signer: any): void {
+    let signName = String(signer.SIGN_NAME || '').trim();
+    let signPos = String(signer.SIGN_POS || '').trim();
+    if (!signName || !signPos) {
+      const full = String(signer.CHIEF_NAME2 || '').trim();
+      const m = full.match(/^(.*?)\(([^()]+)\)\s*$/);
+      if (m) {
+        if (!signPos) signPos = m[1].trim();
+        if (!signName) signName = m[2].trim();
+      } else if (!signPos) {
+        signPos = full;
+      }
+    }
+    this.form.MEMO_SIGN_NAME = signName;
+    this.form.MEMO_SIGN_POS = signPos || 'หัวหน้าหน่วยงาน';
   }
 
   private fetchEligibleItems(excludeMemoCode: string): void {
@@ -412,7 +517,11 @@ export class MgtmemoComponent implements OnInit, OnDestroy {
         CHANGE_NUM: Number(item.CHANGE_NUM || 0),
         ITEM_MONEY: Number(item.ITEM_MONEY || 0),
         CHANGE_TOPICS: [],
-        ITEM_REASON: item.CANCEL_REASON || ''
+        ITEM_REASON: item.CANCEL_REASON || '',
+        PARENT_CODE: item.PARENT_CODE || '',
+        PARENT_TYPE: item.PARENT_TYPE || '',
+        REPORT_URL: item.REPORT_URL || '',
+        ORIG_REPORT_URL: item.ORIG_REPORT_URL || ''
       });
 
       // Auto-detect แจ้งจัดสรร (0) vs อนุมัติ (1) on first selection
@@ -523,15 +632,15 @@ export class MgtmemoComponent implements OnInit, OnDestroy {
   fetchRefBooks(): void {
     this.loadingRefBooks = true;
     this.apiService.getdata({
-      opt: 'readRefBooks',
+      opt: 'viewannalreq',
       FACULTY_CODE: this.filterFacultyCode,
       PLYEARBUDGET_CODE: this.filterYear,
-      search: this.refBookSearch
-    }, this.memoApiUrl)
+      search: this.refBookSearch || ''
+    }, this.permApiUrl)
       .pipe(first())
       .subscribe({
         next: (res: any) => {
-          this.refBooks = Array.isArray(res?.data) ? res.data : [];
+          this.refBooks = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
           this.loadingRefBooks = false;
         },
         error: () => {
@@ -541,13 +650,67 @@ export class MgtmemoComponent implements OnInit, OnDestroy {
       });
   }
 
+  onRefBookNoFocus(): void {
+    if (this.refBlurTimer) {
+      clearTimeout(this.refBlurTimer);
+      this.refBlurTimer = null;
+    }
+    this.showRefAutocomplete = true;
+    this.fetchRefAutocomplete(this.form.REF_BOOK_NO || '');
+  }
+
+  onRefBookNoBlur(): void {
+    if (this.refBlurTimer) {
+      clearTimeout(this.refBlurTimer);
+    }
+    this.refBlurTimer = setTimeout(() => {
+      this.showRefAutocomplete = false;
+    }, 180);
+  }
+
+  onRefBookNoInput(val: string): void {
+    this.showRefAutocomplete = true;
+    if (this.refSearchTimer) {
+      clearTimeout(this.refSearchTimer);
+    }
+    this.refSearchTimer = setTimeout(() => {
+      this.fetchRefAutocomplete(val || '');
+    }, 250);
+  }
+
+  private fetchRefAutocomplete(keyword: string): void {
+    if (!this.filterFacultyCode) return;
+    this.loadingRefAutocomplete = true;
+    this.apiService.getdata({
+      opt: 'viewannalreq',
+      FACULTY_CODE: this.filterFacultyCode,
+      PLYEARBUDGET_CODE: this.filterYear,
+      search: (keyword || '').trim()
+    }, this.permApiUrl)
+      .pipe(first())
+      .subscribe({
+        next: (res: any) => {
+          this.refAutocompleteItems = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+          this.loadingRefAutocomplete = false;
+        },
+        error: () => {
+          this.refAutocompleteItems = [];
+          this.loadingRefAutocomplete = false;
+        }
+      });
+  }
+
   selectRefBook(book: any): void {
+    const rawDate = String(book.MASSAGE_EDOCDATE || book.MASSAGE_DATE || '').trim();
+    const ymd = rawDate.length >= 10 ? rawDate.slice(0, 10) : '';
     this.form.REF_MASSAGE_ID = book.MASSAGE_ID || '';
     this.form.REF_BOOK_NO = book.MASSAGE_NO || '';
-    this.form.REF_BOOK_DATE = book.MASSAGE_DATE || '';
+    this.form.REF_BOOK_DATE = ymd;
+    this.refBookDateObj = this.parseIsoToDate(ymd);
     this.form.REF_BOOK_SUBJECT = book.MASSAGE_NAME || '';
     this.form.REF_BOOK_LINK = book.MASSAGE_LINK || '';
     this.showRefBookPicker = false;
+    this.showRefAutocomplete = false;
     this.toastr.success('ดึงข้อมูลหนังสืออ้างอิงเรียบร้อยแล้ว');
   }
 
@@ -653,7 +816,7 @@ export class MgtmemoComponent implements OnInit, OnDestroy {
       this.toastr.warning(`กรุณาเลือก${this.categoryLabel}อย่างน้อย 1 รายการก่อนพรีวิว PDF`);
       return;
     }
-    await this.openPdfPreview(this.buildPayloadMemo());
+    await this.openPdfPreview(this.buildPayloadMemo(), true);
   }
 
   async previewSavedMemo(memo: any): Promise<void> {
@@ -664,31 +827,198 @@ export class MgtmemoComponent implements OnInit, OnDestroy {
       MEMO_MULTI_STYLE: (memo.MEMO_MULTI_STYLE === 'list' ? 'list' : 'table') as MemoMultiStyle,
       items: Array.isArray(memo.items) ? memo.items : []
     };
-    await this.openPdfPreview(data);
+    await this.openPdfPreview(data, true);
   }
 
-  private async openPdfPreview(memo: BudgetMemoData): Promise<void> {
+  switchPdfMode(includeAttachments: boolean): void {
+    if (!this.currentPreviewMemo || this.loadingPdf || this.pdfIncludeAttachments === includeAttachments) {
+      return;
+    }
+    this.openPdfPreview(this.currentPreviewMemo, includeAttachments);
+  }
+
+  private fetchDiffDataForItem(itemCode: string, category: MemoCategory): Promise<ProjectDiffResponse | null> {
+    let diffUrl = '/acc3d/mgtbudget/budget/project_diff.php';
+    const payload: any = { opt: 'readdiff', source: 'request' };
+    if (category === 'asset') {
+      diffUrl = '/acc3d/mgtbudget/budget/asset_diff.php';
+      payload.PRASSET_CODE = itemCode;
+    } else if (category === 'building') {
+      diffUrl = '/acc3d/mgtbudget/budget/building_diff.php';
+      payload.PRBUILDING_CODE = itemCode;
+    } else {
+      payload.PRPLPROJECT_CODE = itemCode;
+    }
+
+    return new Promise((resolve) => {
+      this.apiService.getdata(payload, diffUrl)
+        .pipe(first())
+        .subscribe({
+          next: (res: any) => {
+            if (res && res.status == 1) {
+              resolve(res as ProjectDiffResponse);
+            } else {
+              resolve(null);
+            }
+          },
+          error: () => resolve(null)
+        });
+    });
+  }
+
+  private async openPdfPreview(memo: BudgetMemoData, includeAttachments: boolean = true): Promise<void> {
+    const reqId = ++this.pdfRequestSeq;
+    this.currentPreviewMemo = memo;
+    this.pdfIncludeAttachments = includeAttachments;
     this.loadingPdf = true;
+    this.loadingPdfMessage = 'กำลังสร้างบันทึกข้อความ...';
     this.previewPdfUrl = 'memo-pdf';
     this.safePdfUrl = '';
     this.safePdfOpenUrl = '';
     this.revokeBlobUrl();
 
     try {
-      const blob = await generateBudgetMemoPdfBlob(memo);
-      const blobUrl = URL.createObjectURL(blob);
+      const memoBlob = await generateBudgetMemoPdfBlob(memo);
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+
+      const parts: Uint8Array[] = [new Uint8Array(await memoBlob.arrayBuffer())];
+      const failedReports: string[] = [];
+
+      if (includeAttachments && Array.isArray(memo.items) && memo.items.length > 0) {
+        const totalItems = memo.items.length;
+        for (let idx = 0; idx < totalItems; idx++) {
+          if (reqId !== this.pdfRequestSeq) {
+            return;
+          }
+          const item = memo.items[idx];
+          const suffix = totalItems > 1 ? ` (${idx + 1}/${totalItems})` : '';
+          const itemTag = item.ITEM_NAME ? item.ITEM_NAME.slice(0, 40) : item.ITEM_CODE;
+          const { origWatermark, currentWatermark } = resolveMemoItemWatermarks(
+            item,
+            memo.MEMO_CATEGORY,
+            memo.MEMO_TYPE
+          );
+
+          if (memo.MEMO_TYPE === '2') {
+            // 1. รายงานเปรียบเทียบ (เดิม - ใหม่)
+            this.loadingPdfMessage = `กำลังสร้างรายงานเปรียบเทียบ${suffix}...`;
+            try {
+              const diffRes = await this.fetchDiffDataForItem(item.ITEM_CODE, memo.MEMO_CATEGORY);
+              if (reqId !== this.pdfRequestSeq) return;
+              if (diffRes) {
+                const diffBlob = await generateBudgetDiffPdfBlob(diffRes, memo.MEMO_CATEGORY as BudgetDiffCategory);
+                parts.push(new Uint8Array(await diffBlob.arrayBuffer()));
+              } else {
+                failedReports.push(`รายงานเปรียบเทียบ (${itemTag})`);
+              }
+            } catch {
+              failedReports.push(`รายงานเปรียบเทียบ (${itemTag})`);
+            }
+
+            // 2. รายงานจัดสรรเดิม
+            if (item.ORIG_REPORT_URL) {
+              this.loadingPdfMessage = `กำลังดึงรายงานจัดสรรเดิม${suffix}...`;
+              try {
+                const origBytes = await fetchAndStampExternalReportBytes(item.ORIG_REPORT_URL, origWatermark);
+                if (reqId !== this.pdfRequestSeq) return;
+                parts.push(origBytes);
+              } catch {
+                failedReports.push(`รายงานจัดสรรเดิม (${itemTag})`);
+              }
+            }
+
+            // 3. รายงานเปลี่ยนแปลง (ฉบับใหม่)
+            if (item.REPORT_URL) {
+              this.loadingPdfMessage = `กำลังดึงรายงานเปลี่ยนแปลง${suffix}...`;
+              try {
+                const curBytes = await fetchAndStampExternalReportBytes(item.REPORT_URL, currentWatermark);
+                if (reqId !== this.pdfRequestSeq) return;
+                parts.push(curBytes);
+              } catch {
+                failedReports.push(`รายงานเปลี่ยนแปลง (${itemTag})`);
+              }
+            }
+          } else if (memo.MEMO_TYPE === '1') {
+            if (item.REPORT_URL) {
+              this.loadingPdfMessage = `กำลังดึงรายงานแนบ${suffix}...`;
+              try {
+                const curBytes = await fetchAndStampExternalReportBytes(item.REPORT_URL, currentWatermark);
+                if (reqId !== this.pdfRequestSeq) return;
+                parts.push(curBytes);
+              } catch {
+                failedReports.push(`รายงานแนบ (${itemTag})`);
+              }
+            }
+          } else {
+            // MEMO_TYPE === '3' (ยกเลิก)
+            if (item.ORIG_REPORT_URL) {
+              this.loadingPdfMessage = `กำลังดึงรายงานจัดสรรเดิม${suffix}...`;
+              try {
+                const origBytes = await fetchAndStampExternalReportBytes(item.ORIG_REPORT_URL, origWatermark);
+                if (reqId !== this.pdfRequestSeq) return;
+                parts.push(origBytes);
+              } catch {
+                failedReports.push(`รายงานจัดสรรเดิม (${itemTag})`);
+              }
+            }
+            if (item.REPORT_URL) {
+              this.loadingPdfMessage = `กำลังดึงรายงานขอยกเลิก${suffix}...`;
+              try {
+                const curBytes = await fetchAndStampExternalReportBytes(item.REPORT_URL, currentWatermark);
+                if (reqId !== this.pdfRequestSeq) return;
+                parts.push(curBytes);
+              } catch {
+                failedReports.push(`รายงานขอยกเลิก (${itemTag})`);
+              }
+            }
+          }
+        }
+      }
+
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+
+      let finalBlob: Blob = memoBlob;
+      if (parts.length > 1) {
+        this.loadingPdfMessage = 'กำลังรวมไฟล์ PDF...';
+        finalBlob = await mergePdfByteParts(parts);
+      }
+
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
+
+      const blobUrl = URL.createObjectURL(finalBlob);
       this.currentBlobUrl = blobUrl;
       this.safePdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl + '#navpanes=0');
       this.safePdfOpenUrl = this.sanitizer.bypassSecurityTrustUrl(blobUrl);
+
+      if (failedReports.length > 0) {
+        this.toastr.warning(
+          `ไม่สามารถดึงเอกสารบางรายการมารวมได้: ${failedReports.join(', ')}`,
+          'แจ้งเตือน',
+          { timeOut: 7000 }
+        );
+      }
     } catch (err: any) {
+      if (reqId !== this.pdfRequestSeq) {
+        return;
+      }
       this.previewPdfUrl = '';
       this.toastr.error(err?.message || 'ไม่สามารถสร้างไฟล์ PDF บันทึกข้อความได้');
     } finally {
-      this.loadingPdf = false;
+      if (reqId === this.pdfRequestSeq) {
+        this.loadingPdf = false;
+      }
     }
   }
 
   closePdfPreview(): void {
+    this.pdfRequestSeq++;
+    this.currentPreviewMemo = null;
     this.previewPdfUrl = '';
     this.safePdfUrl = '';
     this.safePdfOpenUrl = '';
@@ -713,6 +1043,38 @@ export class MgtmemoComponent implements OnInit, OnDestroy {
       URL.revokeObjectURL(this.currentBlobUrl);
       this.currentBlobUrl = '';
     }
+  }
+
+  onMemoDateChange(d: Date | null): void {
+    this.form.MEMO_DATE = this.formatDateToIso(d);
+  }
+
+  onRefBookDateChange(d: Date | null): void {
+    this.form.REF_BOOK_DATE = this.formatDateToIso(d);
+  }
+
+  private parseIsoToDate(ymd?: string): Date | null {
+    const raw = String(ymd || '').trim();
+    if (!raw || raw.length < 10) return null;
+    const parts = raw.slice(0, 10).split('-');
+    if (parts.length !== 3) return null;
+    let y = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10);
+    const day = parseInt(parts[2], 10);
+    if (!y || !m || !day) return null;
+    if (y > 2400) y -= 543;
+    return new Date(y, m - 1, day);
+  }
+
+  private formatDateToIso(d: Date | string | null | undefined): string {
+    if (!d) return '';
+    if (d instanceof Date && !isNaN(d.getTime())) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+    return String(d).slice(0, 10);
   }
 
   formatThaiDateShort(ymd?: string): string {
